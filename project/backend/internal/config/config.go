@@ -25,6 +25,11 @@ type Config struct {
 	GitHubAppPrivateKey     string
 	GitHubAppPrivateKeyPath string
 	AnthropicAPIKey         string
+	AutoprLLMBaseURL        string
+	AutoprLLMAPIKey         string
+	AutoprModelIndie        string
+	AutoprModelStudio       string
+	AutoprModelBusiness     string
 	SlackClientID           string
 	SlackClientSecret       string
 	SlackAPIBase            string // https://slack.com unless overridden (tests)
@@ -64,6 +69,11 @@ func Load() Config {
 		SlackClientSecret:       os.Getenv("SLACK_CLIENT_SECRET"),
 		SlackAPIBase:            env("SLACK_API_BASE", "https://slack.com"),
 		AnthropicAPIKey:         os.Getenv("ANTHROPIC_API_KEY"),
+		AutoprLLMBaseURL:        env("AUTOPR_LLM_BASE_URL", "https://api.openai.com/v1"),
+		AutoprLLMAPIKey:         firstNonEmpty(trimmedEnv("AUTOPR_LLM_API_KEY"), trimmedEnv("ANTHROPIC_API_KEY")),
+		AutoprModelIndie:        env("AUTOPR_LLM_MODEL_INDIE", "claude-3-5-haiku-latest"),
+		AutoprModelStudio:       env("AUTOPR_LLM_MODEL_STUDIO", "claude-sonnet-4-5"),
+		AutoprModelBusiness:     env("AUTOPR_LLM_MODEL_BUSINESS", "claude-opus-4-5"),
 		AutoPREnabled:           strings.EqualFold(trimmedEnv("AUTOPR_ENABLED"), "true"),
 		PolarAccessToken:        trimmedEnv("POLAR_ACCESS_TOKEN"),
 		PolarWebhookSecret:      trimmedEnv("POLAR_WEBHOOK_SECRET"),
@@ -86,4 +96,13 @@ func env(key, fallback string) string {
 		return v
 	}
 	return fallback
+}
+
+func firstNonEmpty(vals ...string) string {
+	for _, v := range vals {
+		if strings.TrimSpace(v) != "" {
+			return strings.TrimSpace(v)
+		}
+	}
+	return ""
 }

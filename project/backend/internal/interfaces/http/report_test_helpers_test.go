@@ -148,6 +148,7 @@ func (h *reportHarness) truncate() {
 			idea_vote_tokens, idea_votes,
 			credit_ledger, autopr_runs, audit_logs,
 			billing_subscriptions, billing_webhook_events,
+			repo_code_index, project_repo_routes, project_repos,
 			reporters, mcp_tokens, integrations, invites, project_keys, projects, memberships,
 			refresh_tokens, waitlist, users, organizations
 		RESTART IDENTITY CASCADE`); err != nil {

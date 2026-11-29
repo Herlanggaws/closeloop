@@ -17,6 +17,7 @@ import (
 	"github.com/closeloop/api/internal/infrastructure/db"
 	"github.com/closeloop/api/internal/infrastructure/email"
 	"github.com/closeloop/api/internal/infrastructure/githubapp"
+	"github.com/closeloop/api/internal/infrastructure/llmrouter"
 	"github.com/closeloop/api/internal/infrastructure/storage"
 	httpapi "github.com/closeloop/api/internal/interfaces/http"
 	"github.com/joho/godotenv"
@@ -73,7 +74,18 @@ func main() {
 			WebhookSecret: cfg.GitHubAppWebhookSecret,
 			PrivateKeyPEM: pem,
 		}); err == nil {
-			autoprExec = &application.GitHubAutoprExecutor{Client: gh}
+			autoprExec = &application.GitHubAutoprExecutor{
+				Client: gh,
+				LLM: llmrouter.New(llmrouter.Config{
+					BaseURL: cfg.AutoprLLMBaseURL,
+					APIKey:  cfg.AutoprLLMAPIKey,
+				}),
+				RouterModels: application.AutoprRouterModels{
+					IndieModel:    cfg.AutoprModelIndie,
+					StudioModel:   cfg.AutoprModelStudio,
+					BusinessModel: cfg.AutoprModelBusiness,
+				},
+			}
 		}
 	}
 

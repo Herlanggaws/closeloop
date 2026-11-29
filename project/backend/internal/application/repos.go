@@ -59,17 +59,28 @@ type RepoRoute struct {
 }
 
 type ProjectRepo struct {
-	ID             string      `json:"id"`
-	ProjectID      string      `json:"project_id"`
-	InstallationID int64       `json:"installation_id"`
-	AccountLogin   string      `json:"account_login"`
-	FullName       string      `json:"full_name"`
-	DefaultBranch  string      `json:"default_branch"`
-	IsFallback     bool        `json:"is_fallback"`
-	RoutingPaused  bool        `json:"routing_paused"`
-	Provider       string      `json:"provider"`
-	Routes         []RepoRoute `json:"routes"`
-	CreatedAt      time.Time   `json:"created_at"`
+	ID                string      `json:"id"`
+	ProjectID         string      `json:"project_id"`
+	InstallationID    int64       `json:"installation_id"`
+	AccountLogin      string      `json:"account_login"`
+	FullName          string      `json:"full_name"`
+	DefaultBranch     string      `json:"default_branch"`
+	IsFallback        bool        `json:"is_fallback"`
+	RoutingPaused     bool        `json:"routing_paused"`
+	Provider          string      `json:"provider"`
+	Routes            []RepoRoute `json:"routes"`
+	CreatedAt         time.Time   `json:"created_at"`
+	AppSummary        string      `json:"app_summary"`
+	BusinessRules     string      `json:"business_rules"`
+	OffLimits         []string    `json:"off_limits"`
+	CustomOffLimits   string      `json:"custom_off_limits"`
+	VerifyCommand     string      `json:"verify_command"`
+	PreferredModel    string      `json:"preferred_model"`
+	TechStack         []string    `json:"tech_stack"`
+	BriefConfirmed    bool        `json:"brief_confirmed"`
+	IndexStatus       string      `json:"index_status"`
+	IndexedFilesCount int         `json:"indexed_files_count"`
+	LastIndexedAt     *time.Time  `json:"last_indexed_at,omitempty"`
 }
 
 type RepoInput struct {
@@ -101,7 +112,10 @@ func normalizeRoutes(in []RepoRoute) ([]RepoRoute, error) {
 
 func (s *Store) ListProjectRepos(ctx context.Context, projectID string) ([]ProjectRepo, error) {
 	rows, err := s.DB.QueryContext(ctx, `
-		SELECT id, project_id, installation_id, account_login, full_name, default_branch, is_fallback, routing_paused, created_at, COALESCE(provider, 'github')
+		SELECT id, project_id, installation_id, account_login, full_name, default_branch, is_fallback, routing_paused, created_at, COALESCE(provider, 'github'),
+			COALESCE(app_summary, ''), COALESCE(business_rules, ''), COALESCE(off_limits, '{}'::text[]), COALESCE(custom_off_limits, ''),
+			COALESCE(verify_command, ''), COALESCE(preferred_model, 'auto'), COALESCE(tech_stack, '{}'::text[]), COALESCE(brief_confirmed, false),
+			COALESCE(index_status, 'none'), COALESCE(indexed_files_count, 0), last_indexed_at
 		FROM project_repos WHERE project_id=$1
 		ORDER BY is_fallback DESC, created_at ASC`, projectID)
 	if err != nil {
@@ -112,8 +126,28 @@ func (s *Store) ListProjectRepos(ctx context.Context, projectID string) ([]Proje
 	byID := map[string]int{}
 	for rows.Next() {
 		var r ProjectRepo
-		if err := rows.Scan(&r.ID, &r.ProjectID, &r.InstallationID, &r.AccountLogin, &r.FullName, &r.DefaultBranch, &r.IsFallback, &r.RoutingPaused, &r.CreatedAt, &r.Provider); err != nil {
+		var offLimits, techStack StringArray
+		var lastIndexed sql.NullTime
+		if err := rows.Scan(
+			&r.ID, &r.ProjectID, &r.InstallationID, &r.AccountLogin, &r.FullName, &r.DefaultBranch,
+			&r.IsFallback, &r.RoutingPaused, &r.CreatedAt, &r.Provider,
+			&r.AppSummary, &r.BusinessRules, &offLimits, &r.CustomOffLimits,
+			&r.VerifyCommand, &r.PreferredModel, &techStack, &r.BriefConfirmed,
+			&r.IndexStatus, &r.IndexedFilesCount, &lastIndexed,
+		); err != nil {
 			return nil, err
+		}
+		r.OffLimits = []string(offLimits)
+		if r.OffLimits == nil {
+			r.OffLimits = []string{}
+		}
+		r.TechStack = []string(techStack)
+		if r.TechStack == nil {
+			r.TechStack = []string{}
+		}
+		if lastIndexed.Valid {
+			t := lastIndexed.Time
+			r.LastIndexedAt = &t
 		}
 		r.Routes = []RepoRoute{}
 		byID[r.ID] = len(out)

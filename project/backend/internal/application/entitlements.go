@@ -1,6 +1,9 @@
 package application
 
-import "strings"
+import (
+	"fmt"
+	"strings"
+)
 
 // PlanLimits mirrors PRD pricing plus seat defaults for M1 team invites.
 // Zero means unlimited.
@@ -151,5 +154,223 @@ func SelfServePlanAllowed(plan string) bool {
 		return true
 	default:
 		return false
+	}
+}
+
+// AutoprModelOption describes one selectable AI model in the catalog and the minimum plan required to use it.
+type AutoprModelOption struct {
+	ID           string `json:"id"`
+	Label        string `json:"label"`
+	Subtitle     string `json:"subtitle"`
+	Category     string `json:"category"` // auto | fast | balanced | flagship
+	MinPlan      string `json:"min_plan"` // indie | studio
+	CostCapCents int    `json:"cost_cap_cents"`
+	DefaultCents int    `json:"default_cents"`
+}
+
+// AutoprModelCatalog lists every selectable AI model for Auto PR runs:
+// - Indie can pick Auto, Haiku, Sonnet, GPT-4.1 Mini, or Gemini 2.5 Flash.
+// - Studio & Business unlock Flagship Deep Reasoning models: Claude Opus, Fable, OpenAI o3, and Gemini 2.5 Pro.
+var AutoprModelCatalog = []AutoprModelOption{
+	{
+		ID:           "auto",
+		Label:        "Auto (Recommended)",
+		Subtitle:     "Automatically picks the best model included in your plan",
+		Category:     "auto",
+		MinPlan:      "indie",
+		CostCapCents: 0,
+		DefaultCents: 0,
+	},
+	{
+		ID:           "claude-3-5-haiku-latest",
+		Label:        "Claude Haiku",
+		Subtitle:     "Fast Fix · Best for copy, styling, and simple single-file UI bugs",
+		Category:     "fast",
+		MinPlan:      "indie",
+		CostCapCents: 75,
+		DefaultCents: 20,
+	},
+	{
+		ID:           "gemini-2.5-flash",
+		Label:        "Gemini 2.5 Flash",
+		Subtitle:     "Fast Fix · High-speed, large-context fixes for web and mobile components",
+		Category:     "fast",
+		MinPlan:      "indie",
+		CostCapCents: 75,
+		DefaultCents: 20,
+	},
+	{
+		ID:           "gpt-4.1-mini",
+		Label:        "GPT-4.1 Mini",
+		Subtitle:     "Fast Fix · Quick, reliable structured code and test patches",
+		Category:     "fast",
+		MinPlan:      "indie",
+		CostCapCents: 75,
+		DefaultCents: 20,
+	},
+	{
+		ID:           "claude-sonnet-4-5",
+		Label:        "Claude Sonnet",
+		Subtitle:     "Balanced Coding · Best for multi-file features, state, and API bugs",
+		Category:     "balanced",
+		MinPlan:      "indie",
+		CostCapCents: 200,
+		DefaultCents: 50,
+	},
+	{
+		ID:           "claude-opus-4-5",
+		Label:        "Claude Opus",
+		Subtitle:     "Deep Reasoning · Maximum accuracy for complex logic & architecture bugs",
+		Category:     "flagship",
+		MinPlan:      "studio",
+		CostCapCents: 500,
+		DefaultCents: 120,
+	},
+	{
+		ID:           "fable",
+		Label:        "Fable",
+		Subtitle:     "Deep Reasoning · Specialized full-stack & cross-repo synthesis model",
+		Category:     "flagship",
+		MinPlan:      "studio",
+		CostCapCents: 500,
+		DefaultCents: 120,
+	},
+	{
+		ID:           "o3",
+		Label:        "OpenAI o3",
+		Subtitle:     "Deep Reasoning · Step-by-step chain-of-thought root cause solver",
+		Category:     "flagship",
+		MinPlan:      "studio",
+		CostCapCents: 500,
+		DefaultCents: 120,
+	},
+	{
+		ID:           "gemini-2.5-pro",
+		Label:        "Gemini 2.5 Pro",
+		Subtitle:     "Deep Reasoning · Deep multi-repo context & test generation",
+		Category:     "flagship",
+		MinPlan:      "studio",
+		CostCapCents: 500,
+		DefaultCents: 120,
+	},
+}
+
+func FindAutoprModelOption(modelID string) (AutoprModelOption, bool) {
+	id := strings.ToLower(strings.TrimSpace(modelID))
+	if id == "" {
+		id = "auto"
+	}
+	for _, opt := range AutoprModelCatalog {
+		if strings.ToLower(opt.ID) == id {
+			return opt, true
+		}
+	}
+	return AutoprModelOption{}, false
+}
+
+// ValidateAutoprModelForPlan verifies that modelID is in the catalog and allowed on the workspace's plan.
+// Returns a *PremiumRequiredError if the model requires a higher plan (e.g. Indie trying to pick Claude Opus or Fable).
+func ValidateAutoprModelForPlan(plan, modelID string) (AutoprModelOption, error) {
+	id := strings.TrimSpace(modelID)
+	if id == "" || strings.EqualFold(id, "auto") {
+		opt, _ := FindAutoprModelOption("auto")
+		return opt, nil
+	}
+	opt, ok := FindAutoprModelOption(id)
+	if !ok {
+		return AutoprModelOption{}, ErrInvalidInput
+	}
+	if !PlanAtLeast(plan, opt.MinPlan) {
+		return AutoprModelOption{}, &PremiumRequiredError{
+			Feature:      fmt.Sprintf("%s (%s)", opt.Label, opt.Category),
+			RequiredPlan: opt.MinPlan,
+		}
+	}
+	return opt, nil
+}
+
+// ResolveAutoprModelTier resolves a user's chosen model (or "auto") against their subscription plan.
+// If a workspace downgraded below their saved preferred_model's MinPlan, "auto" fallback is used during runs.
+func ResolveAutoprModelTier(plan, requestedModel string, models AutoprRouterModels) (AutoprModelTier, error) {
+	baseTier := AutoprTierForPlan(plan, models)
+	id := strings.TrimSpace(requestedModel)
+	if id == "" || strings.EqualFold(id, "auto") {
+		return baseTier, nil
+	}
+	opt, err := ValidateAutoprModelForPlan(plan, id)
+	if err != nil {
+		return AutoprModelTier{}, err
+	}
+	costCap := opt.CostCapCents
+	if baseTier.CostCapCents > costCap {
+		costCap = baseTier.CostCapCents
+	}
+	defaultCents := opt.DefaultCents
+	if defaultCents <= 0 {
+		defaultCents = baseTier.DefaultCents
+	}
+	return AutoprModelTier{
+		Plan:         NormalizePlan(plan),
+		TierLabel:    fmt.Sprintf("%s (%s)", opt.Label, opt.Category),
+		Model:        opt.ID,
+		CostCapCents: costCap,
+		DefaultCents: defaultCents,
+	}, nil
+}
+// AutoprModelTier holds the plan-scaled LLM model and per-run cost cap (in cents).
+// Higher subscription plans unlock stronger, higher-budget reasoning models via the LLM router.
+type AutoprModelTier struct {
+	Plan         string `json:"plan"`
+	TierLabel    string `json:"tier_label"`
+	Model        string `json:"model"`
+	CostCapCents int    `json:"cost_cap_cents"`
+	DefaultCents int    `json:"default_cents"`
+}
+
+type AutoprRouterModels struct {
+	IndieModel    string
+	StudioModel   string
+	BusinessModel string
+}
+
+// AutoprTierForPlan selects the LLM router model and cost cap based on the workspace's subscription plan.
+func AutoprTierForPlan(plan string, models AutoprRouterModels) AutoprModelTier {
+	indie := strings.TrimSpace(models.IndieModel)
+	if indie == "" {
+		indie = "claude-3-5-haiku-latest"
+	}
+	studio := strings.TrimSpace(models.StudioModel)
+	if studio == "" {
+		studio = "claude-sonnet-4-5"
+	}
+	business := strings.TrimSpace(models.BusinessModel)
+	if business == "" {
+		business = "claude-opus-4-5"
+	}
+	switch NormalizePlan(plan) {
+	case "business":
+		return AutoprModelTier{
+			Plan:         "business",
+			TierLabel:    "Flagship Reasoning (Business)",
+			Model:        business,
+			CostCapCents: 500, // $5.00 cap
+			DefaultCents: 120, // $1.20 default estimate
+		}
+	case "studio":
+		return AutoprModelTier{
+			Plan:         "studio",
+			TierLabel:    "Pro Coding (Studio)",
+			Model:        studio,
+			CostCapCents: 200, // $2.00 cap
+			DefaultCents: 50,  // $0.50 default estimate
+		}
+	default:
+		return AutoprModelTier{
+			Plan:         "indie",
+			TierLabel:    "Standard Fast (Indie)",
+			Model:        indie,
+			CostCapCents: 75, // $0.75 cap
+			DefaultCents: 20, // $0.20 default estimate
+		}
 	}
 }

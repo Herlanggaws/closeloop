@@ -221,17 +221,45 @@ func (s *Server) callMCPTool(c *gin.Context, projectID string, canWrite bool, na
 			}
 		}
 		platform := ""
+		reportURL := ""
+		reportSelector := ""
 		if len(reports) > 0 {
 			platform = reports[0].Platform
+			var rctx map[string]any
+			if json.Unmarshal(reports[0].Context, &rctx) == nil {
+				if u, ok := rctx["url"].(string); ok {
+					reportURL = u
+				}
+				if sel, ok := rctx["selector"].(string); ok {
+					reportSelector = sel
+				}
+			}
 		}
-		return map[string]any{
+		out := map[string]any{
 			"ticket":          t,
 			"reports":         reports,
 			"screenshot_urls": urls,
 			"repo":            t.RepoFullName,
 			"repo_path":       t.RepoPath,
 			"platform":        platform,
-		}, nil
+		}
+		if t.RepoID.Valid {
+			if repo, rerr := s.Store.GetProjectRepo(c.Request.Context(), projectID, t.RepoID.String); rerr == nil {
+				out["app_brief"] = map[string]any{
+					"app_summary":       repo.AppSummary,
+					"business_rules":    repo.BusinessRules,
+					"off_limits":        repo.OffLimits,
+					"custom_off_limits": repo.CustomOffLimits,
+					"verify_command":    repo.VerifyCommand,
+					"tech_stack":        repo.TechStack,
+					"brief_confirmed":   repo.BriefConfirmed,
+				}
+				if matches, serr := s.Store.SearchRepoCodeIndex(c.Request.Context(), projectID, repo.ID, t.Title, reportURL, reportSelector, 5); serr == nil {
+					out["matched_files"] = matches
+				}
+			}
+		}
+		return out, nil
 	case "update_status":
 		if !canWrite {
 			return nil, application.ErrPlanRequired

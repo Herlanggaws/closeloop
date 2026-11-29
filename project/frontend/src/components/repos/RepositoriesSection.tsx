@@ -1,17 +1,22 @@
 "use client";
 
 import Link from "next/link";
-import { AUTO_PR_VISIBLE } from "@/lib/plans";
+import { AUTO_PR_VISIBLE, planAtLeast } from "@/lib/plans";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ApiRequestError, api } from "@/lib/api";
 import {
+  AUTOPR_MODEL_CATALOG,
+  OFF_LIMIT_PRESETS,
   REPO_PLATFORMS,
+  autoprModelLabel,
   platformOwner,
   repoCounter,
   repoLimitReached,
   repoPlatformLabel,
   repositoriesSubtitle,
+  type AutoprModelOption,
   type ProjectRepo,
+  type RepoCodeEntry,
   type RepoPlatform,
   type ReposResponse,
 } from "@/lib/repos";
@@ -43,6 +48,7 @@ export function RepositoriesSection({
   const [adding, setAdding] = useState(false);
   const [choosing, setChoosing] = useState(false);
   const [menuFor, setMenuFor] = useState<string | null>(null);
+  const [briefRepo, setBriefRepo] = useState<ProjectRepo | null>(null);
 
   const load = useCallback(async () => {
     if (!projectId) return;
@@ -167,6 +173,12 @@ export function RepositoriesSection({
                 <tr className="bg-[#FAFAFA] text-left font-ds-ui text-[11px] font-medium text-[#A3A3A3]">
                   <th className="px-5 py-2 font-medium">Repository</th>
                   <th className="px-3 py-2 font-medium">Platforms and paths</th>
+                  <th className="px-3 py-2 font-medium">
+                    AI Context & Guardrails
+                    {!AUTO_PR_VISIBLE && (
+                      <span className="ml-1.5 font-ds-mono text-[10px] font-normal text-[#A3A3A3]">MCP + Auto PR</span>
+                    )}
+                  </th>
                   <th className="px-3 py-2 font-medium">Branch</th>
                   <th className="px-3 py-2 font-medium">Routing</th>
                   <th className="w-10 px-3 py-2" />
@@ -214,6 +226,42 @@ export function RepositoriesSection({
                         )}
                       </div>
                     </td>
+                    <td className="px-3 py-3">
+                      <div className="flex flex-col items-start gap-1">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          {repo.brief_confirmed ? (
+                            <span className="inline-flex items-center gap-1 rounded-md bg-[#F0FDF4] px-2 py-0.5 font-ds-ui text-[11px] font-medium text-[#16A34A]">
+                              ✓ Brief confirmed
+                            </span>
+                          ) : repo.app_summary ? (
+                            <span className="inline-flex items-center gap-1 rounded-md bg-[#FFFBEB] px-2 py-0.5 font-ds-ui text-[11px] font-medium text-[#B45309]">
+                              Draft ready to review
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1 rounded-md bg-[#F5F5F5] px-2 py-0.5 font-ds-ui text-[11px] text-[#737373]">
+                              Not configured
+                            </span>
+                          )}
+                          {(repo.indexed_files_count ?? 0) > 0 && (
+                            <span className="font-ds-mono text-[11px] text-[#737373]">
+                              {repo.indexed_files_count} files indexed
+                            </span>
+                          )}
+                          {repo.preferred_model && repo.preferred_model !== "auto" && (
+                            <span className="rounded bg-[#F5F5F5] px-1.5 py-0.5 font-ds-mono text-[10.5px] text-[#171717]">
+                              {autoprModelLabel(repo.preferred_model)}
+                            </span>
+                          )}
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setBriefRepo(repo)}
+                          className="cursor-pointer font-ds-ui text-[12px] font-medium text-[#171717] underline hover:text-[#525252]"
+                        >
+                          {repo.brief_confirmed ? "Edit App Brief & Guardrails" : "Review App Brief & Guardrails"}
+                        </button>
+                      </div>
+                    </td>
                     <td className="px-3 py-3 font-ds-mono text-[12px] text-[#737373]">
                       {repo.default_branch}
                     </td>
@@ -240,7 +288,17 @@ export function RepositoriesSection({
                         ⋯
                       </button>
                       {menuFor === repo.id && (
-                        <div className="absolute right-3 top-9 z-10 flex w-44 flex-col rounded-lg border border-[#1717171F] bg-white py-1 text-left shadow-[0_8px_24px_#1717171A]">
+                        <div className="absolute right-3 top-9 z-10 flex w-48 flex-col rounded-lg border border-[#1717171F] bg-white py-1 text-left shadow-[0_8px_24px_#1717171A]">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setMenuFor(null);
+                              setBriefRepo(repo);
+                            }}
+                            className="cursor-pointer px-3 py-1.5 text-left font-ds-ui text-[12.5px] text-[#171717] hover:bg-[#FAFAFA]"
+                          >
+                            App Brief & Guardrails
+                          </button>
                           {!repo.is_fallback && (
                             <button
                               type="button"
@@ -333,7 +391,590 @@ export function RepositoriesSection({
           }}
         />
       )}
+      {briefRepo && (
+        <RepoBriefModal
+          projectId={projectId}
+          plan={data.plan}
+          models={data.models || AUTOPR_MODEL_CATALOG}
+          repo={briefRepo}
+          onClose={() => setBriefRepo(null)}
+          onSaved={async () => {
+            setBriefRepo(null);
+            await load();
+          }}
+        />
+      )}
     </section>
+  );
+}
+
+function RepoBriefModal({
+  projectId,
+  plan,
+  models,
+  repo,
+  onClose,
+  onSaved,
+}: {
+  projectId: string;
+  plan: string;
+  models: AutoprModelOption[];
+  repo: ProjectRepo;
+  onClose: () => void;
+  onSaved: () => Promise<void>;
+}) {
+  const [appSummary, setAppSummary] = useState(repo.app_summary || "");
+  const [businessRules, setBusinessRules] = useState(repo.business_rules || "");
+  const [selectedBranch, setSelectedBranch] = useState(repo.default_branch || "main");
+  const [availableBranches, setAvailableBranches] = useState<string[]>([repo.default_branch || "main", "dev", "main"]);
+  const [preferredModel, setPreferredModel] = useState(repo.preferred_model || "auto");
+  const [offLimits, setOffLimits] = useState<Set<string>>(
+    () => new Set(repo.off_limits && repo.off_limits.length > 0 ? repo.off_limits : ["billing", "migrations", "auth", "secrets"]),
+  );
+  const [customOffLimits, setCustomOffLimits] = useState(repo.custom_off_limits || "");
+  const [verifyCommand, setVerifyCommand] = useState(repo.verify_command || "");
+  const [techStack, setTechStack] = useState<string[]>(repo.tech_stack || []);
+  const [indexedCount, setIndexedCount] = useState<number>(repo.indexed_files_count ?? 0);
+  const [entries, setEntries] = useState<RepoCodeEntry[]>([]);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [noteTitle, setNoteTitle] = useState("");
+  const [noteRoute, setNoteRoute] = useState("");
+  const [noteSummary, setNoteSummary] = useState("");
+  const [addingNote, setAddingNote] = useState(false);
+  const [showAdvanced, setShowAdvanced] = useState(Boolean(repo.custom_off_limits));
+  const [scanning, setScanning] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+
+  const loadIndex = useCallback(
+    async (q = "") => {
+      try {
+        const qs = q.trim() ? `?q=${encodeURIComponent(q.trim())}` : "";
+        const res = await api<{ repo: ProjectRepo; entries: RepoCodeEntry[] }>(
+          `/api/projects/${projectId}/repos/${repo.id}/index${qs}`,
+        );
+        setEntries(res.entries || []);
+        setIndexedCount(res.repo.indexed_files_count ?? (res.entries || []).length);
+        if (res.repo.tech_stack?.length) setTechStack(res.repo.tech_stack);
+      } catch {
+        // Non-fatal on initial load
+      }
+    },
+    [projectId, repo.id],
+  );
+
+  useEffect(() => {
+    void loadIndex();
+    api<{ branches: string[]; default_branch: string }>(`/api/projects/${projectId}/repos/${repo.id}/branches`)
+      .then((res) => {
+        if (res.branches?.length) setAvailableBranches(res.branches);
+        if (res.default_branch) setSelectedBranch(res.default_branch);
+      })
+      .catch(() => undefined);
+  }, [loadIndex, projectId, repo.id]);
+
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) {
+      if (e.key === "Escape") onClose();
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+
+  async function rescanRepo() {
+    setScanning(true);
+    setError("");
+    try {
+      const res = await api<{ repo: ProjectRepo; entries: RepoCodeEntry[] }>(
+        `/api/projects/${projectId}/repos/${repo.id}/index`,
+        { method: "POST", body: JSON.stringify({}) },
+      );
+      if (!appSummary.trim() && res.repo.app_summary) setAppSummary(res.repo.app_summary);
+      if (!businessRules.trim() && res.repo.business_rules) setBusinessRules(res.repo.business_rules);
+      if (!verifyCommand.trim() && res.repo.verify_command) setVerifyCommand(res.repo.verify_command);
+      if (res.repo.tech_stack?.length) setTechStack(res.repo.tech_stack);
+      setIndexedCount(res.repo.indexed_files_count ?? (res.entries || []).length);
+      setEntries(res.entries || []);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not scan repository");
+    } finally {
+      setScanning(false);
+    }
+  }
+
+  function toggleOffLimit(id: string) {
+    setOffLimits((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
+
+  async function addKnowledgeNote() {
+    if (!noteTitle.trim() || !noteSummary.trim()) return;
+    setAddingNote(true);
+    setError("");
+    try {
+      await api<{ entry: RepoCodeEntry }>(`/api/projects/${projectId}/repos/${repo.id}/knowledge`, {
+        method: "POST",
+        body: JSON.stringify({
+          title: noteTitle.trim(),
+          route_pattern: noteRoute.trim(),
+          summary: noteSummary.trim(),
+        }),
+      });
+      setNoteTitle("");
+      setNoteRoute("");
+      setNoteSummary("");
+      await loadIndex(searchQuery);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not add knowledge note");
+    } finally {
+      setAddingNote(false);
+    }
+  }
+
+  async function removeKnowledgeNote(entryId: string) {
+    try {
+      await api(`/api/projects/${projectId}/repos/${repo.id}/knowledge/${entryId}`, {
+        method: "DELETE",
+      });
+      await loadIndex(searchQuery);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not delete knowledge note");
+    }
+  }
+
+  async function saveBrief() {
+    setSaving(true);
+    setError("");
+    try {
+      if (selectedBranch.trim() && selectedBranch.trim() !== repo.default_branch) {
+        await api(`/api/projects/${projectId}/repos/${repo.id}`, {
+          method: "PATCH",
+          body: JSON.stringify({ default_branch: selectedBranch.trim() }),
+        });
+      }
+      await api(`/api/projects/${projectId}/repos/${repo.id}/brief`, {
+        method: "PATCH",
+        body: JSON.stringify({
+          app_summary: appSummary.trim(),
+          business_rules: businessRules.trim(),
+          off_limits: Array.from(offLimits),
+          custom_off_limits: customOffLimits.trim(),
+          verify_command: verifyCommand.trim(),
+          preferred_model: preferredModel,
+          brief_confirmed: true,
+        }),
+      });
+      await onSaved();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not save App Brief");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0A0A0A66] p-4">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="repo-brief-title"
+        className="flex max-h-[92vh] w-full max-w-[640px] flex-col overflow-hidden rounded-2xl bg-white shadow-[0_24px_64px_#17171740]"
+      >
+        <div className="flex items-start justify-between gap-4 border-b border-[#17171714] px-6 py-5">
+          <div>
+            <div className="flex items-center gap-2">
+              <h3 id="repo-brief-title" className="font-ds-sans text-[17px] font-semibold text-[#171717]">
+                App Brief & AI Guardrails
+              </h3>
+              <span className="rounded-md bg-[#F5F5F5] px-2 py-0.5 font-ds-mono text-[11px] text-[#171717]">
+                {repo.full_name}
+              </span>
+            </div>
+            <p className="mt-1 font-ds-ui text-[13px] text-[#737373]">
+              {AUTO_PR_VISIBLE
+                ? "We scanned your repository and pre-filled this brief in plain English. Confirm or tweak it so Auto PR and MCP agents understand your app and never touch sensitive areas."
+                : "We scanned your repository and pre-filled this brief in plain English. Confirm or tweak it so your MCP coding agent (and Auto PR when it launches) understands your app and respects your guardrails."}
+            </p>
+          </div>
+          <button type="button" aria-label="Close" onClick={onClose} className="cursor-pointer text-[#737373]">
+            ✕
+          </button>
+        </div>
+
+        <div className="flex flex-col gap-5 overflow-y-auto px-6 py-5">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#17171714] bg-[#FAFAFA] px-4 py-3">
+            <div className="flex flex-col gap-0.5">
+              <div className="flex items-center gap-2">
+                <span className="font-ds-ui text-[12.5px] font-medium text-[#171717]">
+                  Codebase Vector & Route Map
+                </span>
+                <span className="rounded-full bg-[#F0FDF4] px-2 py-0.5 font-ds-mono text-[11px] font-medium text-[#16A34A]">
+                  {indexedCount} files indexed
+                </span>
+              </div>
+              <div className="font-ds-ui text-[11.5px] text-[#737373]">
+                {techStack.length > 0 ? `Detected stack: ${techStack.join(", ")}` : "Auto-detected routes, components, and services"}
+              </div>
+            </div>
+            <button
+              type="button"
+              disabled={scanning}
+              onClick={() => void rescanRepo()}
+              className="h-8 cursor-pointer rounded-md border border-[#1717171F] bg-white px-3 font-ds-sans text-[12.5px] font-medium text-[#171717] hover:bg-[#F5F5F5] disabled:opacity-50"
+            >
+              {scanning ? "Scanning…" : "Rescan codebase"}
+            </button>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#17171714] bg-white px-4 py-3">
+            <div className="flex flex-col gap-0.5">
+              <span className="font-ds-ui text-[12.5px] font-medium text-[#171717]">
+                Source branch & Git Flow target
+              </span>
+              <span className="font-ds-ui text-[11.5px] text-[#737373]">
+                The AI reads the latest code from this branch and creates a Git Flow branch (e.g.{" "}
+                <code className="font-ds-mono text-[11px]">fix/ticket-slug</code> or{" "}
+                <code className="font-ds-mono text-[11px]">feat/ticket-slug</code>) into it.
+              </span>
+            </div>
+            <div className="flex items-center gap-2">
+              <select
+                aria-label="Source branch"
+                value={selectedBranch}
+                onChange={(e) => setSelectedBranch(e.target.value)}
+                className="h-8 rounded-md border border-[#1717171F] bg-[#FAFAFA] px-2.5 font-ds-mono text-[12px] text-[#171717] outline-none"
+              >
+                {Array.from(new Set([...availableBranches, selectedBranch])).map((b) => (
+                  <option key={b} value={b}>
+                    {b}
+                  </option>
+                ))}
+              </select>
+              <input
+                value={selectedBranch}
+                onChange={(e) => setSelectedBranch(e.target.value)}
+                placeholder="Custom branch"
+                className="h-8 w-28 rounded-md border border-[#1717171F] px-2 font-ds-mono text-[12px] text-[#171717] outline-none"
+              />
+            </div>
+          </div>
+
+          <div className="flex flex-col gap-2">
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <div className="font-ds-ui text-[12.5px] font-medium text-[#171717]">
+                  AI Model for Auto PR Runs
+                </div>
+                <div className="font-ds-ui text-[11.5px] text-[#737373]">
+                  Indie includes Fast & Balanced models (Haiku, Sonnet, Gemini Flash, GPT-4.1 Mini). Studio & Business
+                  unlock Deep Reasoning (Claude Opus, Fable, o3, Gemini Pro).
+                </div>
+              </div>
+              {!planAtLeast(plan, "studio") && (
+                <Link
+                  href="/app/settings/billing"
+                  onClick={onClose}
+                  className="shrink-0 rounded-md bg-[#F5F5F5] px-2.5 py-1 font-ds-ui text-[11.5px] font-medium text-[#171717] no-underline hover:bg-[#EAEAEA]"
+                >
+                  Unlock Opus & Fable →
+                </Link>
+              )}
+            </div>
+            <div className="grid gap-2 sm:grid-cols-2">
+              {models.map((m) => {
+                const locked = !planAtLeast(plan, m.min_plan);
+                const selected = preferredModel === m.id;
+                return (
+                  <label
+                    key={m.id}
+                    className={`flex items-start justify-between gap-2 rounded-lg border p-2.5 ${
+                      locked
+                        ? "cursor-not-allowed border-[#17171714] bg-[#FAFAFA] opacity-65"
+                        : selected
+                          ? "cursor-pointer border-[#171717] bg-[#FAFAFA]"
+                          : "cursor-pointer border-[#1717171F] bg-white hover:bg-[#FAFAFA]"
+                    }`}
+                  >
+                    <div className="flex items-start gap-2">
+                      <input
+                        type="radio"
+                        name="preferred_model"
+                        disabled={locked}
+                        checked={selected}
+                        onChange={() => setPreferredModel(m.id)}
+                        className="mt-0.5 accent-[#171717]"
+                      />
+                      <span className="flex flex-col">
+                        <span className="font-ds-ui text-[12.5px] font-medium text-[#171717]">{m.label}</span>
+                        <span className="font-ds-ui text-[11px] text-[#737373]">{m.subtitle}</span>
+                      </span>
+                    </div>
+                    {locked && (
+                      <span className="shrink-0 rounded bg-[#171717] px-1.5 py-0.5 font-ds-ui text-[10px] font-medium text-white">
+                        Studio+
+                      </span>
+                    )}
+                  </label>
+                );
+              })}
+            </div>
+          </div>
+
+          <label className="flex flex-col gap-1.5">
+            <span className="font-ds-ui text-[12.5px] font-medium text-[#171717]">
+              1. What does this app do? (Plain English)
+            </span>
+            <span className="font-ds-ui text-[11.5px] text-[#737373]">
+              Helps the AI understand your product so it fixes bugs in context instead of guessing.
+            </span>
+            <textarea
+              rows={2}
+              value={appSummary}
+              onChange={(e) => setAppSummary(e.target.value)}
+              placeholder="e.g. A personal budgeting app where users track expenses and manage recurring subscriptions."
+              className="rounded-lg border border-[#1717171F] px-3 py-2 font-ds-ui text-[13px] text-[#171717] outline-none focus:border-[#171717]"
+            />
+          </label>
+
+          <label className="flex flex-col gap-1.5">
+            <span className="font-ds-ui text-[12.5px] font-medium text-[#171717]">
+              2. Key product rules the AI must always follow
+            </span>
+            <span className="font-ds-ui text-[11.5px] text-[#737373]">
+              Write rules like you would explain them to a new teammate—no coding jargon needed.
+            </span>
+            <textarea
+              rows={3}
+              value={businessRules}
+              onChange={(e) => setBusinessRules(e.target.value)}
+              placeholder="e.g. Never remove confirmation dialogs before deleting data. Free plan users cannot export CSVs."
+              className="rounded-lg border border-[#1717171F] px-3 py-2 font-ds-ui text-[13px] text-[#171717] outline-none focus:border-[#171717]"
+            />
+          </label>
+
+          <div className="flex flex-col gap-2">
+            <div>
+              <div className="font-ds-ui text-[12.5px] font-medium text-[#171717]">
+                3. Off-limits areas (AI will never edit these)
+              </div>
+              <div className="font-ds-ui text-[11.5px] text-[#737373]">
+                Keep critical areas checked so Auto PR never modifies payments, security, or database migrations.
+              </div>
+            </div>
+            <div className="grid gap-2 sm:grid-cols-2">
+              {OFF_LIMIT_PRESETS.map((preset) => {
+                const active = offLimits.has(preset.id);
+                return (
+                  <label
+                    key={preset.id}
+                    className={`flex cursor-pointer items-start gap-2.5 rounded-lg border p-2.5 ${
+                      active ? "border-[#171717] bg-[#FAFAFA]" : "border-[#1717171F] bg-white"
+                    }`}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={active}
+                      onChange={() => toggleOffLimit(preset.id)}
+                      className="mt-0.5 accent-[#171717]"
+                    />
+                    <span className="flex flex-col">
+                      <span className="font-ds-ui text-[12.5px] font-medium text-[#171717]">{preset.label}</span>
+                      <span className="font-ds-ui text-[11px] text-[#737373]">{preset.description}</span>
+                    </span>
+                  </label>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="flex flex-col gap-2.5">
+            <div>
+              <div className="font-ds-ui text-[12.5px] font-medium text-[#171717]">
+                4. Teach the AI extra knowledge about specific screens or features (optional)
+              </div>
+              <div className="font-ds-ui text-[11.5px] text-[#737373]">
+                Add plain-English notes stored directly in the vector index (and kept across rescans) so the AI knows
+                how specific pages or flows work.
+              </div>
+            </div>
+
+            {entries.filter((e) => e.source === "user").length > 0 && (
+              <div className="flex flex-col divide-y divide-[#17171714] rounded-lg border border-[#1717171F] bg-[#FAFAFA]">
+                {entries
+                  .filter((e) => e.source === "user")
+                  .map((note) => (
+                    <div key={note.id} className="flex items-start justify-between gap-3 px-3 py-2.5">
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2">
+                          <span className="font-ds-ui text-[12.5px] font-medium text-[#171717]">
+                            {note.symbols?.[0] || note.file_path}
+                          </span>
+                          {note.route_pattern && (
+                            <span className="rounded bg-white px-1.5 py-0.5 font-ds-mono text-[10.5px] text-[#737373]">
+                              {note.route_pattern}
+                            </span>
+                          )}
+                        </div>
+                        <p className="mt-0.5 font-ds-ui text-[12px] text-[#525252]">{note.summary}</p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => void removeKnowledgeNote(note.id)}
+                        className="shrink-0 cursor-pointer font-ds-ui text-[11.5px] text-[#737373] hover:text-[#DA314A]"
+                      >
+                        Remove
+                      </button>
+                    </div>
+                  ))}
+              </div>
+            )}
+
+            <div className="flex flex-col gap-2 rounded-lg border border-[#1717171F] bg-white p-3">
+              <div className="grid gap-2 sm:grid-cols-2">
+                <input
+                  value={noteTitle}
+                  onChange={(e) => setNoteTitle(e.target.value)}
+                  placeholder="Feature or screen name (e.g. Checkout Modal)"
+                  className="rounded-md border border-[#1717171F] px-2.5 py-1.5 font-ds-ui text-[12.5px] outline-none"
+                />
+                <input
+                  value={noteRoute}
+                  onChange={(e) => setNoteRoute(e.target.value)}
+                  placeholder="Page URL path (optional, e.g. /pricing)"
+                  className="rounded-md border border-[#1717171F] px-2.5 py-1.5 font-ds-mono text-[12px] outline-none"
+                />
+              </div>
+              <div className="flex gap-2">
+                <input
+                  value={noteSummary}
+                  onChange={(e) => setNoteSummary(e.target.value)}
+                  placeholder="Explain how it works (e.g. Discount codes are validated on blur before payment)"
+                  className="flex-1 rounded-md border border-[#1717171F] px-2.5 py-1.5 font-ds-ui text-[12.5px] outline-none"
+                />
+                <button
+                  type="button"
+                  disabled={addingNote || !noteTitle.trim() || !noteSummary.trim()}
+                  onClick={() => void addKnowledgeNote()}
+                  className="h-8 shrink-0 cursor-pointer rounded-md border border-[#1717171F] bg-[#FAFAFA] px-3 font-ds-sans text-[12px] font-medium text-[#171717] hover:bg-[#F0F0F0] disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  {addingNote ? "Adding…" : "+ Add knowledge"}
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div className="flex flex-col gap-2 border-t border-[#17171714] pt-3">
+            <button
+              type="button"
+              onClick={() => setShowAdvanced((v) => !v)}
+              className="w-fit cursor-pointer font-ds-ui text-[12px] font-medium text-[#737373] underline hover:text-[#171717]"
+            >
+              {showAdvanced ? "Hide technical & vector index preview" : "Show technical settings & vector index preview"}
+            </button>
+
+            {showAdvanced && (
+              <div className="mt-2 flex flex-col gap-4 rounded-xl border border-[#17171714] bg-[#FAFAFA] p-4">
+                <label className="flex flex-col gap-1">
+                  <span className="font-ds-ui text-[12px] font-medium text-[#171717]">
+                    Custom protected folders or file names (optional)
+                  </span>
+                  <input
+                    value={customOffLimits}
+                    onChange={(e) => setCustomOffLimits(e.target.value)}
+                    placeholder="e.g. internal/crypto, legacy-checkout"
+                    className="rounded-md border border-[#1717171F] bg-white px-3 py-1.5 font-ds-mono text-[12px] outline-none"
+                  />
+                </label>
+
+                <label className="flex flex-col gap-1">
+                  <span className="font-ds-ui text-[12px] font-medium text-[#171717]">
+                    Automated self-check command (runs before any PR is opened)
+                  </span>
+                  <input
+                    value={verifyCommand}
+                    onChange={(e) => setVerifyCommand(e.target.value)}
+                    placeholder="e.g. pnpm test && pnpm build"
+                    className="rounded-md border border-[#1717171F] bg-white px-3 py-1.5 font-ds-mono text-[12px] outline-none"
+                  />
+                </label>
+
+                <div className="flex flex-col gap-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-ds-ui text-[12px] font-medium text-[#171717]">
+                      Test how a bug report matches your indexed code
+                    </span>
+                  </div>
+                  <div className="flex gap-2">
+                    <input
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      placeholder="Type a sample bug, e.g. 'billing page button' or '/settings/billing'"
+                      className="flex-1 rounded-md border border-[#1717171F] bg-white px-3 py-1.5 font-ds-ui text-[12px] outline-none"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => void loadIndex(searchQuery)}
+                      className="h-8 cursor-pointer rounded-md bg-[#171717] px-3 font-ds-sans text-[12px] font-medium text-white"
+                    >
+                      Search index
+                    </button>
+                  </div>
+                  {entries.length > 0 && (
+                    <div className="max-h-36 overflow-y-auto rounded-lg border border-[#17171714] bg-white divide-y divide-[#17171714]">
+                      {entries.slice(0, 6).map((entry) => (
+                        <div key={entry.file_path} className="flex items-center justify-between gap-2 px-3 py-2">
+                          <div className="min-w-0">
+                            <div className="truncate font-ds-mono text-[11.5px] text-[#171717]">
+                              {entry.file_path}
+                            </div>
+                            <div className="truncate font-ds-ui text-[11px] text-[#737373]">{entry.summary}</div>
+                          </div>
+                          <span className="shrink-0 rounded bg-[#F5F5F5] px-1.5 py-0.5 font-ds-mono text-[10.5px] text-[#737373]">
+                            {entry.kind}
+                            {typeof entry.score === "number" && entry.score > 0 ? ` · ${entry.score.toFixed(2)}` : ""}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+          </div>
+
+          {error && <p className="font-ds-ui text-[12.5px] text-[#DA314A]">{error}</p>}
+        </div>
+
+        <div className="flex items-center justify-between gap-3 border-t border-[#17171714] bg-[#FAFAFA] px-6 py-4">
+          <span className="font-ds-ui text-[12px] text-[#737373]">
+            {AUTO_PR_VISIBLE
+              ? "Auto PR and MCP agents check this brief on every run and never auto-merge."
+              : "Shared via MCP today, and powers Auto PR guardrails when Auto PR turns on."}
+          </span>
+          <div className="flex gap-2">
+            <button
+              type="button"
+              onClick={onClose}
+              className="h-9 cursor-pointer rounded-md border border-[#1717171F] bg-white px-3 font-ds-sans text-[13px] font-medium text-[#171717]"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              disabled={saving}
+              onClick={() => void saveBrief()}
+              className="h-9 cursor-pointer rounded-md bg-[#171717] px-3.5 font-ds-sans text-[13px] font-medium text-white disabled:opacity-40"
+            >
+              {saving ? "Saving…" : "Confirm & Save Brief"}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
   );
 }
 
