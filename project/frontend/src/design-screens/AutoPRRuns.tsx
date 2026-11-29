@@ -17,6 +17,7 @@ type AutoprRun = {
   repo: string;
   base_branch?: string;
   branch: string;
+  model_used?: string;
   pr_url: string;
   cost_cents: number;
   error: string;
@@ -455,6 +456,7 @@ export function AutoPRRuns() {
                         </div>
                         <div className="mt-0.5 font-ds-mono text-[12px] text-[#737373]">
                           {selected.base_branch || "main"} ← {selected.branch || "fix/ticket"}
+                          {selected.model_used ? ` · ${selected.model_used}` : ""}
                         </div>
                       </div>
                       <div className="flex items-center gap-2">

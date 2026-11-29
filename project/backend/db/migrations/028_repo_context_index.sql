@@ -34,6 +34,7 @@ CREATE INDEX IF NOT EXISTS repo_code_index_project_idx ON repo_code_index (proje
 
 ALTER TABLE autopr_runs
   ADD COLUMN IF NOT EXISTS base_branch TEXT NOT NULL DEFAULT '',
+  ADD COLUMN IF NOT EXISTS model_used TEXT NOT NULL DEFAULT '',
   ADD COLUMN IF NOT EXISTS review_status TEXT NOT NULL DEFAULT 'pending'
     CHECK (review_status IN ('pending', 'approved', 'rejected')),
   ADD COLUMN IF NOT EXISTS review_note TEXT NOT NULL DEFAULT '',
@@ -54,6 +55,7 @@ ALTER TABLE autopr_runs
   DROP COLUMN IF EXISTS reviewed_at,
   DROP COLUMN IF EXISTS review_note,
   DROP COLUMN IF EXISTS review_status,
+  DROP COLUMN IF EXISTS model_used,
   DROP COLUMN IF EXISTS base_branch;
 DROP TABLE IF EXISTS repo_code_index;
 ALTER TABLE project_repos

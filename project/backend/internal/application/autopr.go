@@ -24,6 +24,7 @@ type AutoprRun struct {
 	Repo       string     `json:"repo"`
 	BaseBranch string     `json:"base_branch"`
 	Branch     string     `json:"branch"`
+	ModelUsed  string     `json:"model_used"`
 	PRURL      string     `json:"pr_url"`
 	PRNumber   *int       `json:"pr_number,omitempty"`
 	CostCents  int        `json:"cost_cents"`
@@ -294,7 +295,7 @@ func (s *Store) StartAutoprRun(ctx context.Context, projectID, ticketID, actorRo
 	return s.GetAutoprRun(ctx, runID)
 }
 
-const autoprSelectCols = `id, org_id, project_id, ticket_id, status, repo, COALESCE(base_branch, ''), branch, pr_url, pr_number, cost_cents, error, log_excerpt, created_at, finished_at, suggested_repo, reroute_reason, COALESCE(review_status, 'pending'), COALESCE(review_note, ''), reviewed_at, COALESCE(explanation, ''), COALESCE(sequence_diagram, ''), COALESCE(acceptance_criteria, ''), COALESCE(unit_test_proof, ''), COALESCE(smoke_test_proof, '')`
+const autoprSelectCols = `id, org_id, project_id, ticket_id, status, repo, COALESCE(base_branch, ''), branch, COALESCE(model_used, ''), pr_url, pr_number, cost_cents, error, log_excerpt, created_at, finished_at, suggested_repo, reroute_reason, COALESCE(review_status, 'pending'), COALESCE(review_note, ''), reviewed_at, COALESCE(explanation, ''), COALESCE(sequence_diagram, ''), COALESCE(acceptance_criteria, ''), COALESCE(unit_test_proof, ''), COALESCE(smoke_test_proof, '')`
 
 func (s *Store) ListAutoprRuns(ctx context.Context, projectID string, limit int) ([]AutoprRun, error) {
 	if limit <= 0 {
@@ -342,12 +343,14 @@ func (s *Store) UpdateAutoprRun(ctx context.Context, run AutoprRun) error {
 			status=$2, base_branch=$3, branch=$4, pr_url=$5, pr_number=$6, cost_cents=$7, error=$8, log_excerpt=$9, finished_at=$10,
 			suggested_repo=$11, reroute_reason=$12,
 			review_status=$13, review_note=$14, reviewed_at=$15,
-			explanation=$16, sequence_diagram=$17, acceptance_criteria=$18, unit_test_proof=$19, smoke_test_proof=$20
+			explanation=$16, sequence_diagram=$17, acceptance_criteria=$18, unit_test_proof=$19, smoke_test_proof=$20,
+			model_used=$21
 		WHERE id=$1`,
 		run.ID, run.Status, run.BaseBranch, run.Branch, run.PRURL, run.PRNumber, run.CostCents, run.Error, run.LogExcerpt, run.FinishedAt,
 		run.SuggestedRepo, run.RerouteReason,
 		run.ReviewStatus, run.ReviewNote, run.ReviewedAt,
-		run.Explanation, run.SequenceDiagram, run.AcceptanceCriteria, run.UnitTestProof, run.SmokeTestProof)
+		run.Explanation, run.SequenceDiagram, run.AcceptanceCriteria, run.UnitTestProof, run.SmokeTestProof,
+		run.ModelUsed)
 	return err
 }
 
@@ -449,7 +452,7 @@ func scanAutoprRun(row scannable) (AutoprRun, error) {
 	var prNum sql.NullInt64
 	var finished, reviewed sql.NullTime
 	err := row.Scan(
-		&run.ID, &run.OrgID, &run.ProjectID, &run.TicketID, &run.Status, &run.Repo, &run.BaseBranch, &run.Branch, &run.PRURL,
+		&run.ID, &run.OrgID, &run.ProjectID, &run.TicketID, &run.Status, &run.Repo, &run.BaseBranch, &run.Branch, &run.ModelUsed, &run.PRURL,
 		&prNum, &run.CostCents, &run.Error, &run.LogExcerpt, &run.CreatedAt, &finished, &run.SuggestedRepo, &run.RerouteReason,
 		&run.ReviewStatus, &run.ReviewNote, &reviewed,
 		&run.Explanation, &run.SequenceDiagram, &run.AcceptanceCriteria, &run.UnitTestProof, &run.SmokeTestProof,

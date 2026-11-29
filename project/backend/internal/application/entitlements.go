@@ -153,3 +153,61 @@ func SelfServePlanAllowed(plan string) bool {
 		return false
 	}
 }
+
+// AutoprModelTier holds the plan-scaled LLM model and per-run cost cap (in cents).
+// Higher subscription plans unlock stronger, higher-budget reasoning models via the LLM router.
+type AutoprModelTier struct {
+	Plan         string `json:"plan"`
+	TierLabel    string `json:"tier_label"`
+	Model        string `json:"model"`
+	CostCapCents int    `json:"cost_cap_cents"`
+	DefaultCents int    `json:"default_cents"`
+}
+
+type AutoprRouterModels struct {
+	IndieModel    string
+	StudioModel   string
+	BusinessModel string
+}
+
+// AutoprTierForPlan selects the LLM router model and cost cap based on the workspace's subscription plan.
+func AutoprTierForPlan(plan string, models AutoprRouterModels) AutoprModelTier {
+	indie := strings.TrimSpace(models.IndieModel)
+	if indie == "" {
+		indie = "claude-3-5-haiku-latest"
+	}
+	studio := strings.TrimSpace(models.StudioModel)
+	if studio == "" {
+		studio = "claude-sonnet-4-5"
+	}
+	business := strings.TrimSpace(models.BusinessModel)
+	if business == "" {
+		business = "claude-opus-4-5"
+	}
+	switch NormalizePlan(plan) {
+	case "business":
+		return AutoprModelTier{
+			Plan:         "business",
+			TierLabel:    "Flagship Reasoning (Business)",
+			Model:        business,
+			CostCapCents: 500, // $5.00 cap
+			DefaultCents: 120, // $1.20 default estimate
+		}
+	case "studio":
+		return AutoprModelTier{
+			Plan:         "studio",
+			TierLabel:    "Pro Coding (Studio)",
+			Model:        studio,
+			CostCapCents: 200, // $2.00 cap
+			DefaultCents: 50,  // $0.50 default estimate
+		}
+	default:
+		return AutoprModelTier{
+			Plan:         "indie",
+			TierLabel:    "Standard Fast (Indie)",
+			Model:        indie,
+			CostCapCents: 75, // $0.75 cap
+			DefaultCents: 20, // $0.20 default estimate
+		}
+	}
+}

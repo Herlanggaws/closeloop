@@ -32,3 +32,21 @@ func TestIsFileOffLimits(t *testing.T) {
 	}
 }
 
+func TestAutoprTierForPlanScalesBySubscription(t *testing.T) {
+	models := AutoprRouterModels{
+		IndieModel:    "claude-3-5-haiku-latest",
+		StudioModel:   "claude-sonnet-4-5",
+		BusinessModel: "claude-opus-4-5",
+	}
+	indie := AutoprTierForPlan("indie", models)
+	studio := AutoprTierForPlan("studio", models)
+	business := AutoprTierForPlan("business", models)
+
+	if indie.Model != "claude-3-5-haiku-latest" || studio.Model != "claude-sonnet-4-5" || business.Model != "claude-opus-4-5" {
+		t.Fatalf("unexpected models: indie=%s studio=%s business=%s", indie.Model, studio.Model, business.Model)
+	}
+	if indie.CostCapCents >= studio.CostCapCents || studio.CostCapCents >= business.CostCapCents {
+		t.Fatalf("expected cost caps to scale up with plan: indie=%d studio=%d business=%d", indie.CostCapCents, studio.CostCapCents, business.CostCapCents)
+	}
+}
+

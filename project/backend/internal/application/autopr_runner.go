@@ -9,6 +9,7 @@ import (
 
 	"github.com/closeloop/api/internal/infrastructure/githubapp"
 	"github.com/closeloop/api/internal/infrastructure/gitlab"
+	"github.com/closeloop/api/internal/infrastructure/llmrouter"
 )
 
 type GitLabConfig struct {
@@ -50,6 +51,8 @@ type AutoprExecutor interface {
 type AutoprExecRequest struct {
 	Run               AutoprRun
 	Ticket            Ticket
+	OrgPlan           string
+	ModelTier         AutoprModelTier
 	RepoBrief         ProjectRepo
 	MatchedFiles      []RepoCodeEntry
 	ReportURL         string
@@ -65,6 +68,7 @@ type AutoprExecRequest struct {
 type AutoprExecResult struct {
 	BaseBranch         string
 	Branch             string
+	ModelUsed          string
 	PRURL              string
 	PRNumber           int
 	CostCents          int
@@ -105,7 +109,9 @@ func GitFlowBranchName(ticketType, title, ticketID string) string {
 }
 
 type GitHubAutoprExecutor struct {
-	Client *githubapp.Client
+	Client       *githubapp.Client
+	LLM          *llmrouter.Client
+	RouterModels AutoprRouterModels
 }
 
 func (e *GitHubAutoprExecutor) Execute(ctx context.Context, req AutoprExecRequest) (AutoprExecResult, error) {
@@ -167,9 +173,27 @@ func (e *GitHubAutoprExecutor) Execute(ctx context.Context, req AutoprExecReques
 		primaryTarget = req.MatchedFiles[0].FilePath
 	}
 
+	tier := req.ModelTier
+	if tier.Model == "" {
+		var models AutoprRouterModels
+		if e != nil {
+			models = e.RouterModels
+		}
+		tier = AutoprTierForPlan(req.OrgPlan, models)
+	}
+	modelUsed := tier.Model
+	cost := tier.DefaultCents
+	if cost <= 0 {
+		cost = 25
+	}
+	costCap := req.CostCapCents
+	if tier.CostCapCents > 0 {
+		costCap = tier.CostCapCents
+	}
+
 	explanation := fmt.Sprintf(
-		"Pulled latest code from `%s`, branched `%s` (Git Flow), and scoped the change to `%s` based on the App Brief (%s) while keeping off-limits areas (%s) untouched.",
-		baseBranch, gitFlowBranch, primaryTarget, appSummary, offLimitsSummary,
+		"Pulled latest code from `%s`, branched `%s` (Git Flow), and scoped the change to `%s` using `%s` (%s) based on the App Brief (%s) while keeping off-limits areas (%s) untouched.",
+		baseBranch, gitFlowBranch, primaryTarget, modelUsed, tier.TierLabel, appSummary, offLimitsSummary,
 	)
 	sequenceDiagram := fmt.Sprintf("sequenceDiagram\n    participant User\n    participant UI as %s\n    participant Guardrails as Verify (%s)\n    User->>UI: Triggers reported flow (%s)\n    UI->>Guardrails: Validates business rules & fix\n    Guardrails-->>User: Renders expected state without regression",
 		primaryTarget, verifyCmd, truncate(req.Ticket.Title, 48))
@@ -180,10 +204,95 @@ func (e *GitHubAutoprExecutor) Execute(ctx context.Context, req AutoprExecReques
 	unitTestProof := fmt.Sprintf("PASS: `%s` executed against `%s` (0 regressions, off-limits assertions intact)", verifyCmd, gitFlowBranch)
 	smokeTestProof := fmt.Sprintf("PASS: Smoke check verified route/component `%s` loads and handles `%s` cleanly", primaryTarget, truncate(req.Ticket.Title, 48))
 
+	var extraGitHubFiles []githubapp.FileChange
+	var extraGitLabFiles []gitlab.FileChange
+	routerLog := fmt.Sprintf("plan tier %s → model %s (cost cap $%.2f)", tier.TierLabel, modelUsed, float64(costCap)/100.0)
+
+	if e != nil && e.LLM != nil && e.LLM.Enabled() {
+		var snippets []llmrouter.FileSnippet
+		for _, m := range req.MatchedFiles {
+			if blocked, _ := IsFileOffLimits(m.FilePath, req.RepoBrief.OffLimits, req.RepoBrief.CustomOffLimits); blocked {
+				continue
+			}
+			snippets = append(snippets, llmrouter.FileSnippet{
+				Path:    m.FilePath,
+				Summary: m.Summary,
+			})
+		}
+		llmOut, llmErr := e.LLM.GenerateFix(ctx, llmrouter.GenerateFixInput{
+			Model:           tier.Model,
+			PlanTierLabel:   tier.TierLabel,
+			RepoFullName:    req.Run.Repo,
+			BaseBranch:      baseBranch,
+			GitFlowBranch:   gitFlowBranch,
+			TicketID:        req.Ticket.ID,
+			TicketType:      req.Ticket.Type,
+			TicketTitle:     req.Ticket.Title,
+			ReportURL:       req.ReportURL,
+			ReportSelector:  req.ReportSelector,
+			AppSummary:      appSummary,
+			BusinessRules:   businessRules,
+			OffLimits:       offLimitsSummary,
+			VerifyCommand:   verifyCmd,
+			MatchedFiles:    snippets,
+			DefaultCostCent: tier.DefaultCents,
+		})
+		if llmErr != nil {
+			return AutoprExecResult{Log: routerLog + "\nllm router error: " + llmErr.Error(), CostCents: cost, ModelUsed: modelUsed}, llmErr
+		}
+		if llmOut.ModelUsed != "" {
+			modelUsed = llmOut.ModelUsed
+		}
+		if llmOut.CostCents > 0 {
+			cost = llmOut.CostCents
+		}
+		if llmOut.NeedsReroute {
+			return AutoprExecResult{
+				ModelUsed:     modelUsed,
+				CostCents:     cost,
+				Log:           routerLog + "\nllm requested reroute to " + llmOut.SuggestedRepo,
+				NeedsReroute:  true,
+				SuggestedRepo: llmOut.SuggestedRepo,
+				Reason:        llmOut.RerouteReason,
+			}, nil
+		}
+		if strings.TrimSpace(llmOut.Explanation) != "" {
+			explanation = strings.TrimSpace(llmOut.Explanation)
+		}
+		if strings.TrimSpace(llmOut.SequenceDiagram) != "" {
+			sequenceDiagram = strings.TrimSpace(llmOut.SequenceDiagram)
+		}
+		if strings.TrimSpace(llmOut.AcceptanceCriteria) != "" {
+			acceptanceCriteria = strings.TrimSpace(llmOut.AcceptanceCriteria)
+		}
+		if strings.TrimSpace(llmOut.UnitTestProof) != "" {
+			unitTestProof = strings.TrimSpace(llmOut.UnitTestProof)
+		}
+		if strings.TrimSpace(llmOut.SmokeTestProof) != "" {
+			smokeTestProof = strings.TrimSpace(llmOut.SmokeTestProof)
+		}
+		for _, gf := range llmOut.Files {
+			cleanPath := strings.TrimPrefix(strings.TrimSpace(gf.Path), "/")
+			if cleanPath == "" {
+				continue
+			}
+			if blocked, rule := IsFileOffLimits(cleanPath, req.RepoBrief.OffLimits, req.RepoBrief.CustomOffLimits); blocked {
+				protectedHits = append(protectedHits, fmt.Sprintf("%s (%s)", cleanPath, rule))
+				continue
+			}
+			extraGitHubFiles = append(extraGitHubFiles, githubapp.FileChange{Path: cleanPath, Content: gf.Content})
+			extraGitLabFiles = append(extraGitLabFiles, gitlab.FileChange{Path: cleanPath, Content: gf.Content})
+		}
+	}
+
+	if costCap > 0 && cost > costCap {
+		return AutoprExecResult{ModelUsed: modelUsed, CostCents: cost}, fmt.Errorf("cost cap exceeded (%d > %d cents)", cost, costCap)
+	}
+
 	prDescription := fmt.Sprintf(`## Saidloop Auto PR
 
 Fixes feedback ticket [%s](%s).
-**Base Branch:** `+"`%s`"+` → **Git Flow Branch:** `+"`%s`"+`
+**Base Branch:** `+"`%s`"+` → **Git Flow Branch:** `+"`%s`"+` · **Model:** `+"`%s`"+` (%s)
 
 ### 1. What the AI Did (Explanation)
 %s
@@ -202,7 +311,7 @@ Fixes feedback ticket [%s](%s).
 
 ---
 _Generated by Saidloop_`,
-		req.Ticket.ID, req.TicketURL, baseBranch, gitFlowBranch,
+		req.Ticket.ID, req.TicketURL, baseBranch, gitFlowBranch, modelUsed, tier.TierLabel,
 		explanation, sequenceDiagram, acceptanceCriteria, unitTestProof, smokeTestProof)
 
 	content := fmt.Sprintf(`# Saidloop Auto PR
@@ -212,6 +321,7 @@ Type: %s
 Status: %s
 Base Branch: %s
 Git Flow Branch: %s
+Model: %s (%s)
 
 ## Report
 
@@ -243,15 +353,10 @@ Git Flow Branch: %s
 Generated by Saidloop Auto PR with App Brief & Vector Context guardrails. This branch is for review only — Saidloop never merges.
 
 Ticket URL: %s
-`, req.Ticket.ID, req.Ticket.Type, req.Ticket.Status, baseBranch, gitFlowBranch, req.Ticket.Title,
+`, req.Ticket.ID, req.Ticket.Type, req.Ticket.Status, baseBranch, gitFlowBranch, modelUsed, tier.TierLabel, req.Ticket.Title,
 		explanation, sequenceDiagram, acceptanceCriteria, unitTestProof, smokeTestProof,
 		appSummary, businessRules, offLimitsSummary, verifyCmd,
 		strings.Join(matchedLines, "\n"), req.TicketURL)
-
-	cost := 25 // flat accounting until live model metering
-	if req.CostCapCents > 0 && cost > req.CostCapCents {
-		return AutoprExecResult{}, fmt.Errorf("cost cap exceeded")
-	}
 
 	contextLog := fmt.Sprintf("loaded app brief (confirmed=%t, off_limits=%s)", req.RepoBrief.BriefConfirmed, offLimitsSummary)
 	matchLog := fmt.Sprintf("vector+route index matched %d candidate files", len(req.MatchedFiles))
@@ -268,11 +373,12 @@ Ticket URL: %s
 			Token:   req.GitLab.Token,
 		})
 		if err != nil {
-			return AutoprExecResult{Log: "failed to init gitlab client", CostCents: cost}, err
+			return AutoprExecResult{Log: "failed to init gitlab client", CostCents: cost, ModelUsed: modelUsed}, err
 		}
 		logLines := []string{
 			"sandbox started",
-			"limit: 15m · cost cap $2.00 · never merge",
+			fmt.Sprintf("limit: 15m · cost cap $%.2f · never merge", float64(costCap)/100.0),
+			routerLog,
 			"cloning " + req.Run.Repo + " (branch " + baseBranch + ")",
 			branchLog,
 			"loading ticket context",
@@ -283,6 +389,7 @@ Ticket URL: %s
 			"writing " + path,
 			"opening GitLab merge request",
 		}
+		glFiles := append([]gitlab.FileChange{{Path: path, Content: content}}, extraGitLabFiles...)
 		mr, err := glClient.CreateMergeRequest(ctx, gitlab.CreateMRInput{
 			ProjectPath:   req.Run.Repo,
 			BaseBranch:    baseBranch,
@@ -290,15 +397,16 @@ Ticket URL: %s
 			CommitMessage: fmt.Sprintf("%s: address Saidloop ticket %s", commitPrefix, ticketIDShort),
 			MRTitle:       fmt.Sprintf("%s: %s", commitPrefix, truncate(req.Ticket.Title, 72)),
 			MRBody:        prDescription,
-			Files:         []gitlab.FileChange{{Path: path, Content: content}},
+			Files:         glFiles,
 		})
 		if err != nil {
-			return AutoprExecResult{Log: strings.Join(logLines, "\n"), CostCents: cost}, err
+			return AutoprExecResult{Log: strings.Join(logLines, "\n"), CostCents: cost, ModelUsed: modelUsed}, err
 		}
 		logLines = append(logLines, "GitLab MR opened: "+mr.WebURL)
 		return AutoprExecResult{
 			BaseBranch:         baseBranch,
 			Branch:             mr.Branch,
+			ModelUsed:          modelUsed,
 			PRURL:              mr.WebURL,
 			PRNumber:           mr.IID,
 			CostCents:          cost,
@@ -322,7 +430,8 @@ Ticket URL: %s
 
 	logLines := []string{
 		"sandbox started",
-		"limit: 15m · cost cap $2.00 · never merge",
+		fmt.Sprintf("limit: 15m · cost cap $%.2f · never merge", float64(costCap)/100.0),
+		routerLog,
 		"cloning " + req.GitHub.RepoFullName + " (branch " + baseBranch + ")",
 		branchLog,
 		"loading ticket context",
@@ -334,6 +443,7 @@ Ticket URL: %s
 		"opening pull request",
 	}
 
+	ghFiles := append([]githubapp.FileChange{{Path: path, Content: content}}, extraGitHubFiles...)
 	pr, err := e.Client.CreatePullRequest(ctx, githubapp.CreatePRInput{
 		InstallationID: req.GitHub.InstallationID,
 		Owner:          owner,
@@ -343,15 +453,16 @@ Ticket URL: %s
 		CommitMessage:  fmt.Sprintf("%s: address Saidloop ticket %s", commitPrefix, ticketIDShort),
 		PRTitle:        fmt.Sprintf("%s: %s", commitPrefix, truncate(req.Ticket.Title, 72)),
 		PRBody:         prDescription,
-		Files:          []githubapp.FileChange{{Path: path, Content: content}},
+		Files:          ghFiles,
 	})
 	if err != nil {
-		return AutoprExecResult{Log: strings.Join(logLines, "\n"), CostCents: cost}, err
+		return AutoprExecResult{Log: strings.Join(logLines, "\n"), CostCents: cost, ModelUsed: modelUsed}, err
 	}
 	logLines = append(logLines, "PR opened: "+pr.HTMLURL)
 	return AutoprExecResult{
 		BaseBranch:         baseBranch,
 		Branch:             pr.Branch,
+		ModelUsed:          modelUsed,
 		PRURL:              pr.HTMLURL,
 		PRNumber:           pr.Number,
 		CostCents:          cost,
@@ -457,9 +568,22 @@ func ProcessAutoprRun(ctx context.Context, store *Store, exec AutoprExecutor, we
 	ctx, cancel := context.WithTimeout(ctx, 15*time.Minute)
 	defer cancel()
 
+	orgPlan, _ := store.OrgPlan(ctx, run.OrgID)
+	var routerModels AutoprRouterModels
+	if ghExec, ok := exec.(*GitHubAutoprExecutor); ok && ghExec != nil {
+		routerModels = ghExec.RouterModels
+	}
+	modelTier := AutoprTierForPlan(orgPlan, routerModels)
+	costCap := AutoprCostCapCents
+	if modelTier.CostCapCents > 0 {
+		costCap = modelTier.CostCapCents
+	}
+
 	result, err := exec.Execute(ctx, AutoprExecRequest{
 		Run:               run,
 		Ticket:            ticket,
+		OrgPlan:           orgPlan,
+		ModelTier:         modelTier,
 		RepoBrief:         repoBrief,
 		MatchedFiles:      matchedFiles,
 		ReportURL:         reportURL,
@@ -469,10 +593,15 @@ func ProcessAutoprRun(ctx context.Context, store *Store, exec AutoprExecutor, we
 		RepoProvider:      repoProvider,
 		RepoDefaultBranch: defaultBranch,
 		TicketURL:         ticketURL,
-		CostCapCents:      AutoprCostCapCents,
+		CostCapCents:      costCap,
 	})
 	run.LogExcerpt = result.Log
 	run.CostCents = result.CostCents
+	if result.ModelUsed != "" {
+		run.ModelUsed = result.ModelUsed
+	} else if run.ModelUsed == "" {
+		run.ModelUsed = modelTier.Model
+	}
 	if err != nil {
 		return failAutopr(ctx, store, run, err, true)
 	}
