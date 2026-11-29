@@ -304,6 +304,34 @@ func (s *Server) listAutoprRuns(c *gin.Context) {
 	c.JSON(200, gin.H{"runs": runs})
 }
 
+func (s *Server) reviewAutoprRun(c *gin.Context) {
+	projectID := c.Param("id")
+	if !s.requireTicketWrite(c, projectID) {
+		return
+	}
+	var body struct {
+		Decision string `json:"decision"`
+		Note     string `json:"note"`
+	}
+	if err := c.BindJSON(&body); err != nil {
+		writeErr(c, 400, "INVALID_INPUT", "bad json")
+		return
+	}
+	run, err := s.Store.ReviewAutoprRun(c.Request.Context(), projectID, c.Param("runId"), body.Decision, body.Note)
+	if err != nil {
+		mapErr(c, err)
+		return
+	}
+	if org, _, err := s.Store.PrimaryOrg(c.Request.Context(), c.GetString("userID")); err == nil {
+		s.writeAudit(c, org.ID, "", "autopr."+run.ReviewStatus, run.ID, map[string]any{
+			"ticket_id": run.TicketID,
+			"repo":      run.Repo,
+			"note":      run.ReviewNote,
+		})
+	}
+	c.JSON(200, gin.H{"run": run})
+}
+
 func (s *Server) startAutoprRun(c *gin.Context) {
 	// Auto PR stays off until the runner writes real fixes; refuse before any credit is spent.
 	if !s.Cfg.AutoPREnabled {

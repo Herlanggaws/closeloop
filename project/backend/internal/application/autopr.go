@@ -22,6 +22,7 @@ type AutoprRun struct {
 	TicketID   string     `json:"ticket_id"`
 	Status     string     `json:"status"`
 	Repo       string     `json:"repo"`
+	BaseBranch string     `json:"base_branch"`
 	Branch     string     `json:"branch"`
 	PRURL      string     `json:"pr_url"`
 	PRNumber   *int       `json:"pr_number,omitempty"`
@@ -31,8 +32,16 @@ type AutoprRun struct {
 	CreatedAt  time.Time  `json:"created_at"`
 	FinishedAt *time.Time `json:"finished_at,omitempty"`
 	// needs_reroute (US-57): the runner thinks the fix belongs in another repo.
-	SuggestedRepo string `json:"suggested_repo"`
-	RerouteReason string `json:"reroute_reason"`
+	SuggestedRepo      string     `json:"suggested_repo"`
+	RerouteReason      string     `json:"reroute_reason"`
+	ReviewStatus       string     `json:"review_status"`
+	ReviewNote         string     `json:"review_note"`
+	ReviewedAt         *time.Time `json:"reviewed_at,omitempty"`
+	Explanation        string     `json:"explanation"`
+	SequenceDiagram    string     `json:"sequence_diagram"`
+	AcceptanceCriteria string     `json:"acceptance_criteria"`
+	UnitTestProof      string     `json:"unit_test_proof"`
+	SmokeTestProof     string     `json:"smoke_test_proof"`
 }
 
 type CreditLedgerEntry struct {
@@ -217,8 +226,16 @@ func (s *Store) StartAutoprRun(ctx context.Context, projectID, ticketID, actorRo
 		return AutoprRun{}, fmt.Errorf("%w: Pick a repo for this ticket first. Auto PR runs in the ticket's repo.", ErrInvalidInput)
 	}
 	var repoProvider string
-	if repo, rerr := s.ProjectRepoByFullName(ctx, projectID, repoName); rerr == nil && repo.Provider != "" {
-		repoProvider = repo.Provider
+	baseBranch := "main"
+	if repo, rerr := s.ProjectRepoByFullName(ctx, projectID, repoName); rerr == nil {
+		if repo.Provider != "" {
+			repoProvider = repo.Provider
+		} else {
+			repoProvider = "github"
+		}
+		if strings.TrimSpace(repo.DefaultBranch) != "" {
+			baseBranch = strings.TrimSpace(repo.DefaultBranch)
+		}
 	} else {
 		repoProvider = "github"
 	}
@@ -242,10 +259,10 @@ func (s *Store) StartAutoprRun(ctx context.Context, projectID, ticketID, actorRo
 
 	var runID string
 	err = tx.QueryRowContext(ctx, `
-		INSERT INTO autopr_runs(org_id, project_id, ticket_id, status, repo)
-		VALUES ($1,$2,$3,'queued',$4)
+		INSERT INTO autopr_runs(org_id, project_id, ticket_id, status, repo, base_branch)
+		VALUES ($1,$2,$3,'queued',$4,$5)
 		RETURNING id`,
-		orgID, projectID, ticketID, repoName).Scan(&runID)
+		orgID, projectID, ticketID, repoName, baseBranch).Scan(&runID)
 	if err != nil {
 		return AutoprRun{}, err
 	}
@@ -277,12 +294,14 @@ func (s *Store) StartAutoprRun(ctx context.Context, projectID, ticketID, actorRo
 	return s.GetAutoprRun(ctx, runID)
 }
 
+const autoprSelectCols = `id, org_id, project_id, ticket_id, status, repo, COALESCE(base_branch, ''), branch, pr_url, pr_number, cost_cents, error, log_excerpt, created_at, finished_at, suggested_repo, reroute_reason, COALESCE(review_status, 'pending'), COALESCE(review_note, ''), reviewed_at, COALESCE(explanation, ''), COALESCE(sequence_diagram, ''), COALESCE(acceptance_criteria, ''), COALESCE(unit_test_proof, ''), COALESCE(smoke_test_proof, '')`
+
 func (s *Store) ListAutoprRuns(ctx context.Context, projectID string, limit int) ([]AutoprRun, error) {
 	if limit <= 0 {
 		limit = 50
 	}
 	rows, err := s.DB.QueryContext(ctx, `
-		SELECT id, org_id, project_id, ticket_id, status, repo, branch, pr_url, pr_number, cost_cents, error, log_excerpt, created_at, finished_at, suggested_repo, reroute_reason
+		SELECT `+autoprSelectCols+`
 		FROM autopr_runs WHERE project_id=$1
 		ORDER BY created_at DESC LIMIT $2`, projectID, limit)
 	if err != nil {
@@ -297,7 +316,7 @@ func (s *Store) ListAutoprRunsForTicket(ctx context.Context, ticketID string, li
 		limit = 10
 	}
 	rows, err := s.DB.QueryContext(ctx, `
-		SELECT id, org_id, project_id, ticket_id, status, repo, branch, pr_url, pr_number, cost_cents, error, log_excerpt, created_at, finished_at, suggested_repo, reroute_reason
+		SELECT `+autoprSelectCols+`
 		FROM autopr_runs WHERE ticket_id=$1
 		ORDER BY created_at DESC LIMIT $2`, ticketID, limit)
 	if err != nil {
@@ -309,20 +328,65 @@ func (s *Store) ListAutoprRunsForTicket(ctx context.Context, ticketID string, li
 
 func (s *Store) GetAutoprRun(ctx context.Context, runID string) (AutoprRun, error) {
 	row := s.DB.QueryRowContext(ctx, `
-		SELECT id, org_id, project_id, ticket_id, status, repo, branch, pr_url, pr_number, cost_cents, error, log_excerpt, created_at, finished_at, suggested_repo, reroute_reason
+		SELECT `+autoprSelectCols+`
 		FROM autopr_runs WHERE id=$1`, runID)
 	return scanAutoprRun(row)
 }
 
 func (s *Store) UpdateAutoprRun(ctx context.Context, run AutoprRun) error {
+	if run.ReviewStatus == "" {
+		run.ReviewStatus = "pending"
+	}
 	_, err := s.DB.ExecContext(ctx, `
 		UPDATE autopr_runs SET
-			status=$2, branch=$3, pr_url=$4, pr_number=$5, cost_cents=$6, error=$7, log_excerpt=$8, finished_at=$9,
-			suggested_repo=$10, reroute_reason=$11
+			status=$2, base_branch=$3, branch=$4, pr_url=$5, pr_number=$6, cost_cents=$7, error=$8, log_excerpt=$9, finished_at=$10,
+			suggested_repo=$11, reroute_reason=$12,
+			review_status=$13, review_note=$14, reviewed_at=$15,
+			explanation=$16, sequence_diagram=$17, acceptance_criteria=$18, unit_test_proof=$19, smoke_test_proof=$20
 		WHERE id=$1`,
-		run.ID, run.Status, run.Branch, run.PRURL, run.PRNumber, run.CostCents, run.Error, run.LogExcerpt, run.FinishedAt,
-		run.SuggestedRepo, run.RerouteReason)
+		run.ID, run.Status, run.BaseBranch, run.Branch, run.PRURL, run.PRNumber, run.CostCents, run.Error, run.LogExcerpt, run.FinishedAt,
+		run.SuggestedRepo, run.RerouteReason,
+		run.ReviewStatus, run.ReviewNote, run.ReviewedAt,
+		run.Explanation, run.SequenceDiagram, run.AcceptanceCriteria, run.UnitTestProof, run.SmokeTestProof)
 	return err
+}
+
+// ReviewAutoprRun allows a user to approve or reject an Auto PR run result.
+// When rejected with a note, that feedback is also stored into the repository's vector knowledge index
+// so future runs learn from the rejection.
+func (s *Store) ReviewAutoprRun(ctx context.Context, projectID, runID, decision, note string) (AutoprRun, error) {
+	decision = strings.ToLower(strings.TrimSpace(decision))
+	if decision != "approved" && decision != "rejected" {
+		return AutoprRun{}, fmt.Errorf("%w: decision must be approved or rejected", ErrInvalidInput)
+	}
+	run, err := s.GetAutoprRun(ctx, runID)
+	if err != nil {
+		return AutoprRun{}, err
+	}
+	if run.ProjectID != projectID {
+		return AutoprRun{}, ErrForbidden
+	}
+	now := time.Now().UTC()
+	run.ReviewStatus = decision
+	run.ReviewNote = strings.TrimSpace(note)
+	run.ReviewedAt = &now
+	if err := s.UpdateAutoprRun(ctx, run); err != nil {
+		return AutoprRun{}, err
+	}
+	if decision == "rejected" && run.ReviewNote != "" {
+		if repo, rerr := s.ProjectRepoByFullName(ctx, projectID, run.Repo); rerr == nil {
+			shortID := run.ID
+			if len(shortID) > 8 {
+				shortID = shortID[:8]
+			}
+			_, _ = s.AddUserRepoKnowledge(ctx, projectID, repo.ID, UserKnowledgeInput{
+				Title:    "Review Lesson (Run " + shortID + ")",
+				FilePath: "knowledge:review-" + shortID,
+				Summary:  run.ReviewNote,
+			})
+		}
+	}
+	return s.GetAutoprRun(ctx, runID)
 }
 
 func (s *Store) RefundAutoprCredit(ctx context.Context, orgID, runID, reason string) error {
@@ -345,7 +409,7 @@ func (s *Store) RefundAutoprCredit(ctx context.Context, orgID, runID, reason str
 
 func (s *Store) FindAutoprRunByPR(ctx context.Context, repo string, prNumber int) (AutoprRun, error) {
 	row := s.DB.QueryRowContext(ctx, `
-		SELECT id, org_id, project_id, ticket_id, status, repo, branch, pr_url, pr_number, cost_cents, error, log_excerpt, created_at, finished_at, suggested_repo, reroute_reason
+		SELECT `+autoprSelectCols+`
 		FROM autopr_runs WHERE repo=$1 AND pr_number=$2
 		ORDER BY created_at DESC LIMIT 1`, repo, prNumber)
 	return scanAutoprRun(row)
@@ -383,9 +447,13 @@ type scannable interface {
 func scanAutoprRun(row scannable) (AutoprRun, error) {
 	var run AutoprRun
 	var prNum sql.NullInt64
-	var finished sql.NullTime
-	err := row.Scan(&run.ID, &run.OrgID, &run.ProjectID, &run.TicketID, &run.Status, &run.Repo, &run.Branch, &run.PRURL,
-		&prNum, &run.CostCents, &run.Error, &run.LogExcerpt, &run.CreatedAt, &finished, &run.SuggestedRepo, &run.RerouteReason)
+	var finished, reviewed sql.NullTime
+	err := row.Scan(
+		&run.ID, &run.OrgID, &run.ProjectID, &run.TicketID, &run.Status, &run.Repo, &run.BaseBranch, &run.Branch, &run.PRURL,
+		&prNum, &run.CostCents, &run.Error, &run.LogExcerpt, &run.CreatedAt, &finished, &run.SuggestedRepo, &run.RerouteReason,
+		&run.ReviewStatus, &run.ReviewNote, &reviewed,
+		&run.Explanation, &run.SequenceDiagram, &run.AcceptanceCriteria, &run.UnitTestProof, &run.SmokeTestProof,
+	)
 	if errors.Is(err, sql.ErrNoRows) {
 		return AutoprRun{}, ErrNotFound
 	}
@@ -399,6 +467,10 @@ func scanAutoprRun(row scannable) (AutoprRun, error) {
 	if finished.Valid {
 		t := finished.Time
 		run.FinishedAt = &t
+	}
+	if reviewed.Valid {
+		t := reviewed.Time
+		run.ReviewedAt = &t
 	}
 	return run, nil
 }

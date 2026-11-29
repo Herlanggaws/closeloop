@@ -473,3 +473,91 @@ func ParseInstallationID(raw json.RawMessage) (int64, string, error) {
 func ParseInstallationIDString(s string) (int64, error) {
 	return strconv.ParseInt(strings.TrimSpace(s), 10, 64)
 }
+
+// ListRepoTree returns the file paths in the repository's branch tree (up to 2000 blobs).
+func (c *Client) ListRepoTree(ctx context.Context, installationID int64, owner, repo, branch string) ([]string, error) {
+	if installationID == 0 || owner == "" || repo == "" {
+		return nil, fmt.Errorf("invalid repo tree input")
+	}
+	token, err := c.InstallationToken(ctx, installationID)
+	if err != nil {
+		return nil, err
+	}
+	if strings.TrimSpace(branch) == "" {
+		branch = "main"
+	}
+	var out struct {
+		Tree []struct {
+			Path string `json:"path"`
+			Type string `json:"type"`
+		} `json:"tree"`
+	}
+	err = c.doJSON(ctx, token, http.MethodGet, fmt.Sprintf("/repos/%s/%s/git/trees/%s?recursive=1", owner, repo, branch), nil, &out)
+	if err != nil {
+		return nil, err
+	}
+	var paths []string
+	for _, entry := range out.Tree {
+		if entry.Type == "blob" && entry.Path != "" {
+			paths = append(paths, entry.Path)
+			if len(paths) >= 2000 {
+				break
+			}
+		}
+	}
+	return paths, nil
+}
+
+// GetFileContent fetches raw text content of a single file in a repository.
+func (c *Client) GetFileContent(ctx context.Context, installationID int64, owner, repo, branch, filePath string) (string, error) {
+	if installationID == 0 || owner == "" || repo == "" || filePath == "" {
+		return "", fmt.Errorf("invalid get file input")
+	}
+	token, err := c.InstallationToken(ctx, installationID)
+	if err != nil {
+		return "", err
+	}
+	var out struct {
+		Content  string `json:"content"`
+		Encoding string `json:"encoding"`
+	}
+	endpoint := fmt.Sprintf("/repos/%s/%s/contents/%s", owner, repo, strings.TrimPrefix(filePath, "/"))
+	if strings.TrimSpace(branch) != "" {
+		endpoint += "?ref=" + branch
+	}
+	if err := c.doJSON(ctx, token, http.MethodGet, endpoint, nil, &out); err != nil {
+		return "", err
+	}
+	if out.Encoding == "base64" {
+		raw, err := base64.StdEncoding.DecodeString(strings.ReplaceAll(out.Content, "\n", ""))
+		if err != nil {
+			return "", err
+		}
+		return string(raw), nil
+	}
+	return out.Content, nil
+}
+
+// ListBranches returns branch names from a GitHub repository.
+func (c *Client) ListBranches(ctx context.Context, installationID int64, owner, repo string) ([]string, error) {
+	if installationID == 0 || owner == "" || repo == "" {
+		return nil, fmt.Errorf("invalid list branches input")
+	}
+	token, err := c.InstallationToken(ctx, installationID)
+	if err != nil {
+		return nil, err
+	}
+	var out []struct {
+		Name string `json:"name"`
+	}
+	if err := c.doJSON(ctx, token, http.MethodGet, fmt.Sprintf("/repos/%s/%s/branches?per_page=100", owner, repo), nil, &out); err != nil {
+		return nil, err
+	}
+	branches := make([]string, 0, len(out))
+	for _, b := range out {
+		if strings.TrimSpace(b.Name) != "" {
+			branches = append(branches, b.Name)
+		}
+	}
+	return branches, nil
+}

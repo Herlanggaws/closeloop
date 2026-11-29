@@ -353,3 +353,180 @@ func TestRepos_Migration023DataStep(t *testing.T) {
 		t.Fatalf("old ticket should point at the fallback, got %q", repoID)
 	}
 }
+
+type captureContextExec struct {
+	lastReq application.AutoprExecRequest
+}
+
+func (c *captureContextExec) Execute(ctx context.Context, req application.AutoprExecRequest) (application.AutoprExecResult, error) {
+	c.lastReq = req
+	return application.AutoprExecResult{
+		Branch:    "saidloop/autopr-test",
+		PRURL:     "https://github.com/bear/web/pull/42",
+		PRNumber:  42,
+		CostCents: 25,
+		Log:       "ok",
+	}, nil
+}
+
+func TestRepos_AppBriefAndVectorIndex(t *testing.T) {
+	h := newReportHarness(t)
+	seed := h.seedUserProject("indie")
+	if _, err := h.store.GrantAutoPRCredits(context.Background(), seed.OrgID, 3, "test_seed"); err != nil {
+		t.Fatal(err)
+	}
+	_, _ = h.do(http.MethodPut, "/api/projects/"+seed.ProjectID+"/integrations/github_app", map[string]any{
+		"config": map[string]any{"installation_id": 7, "account_login": "bear"},
+	}, h.authHeaders(seed.AccessToken))
+
+	// 1. Connecting a repo automatically runs an initial scan & pre-fills the App Brief.
+	code, web := addRepo(h, seed, map[string]any{
+		"installation_id": 7,
+		"full_name":       "bear/web",
+		"routes":          []map[string]any{{"platform": "web"}},
+	})
+	if code != 201 {
+		t.Fatalf("add repo: %d %v", code, web)
+	}
+	repoMap := web["repo"].(map[string]any)
+	rID := repoMap["id"].(string)
+	if repoMap["index_status"] != "ready" || repoMap["app_summary"].(string) == "" {
+		t.Fatalf("expected initial scan to pre-fill app_summary and set index_status=ready, got %v", repoMap)
+	}
+
+	// 2. Scan with explicit files & docs indexes routes/components and detects tech stack.
+	code, idxRes := h.do(http.MethodPost, "/api/projects/"+seed.ProjectID+"/repos/"+rID+"/index", map[string]any{
+		"files": []string{
+			"src/app/settings/billing/page.tsx",
+			"src/components/UpgradeCheckoutButton.tsx",
+			"src/components/ExpenseTable.tsx",
+			"db/migrations/001_init.sql",
+			"package.json",
+		},
+		"docs": map[string]string{
+			"package.json": `{"name":"bear-web","description":"Personal budgeting app with subscription tiers","dependencies":{"next":"15.0.0","react":"19.0.0"}}`,
+		},
+	}, h.authHeaders(seed.AccessToken))
+	if code != 200 {
+		t.Fatalf("index repo: %d %v", code, idxRes)
+	}
+
+	// 3. Non-technical user confirms & customizes their App Brief + Off-Limits guardrails.
+	code, briefRes := h.do(http.MethodPatch, "/api/projects/"+seed.ProjectID+"/repos/"+rID+"/brief", map[string]any{
+		"app_summary":       "Personal budgeting app for tracking monthly expenses.",
+		"business_rules":    "Free users cannot export CSVs. Never remove delete confirmations.",
+		"off_limits":        []string{"billing", "migrations", "auth"},
+		"custom_off_limits": "legacy/vault",
+		"verify_command":    "pnpm test && pnpm build",
+		"brief_confirmed":   true,
+	}, h.authHeaders(seed.AccessToken))
+	if code != 200 {
+		t.Fatalf("patch brief: %d %v", code, briefRes)
+	}
+	updatedRepo := briefRes["repo"].(map[string]any)
+	if updatedRepo["brief_confirmed"] != true || updatedRepo["app_summary"] != "Personal budgeting app for tracking monthly expenses." {
+		t.Fatalf("unexpected updated brief: %v", updatedRepo)
+	}
+
+	// 3b. User adds custom domain/feature knowledge directly into the repository's vector index.
+	code, knowRes := h.do(http.MethodPost, "/api/projects/"+seed.ProjectID+"/repos/"+rID+"/knowledge", map[string]any{
+		"title":         "CSV Export Limit",
+		"route_pattern": "/expenses/export",
+		"summary":       "Free users can only preview CSV exports; full download requires Indie plan.",
+	}, h.authHeaders(seed.AccessToken))
+	if code != 201 {
+		t.Fatalf("add knowledge: %d %v", code, knowRes)
+	}
+	knowEntry := knowRes["entry"].(map[string]any)
+	if knowEntry["source"] != "user" || knowEntry["kind"] != "knowledge" {
+		t.Fatalf("expected user knowledge entry, got %v", knowEntry)
+	}
+
+	// 4. Querying the hybrid vector+route index ranks ExpenseTable highest for an expense table bug.
+	code, searchRes := h.do(http.MethodGet, "/api/projects/"+seed.ProjectID+"/repos/"+rID+"/index?q=expense+table+row+broken", nil, h.authHeaders(seed.AccessToken))
+	if code != 200 {
+		t.Fatalf("search index: %d %v", code, searchRes)
+	}
+	entries := searchRes["entries"].([]any)
+	if len(entries) == 0 || entries[0].(map[string]any)["file_path"] != "src/components/ExpenseTable.tsx" {
+		t.Fatalf("expected ExpenseTable.tsx ranked #1, got %v", entries)
+	}
+
+	// And querying about CSV export matches the user-added knowledge note!
+	code, knowSearch := h.do(http.MethodGet, "/api/projects/"+seed.ProjectID+"/repos/"+rID+"/index?q=csv+export+download+free+plan", nil, h.authHeaders(seed.AccessToken))
+	if code != 200 {
+		t.Fatalf("search knowledge: %d %v", code, knowSearch)
+	}
+	kEntries := knowSearch["entries"].([]any)
+	if len(kEntries) == 0 || kEntries[0].(map[string]any)["source"] != "user" {
+		t.Fatalf("expected user knowledge note ranked #1 for CSV export query, got %v", kEntries)
+	}
+
+	// 5. Ingesting a report with a page URL and running Auto PR passes the App Brief and matched files to the executor.
+	ticketID, _, _, _, _ := h.ingestReport(seed.PublicKey, map[string]any{
+		"type":     "bug",
+		"message":  "Upgrade button on billing page does not open modal",
+		"platform": "web",
+		"context": map[string]any{
+			"url":      "https://app.bearbudget.com/settings/billing",
+			"selector": "button.UpgradeCheckoutButton",
+		},
+	})
+
+	// Also verify MCP get_feedback_context includes app_brief and matched_files.
+	mcpToken, _ := h.createMCPToken(seed.AccessToken, seed.ProjectID)
+	_, mcpRes := h.mcpCall(mcpToken, "get_feedback_context", map[string]any{"ticket_id": ticketID})
+	mcpText, isErr := h.mcpResultText(mcpRes)
+	if isErr || !strings.Contains(mcpText, "Personal budgeting app for tracking monthly expenses.") || !strings.Contains(mcpText, "src/app/settings/billing/page.tsx") {
+		t.Fatalf("expected MCP get_feedback_context to include app_brief and matched_files, got: %s", mcpText)
+	}
+
+	code, runBody := h.do(http.MethodPost, "/api/tickets/"+ticketID+"/autopr", map[string]any{}, h.authHeaders(seed.AccessToken))
+	if code != 201 {
+		t.Fatalf("start autopr: %d %v", code, runBody)
+	}
+	runID := runBody["run"].(map[string]any)["id"].(string)
+	capExec := &captureContextExec{}
+	if err := application.ProcessAutoprRun(context.Background(), h.store, capExec, "http://web.test", runID); err != nil {
+		t.Fatalf("process autopr: %v", err)
+	}
+	if !capExec.lastReq.RepoBrief.BriefConfirmed || len(capExec.lastReq.MatchedFiles) == 0 {
+		t.Fatalf("expected executor to receive confirmed RepoBrief and MatchedFiles, got %+v", capExec.lastReq)
+	}
+	if blocked, rule := application.IsFileOffLimits("src/app/settings/billing/page.tsx", capExec.lastReq.RepoBrief.OffLimits, capExec.lastReq.RepoBrief.CustomOffLimits); !blocked || rule != "Billing & Payments" {
+		t.Fatalf("expected billing page to be flagged as off-limits, got blocked=%v rule=%q", blocked, rule)
+	}
+
+	// 6. Verify branch listing endpoint and Git Flow branch generation + approve/reject loop.
+	code, branchRes := h.do(http.MethodGet, "/api/projects/"+seed.ProjectID+"/repos/"+rID+"/branches", nil, h.authHeaders(seed.AccessToken))
+	if code != 200 {
+		t.Fatalf("list branches: %d %v", code, branchRes)
+	}
+	if gf := application.GitFlowBranchName("bug", "Upgrade button on billing page", ticketID); !strings.HasPrefix(gf, "fix/upgrade-button-on-billing-") {
+		t.Fatalf("unexpected git flow branch %q", gf)
+	}
+	if gfIdea := application.GitFlowBranchName("idea", "Add dark mode toggle", ticketID); !strings.HasPrefix(gfIdea, "feat/add-dark-mode-toggle-") {
+		t.Fatalf("unexpected git flow idea branch %q", gfIdea)
+	}
+
+	// Rejecting an Auto PR run with a note marks it rejected AND teaches the vector knowledge index.
+	code, revRes := h.do(http.MethodPatch, "/api/projects/"+seed.ProjectID+"/autopr/runs/"+runID+"/review", map[string]any{
+		"decision": "rejected",
+		"note":     "Use BillingPortalButton instead of UpgradeCheckoutButton for existing subscribers",
+	}, h.authHeaders(seed.AccessToken))
+	if code != 200 {
+		t.Fatalf("review autopr run: %d %v", code, revRes)
+	}
+	revRun := revRes["run"].(map[string]any)
+	if revRun["review_status"] != "rejected" {
+		t.Fatalf("expected review_status=rejected, got %v", revRun)
+	}
+	code, lessonSearch := h.do(http.MethodGet, "/api/projects/"+seed.ProjectID+"/repos/"+rID+"/index?q=BillingPortalButton+existing+subscribers", nil, h.authHeaders(seed.AccessToken))
+	if code != 200 {
+		t.Fatalf("search lesson: %d %v", code, lessonSearch)
+	}
+	lEntries := lessonSearch["entries"].([]any)
+	if len(lEntries) == 0 || !strings.Contains(lEntries[0].(map[string]any)["file_path"].(string), "knowledge:review-") {
+		t.Fatalf("expected rejection lesson stored in vector index, got %v", lEntries)
+	}
+}

@@ -5,6 +5,47 @@ export type RepoPlatform = (typeof REPO_PLATFORMS)[number];
 
 export type RepoRoute = { platform: RepoPlatform; path: string };
 
+export const OFF_LIMIT_PRESETS = [
+  {
+    id: "billing",
+    label: "Billing & Payments",
+    description: "Stripe, Polar, checkout, subscription plans, and pricing logic",
+  },
+  {
+    id: "migrations",
+    label: "Database Migrations",
+    description: "SQL migrations, database schemas, and destructive table changes",
+  },
+  {
+    id: "auth",
+    label: "Login & Permissions",
+    description: "OAuth, session tokens, password hashing, and access control",
+  },
+  {
+    id: "secrets",
+    label: "Environment & Secrets",
+    description: ".env files, API keys, and credentials",
+  },
+  {
+    id: "ci_cd",
+    label: "Deployment & CI/CD",
+    description: "GitHub Actions, GitLab CI, Dockerfiles, and release scripts",
+  },
+] as const;
+
+export type RepoCodeEntry = {
+  id: string;
+  project_id: string;
+  repo_id: string;
+  file_path: string;
+  kind: string;
+  source?: "code" | "user";
+  route_pattern: string;
+  symbols: string[];
+  summary: string;
+  score?: number;
+};
+
 export type ProjectRepo = {
   id: string;
   project_id: string;
@@ -17,6 +58,16 @@ export type ProjectRepo = {
   provider?: "github" | "gitlab";
   routes: RepoRoute[];
   created_at: string;
+  app_summary?: string;
+  business_rules?: string;
+  off_limits?: string[];
+  custom_off_limits?: string;
+  verify_command?: string;
+  tech_stack?: string[];
+  brief_confirmed?: boolean;
+  index_status?: "none" | "indexing" | "ready" | "failed";
+  indexed_files_count?: number;
+  last_indexed_at?: string;
 };
 
 export type ReposResponse = {

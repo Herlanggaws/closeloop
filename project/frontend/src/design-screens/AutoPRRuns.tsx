@@ -15,6 +15,7 @@ type AutoprRun = {
   ticket_id: string;
   status: string;
   repo: string;
+  base_branch?: string;
   branch: string;
   pr_url: string;
   cost_cents: number;
@@ -24,6 +25,14 @@ type AutoprRun = {
   finished_at?: string | null;
   suggested_repo?: string;
   reroute_reason?: string;
+  review_status?: "pending" | "approved" | "rejected";
+  review_note?: string;
+  reviewed_at?: string | null;
+  explanation?: string;
+  sequence_diagram?: string;
+  acceptance_criteria?: string;
+  unit_test_proof?: string;
+  smoke_test_proof?: string;
 };
 
 function isGitLabRun(run: AutoprRun, repos: ProjectRepo[]) {
@@ -76,6 +85,8 @@ export function AutoPRRuns() {
   const [crossRead, setCrossRead] = useState(false);
   const [dismissed, setDismissed] = useState<Set<string>>(new Set());
   const [rerunning, setRerunning] = useState(false);
+  const [reviewing, setReviewing] = useState(false);
+  const [reviewNote, setReviewNote] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -155,6 +166,27 @@ export function AutoPRRuns() {
       setError(err instanceof Error ? err.message : "Could not start the run");
     } finally {
       setRerunning(false);
+    }
+  }
+
+  async function submitReview(run: AutoprRun, decision: "approved" | "rejected") {
+    if (!projectId) return;
+    setReviewing(true);
+    setError("");
+    try {
+      const res = await api<{ run: AutoprRun }>(`/api/projects/${projectId}/autopr/runs/${run.id}/review`, {
+        method: "PATCH",
+        body: JSON.stringify({
+          decision,
+          note: reviewNote.trim(),
+        }),
+      });
+      setRuns((prev) => prev.map((r) => (r.id === run.id ? res.run : r)));
+      setReviewNote("");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not save review");
+    } finally {
+      setReviewing(false);
     }
   }
   const credits = me?.usage?.auto_pr_credits ?? 0;
@@ -396,6 +428,123 @@ export function AutoPRRuns() {
                   </div>
                 )}
 
+                {selected && selected.status === "succeeded" && (
+                  <div
+                    data-pencil-name="Auto PR Review & Proof"
+                    className="flex flex-col gap-4 rounded-xl border border-[#17171714] bg-white p-5 lg:col-start-1"
+                  >
+                    <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#17171714] pb-3">
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <span className="font-ds-sans text-[15px] font-semibold text-[#171717]">
+                            PR Verification & Review
+                          </span>
+                          {selected.review_status === "approved" ? (
+                            <span className="rounded-full bg-[#F0FDF4] px-2 py-0.5 font-ds-ui text-[11px] font-medium text-[#16A34A]">
+                              ✓ Approved
+                            </span>
+                          ) : selected.review_status === "rejected" ? (
+                            <span className="rounded-full bg-[#FEF2F2] px-2 py-0.5 font-ds-ui text-[11px] font-medium text-[#DA314A]">
+                              ✕ Rejected (saved to AI knowledge)
+                            </span>
+                          ) : (
+                            <span className="rounded-full bg-[#FFFBEB] px-2 py-0.5 font-ds-ui text-[11px] font-medium text-[#B45309]">
+                              Awaiting review
+                            </span>
+                          )}
+                        </div>
+                        <div className="mt-0.5 font-ds-mono text-[12px] text-[#737373]">
+                          {selected.base_branch || "main"} ← {selected.branch || "fix/ticket"}
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          disabled={reviewing}
+                          onClick={() => void submitReview(selected, "approved")}
+                          className="h-8 cursor-pointer rounded-md bg-[#16A34A] px-3 font-ds-sans text-[12.5px] font-medium text-white disabled:opacity-50"
+                        >
+                          Approve Result
+                        </button>
+                        <button
+                          type="button"
+                          disabled={reviewing}
+                          onClick={() => void submitReview(selected, "rejected")}
+                          className="h-8 cursor-pointer rounded-md border border-[#DA314A4D] bg-[#FEF2F2] px-3 font-ds-sans text-[12.5px] font-medium text-[#DA314A] disabled:opacity-50"
+                        >
+                          Reject & Teach AI
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-col gap-1.5">
+                      <input
+                        value={reviewNote}
+                        onChange={(e) => setReviewNote(e.target.value)}
+                        placeholder="Optional review note (if rejected, this note is added to the repository's vector knowledge index)"
+                        className="rounded-md border border-[#1717171F] px-3 py-1.5 font-ds-ui text-[12.5px] outline-none"
+                      />
+                      {selected.review_note && (
+                        <div className="font-ds-ui text-[12px] text-[#737373]">
+                          Last review note: &ldquo;{selected.review_note}&rdquo;
+                        </div>
+                      )}
+                    </div>
+
+                    {selected.explanation && (
+                      <div>
+                        <div className="font-ds-ui text-[11.5px] font-medium text-[#737373]">
+                          1. What the AI Did (Explanation)
+                        </div>
+                        <p className="mt-1 font-ds-ui text-[13px] text-[#171717]">{selected.explanation}</p>
+                      </div>
+                    )}
+
+                    {selected.sequence_diagram && (
+                      <div>
+                        <div className="font-ds-ui text-[11.5px] font-medium text-[#737373]">
+                          2. Sequence Diagram (Mermaid)
+                        </div>
+                        <pre className="mt-1 overflow-x-auto rounded-lg bg-[#FAFAFA] p-3 font-ds-mono text-[11.5px] text-[#171717]">
+                          {selected.sequence_diagram}
+                        </pre>
+                      </div>
+                    )}
+
+                    {selected.acceptance_criteria && (
+                      <div>
+                        <div className="font-ds-ui text-[11.5px] font-medium text-[#737373]">
+                          3. Acceptance Criteria
+                        </div>
+                        <pre className="mt-1 whitespace-pre-wrap rounded-lg bg-[#FAFAFA] p-3 font-ds-ui text-[12.5px] text-[#171717]">
+                          {selected.acceptance_criteria}
+                        </pre>
+                      </div>
+                    )}
+
+                    {(selected.unit_test_proof || selected.smoke_test_proof) && (
+                      <div className="grid gap-2 sm:grid-cols-2">
+                        {selected.unit_test_proof && (
+                          <div className="rounded-lg border border-[#16A34A33] bg-[#F0FDF4] p-3">
+                            <div className="font-ds-ui text-[11px] font-medium text-[#16A34A]">Unit Test Proof</div>
+                            <div className="mt-1 font-ds-mono text-[11.5px] text-[#171717]">
+                              {selected.unit_test_proof}
+                            </div>
+                          </div>
+                        )}
+                        {selected.smoke_test_proof && (
+                          <div className="rounded-lg border border-[#16A34A33] bg-[#F0FDF4] p-3">
+                            <div className="font-ds-ui text-[11px] font-medium text-[#16A34A]">Smoke Test Proof</div>
+                            <div className="mt-1 font-ds-mono text-[11.5px] text-[#171717]">
+                              {selected.smoke_test_proof}
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                )}
+
                 <aside className="flex flex-col gap-4 rounded-xl border border-[#17171714] bg-[#FAFAFA] p-4 lg:col-start-2 lg:row-span-2 lg:row-start-1">
                   <div data-tour="autopr-repo">
                     <div className="font-ds-ui text-[11px] font-medium text-[#A3A3A3]">Repositories</div>
@@ -407,10 +556,24 @@ export function AutoPRRuns() {
                         {githubRepo || (gitlabConnected ? "GitLab connected" : "Connect GitHub or GitLab")}
                       </div>
                     ) : (
-                      <ul className="mt-2 flex flex-col gap-1.5">
+                      <ul className="mt-2 flex flex-col gap-2">
                         {repos.map((r) => (
-                          <li key={r.id} className="flex flex-col">
-                            <span className="font-ds-mono text-[12px] text-[#171717]">{r.full_name}</span>
+                          <li key={r.id} className="flex flex-col rounded-lg border border-[#17171714] bg-white p-2.5">
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="truncate font-ds-mono text-[12px] text-[#171717]">{r.full_name}</span>
+                              {r.brief_confirmed ? (
+                                <span className="shrink-0 rounded bg-[#F0FDF4] px-1.5 py-0.5 font-ds-ui text-[10px] font-medium text-[#16A34A]">
+                                  ✓ Brief active
+                                </span>
+                              ) : (
+                                <Link
+                                  href="/app/settings/integrations"
+                                  className="shrink-0 font-ds-ui text-[10.5px] text-[#B45309] underline"
+                                >
+                                  Review brief
+                                </Link>
+                              )}
+                            </div>
                             <span className="font-ds-ui text-[11px] text-[#A3A3A3]">
                               {r.provider === "gitlab" ? "GitLab" : "GitHub"} ·{" "}
                               {r.routes.length
@@ -418,7 +581,13 @@ export function AutoPRRuns() {
                                 : r.is_fallback
                                   ? "Fallback"
                                   : "No platforms"}
+                              {(r.indexed_files_count ?? 0) > 0 ? ` · ${r.indexed_files_count} files indexed` : ""}
                             </span>
+                            {r.app_summary && (
+                              <span className="mt-1 line-clamp-2 font-ds-ui text-[11px] text-[#737373]">
+                                {r.app_summary}
+                              </span>
+                            )}
                           </li>
                         ))}
                       </ul>

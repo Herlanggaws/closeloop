@@ -389,3 +389,94 @@ func (c *Client) CreateIssue(ctx context.Context, in CreateIssueInput) (CreateIs
 		IID:    issue.IID,
 	}, nil
 }
+
+// ListRepoTree lists file paths in a GitLab project repository branch.
+func (c *Client) ListRepoTree(ctx context.Context, projectPath, branch string) ([]string, error) {
+	projectPath = strings.TrimSpace(projectPath)
+	if projectPath == "" {
+		return nil, fmt.Errorf("project_path required")
+	}
+	encodedPath := url.PathEscape(projectPath)
+	if strings.TrimSpace(branch) == "" {
+		branch = "main"
+	}
+	var paths []string
+	for page := 1; page <= 5; page++ {
+		endpoint := fmt.Sprintf("/projects/%s/repository/tree?recursive=true&per_page=100&page=%d&ref=%s", encodedPath, page, url.QueryEscape(branch))
+		status, body, err := c.request(ctx, http.MethodGet, endpoint, nil)
+		if err != nil {
+			return nil, err
+		}
+		if status >= 300 {
+			return nil, fmt.Errorf("gitlab tree %d: %s", status, strings.TrimSpace(string(body)))
+		}
+		var entries []struct {
+			Path string `json:"path"`
+			Type string `json:"type"`
+		}
+		if err := json.Unmarshal(body, &entries); err != nil {
+			return nil, err
+		}
+		for _, e := range entries {
+			if e.Type == "blob" && e.Path != "" {
+				paths = append(paths, e.Path)
+			}
+		}
+		if len(entries) < 100 {
+			break
+		}
+	}
+	return paths, nil
+}
+
+// GetFileContent fetches raw file content from a GitLab project branch.
+func (c *Client) GetFileContent(ctx context.Context, projectPath, branch, filePath string) (string, error) {
+	projectPath = strings.TrimSpace(projectPath)
+	if projectPath == "" || strings.TrimSpace(filePath) == "" {
+		return "", fmt.Errorf("project_path and file_path required")
+	}
+	if strings.TrimSpace(branch) == "" {
+		branch = "main"
+	}
+	endpoint := fmt.Sprintf("/projects/%s/repository/files/%s/raw?ref=%s",
+		url.PathEscape(projectPath),
+		url.PathEscape(strings.TrimPrefix(filePath, "/")),
+		url.QueryEscape(branch))
+	status, body, err := c.request(ctx, http.MethodGet, endpoint, nil)
+	if err != nil {
+		return "", err
+	}
+	if status >= 300 {
+		return "", fmt.Errorf("gitlab raw file %d: %s", status, strings.TrimSpace(string(body)))
+	}
+	return string(body), nil
+}
+
+// ListBranches returns branch names from a GitLab project repository.
+func (c *Client) ListBranches(ctx context.Context, projectPath string) ([]string, error) {
+	projectPath = strings.TrimSpace(projectPath)
+	if projectPath == "" {
+		return nil, fmt.Errorf("project_path required")
+	}
+	endpoint := fmt.Sprintf("/projects/%s/repository/branches?per_page=100", url.PathEscape(projectPath))
+	status, body, err := c.request(ctx, http.MethodGet, endpoint, nil)
+	if err != nil {
+		return nil, err
+	}
+	if status >= 300 {
+		return nil, fmt.Errorf("gitlab branches %d: %s", status, strings.TrimSpace(string(body)))
+	}
+	var out []struct {
+		Name string `json:"name"`
+	}
+	if err := json.Unmarshal(body, &out); err != nil {
+		return nil, err
+	}
+	branches := make([]string, 0, len(out))
+	for _, b := range out {
+		if strings.TrimSpace(b.Name) != "" {
+			branches = append(branches, b.Name)
+		}
+	}
+	return branches, nil
+}
