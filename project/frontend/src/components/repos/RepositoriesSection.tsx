@@ -1,17 +1,20 @@
 "use client";
 
 import Link from "next/link";
-import { AUTO_PR_VISIBLE } from "@/lib/plans";
+import { AUTO_PR_VISIBLE, planAtLeast } from "@/lib/plans";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ApiRequestError, api } from "@/lib/api";
 import {
+  AUTOPR_MODEL_CATALOG,
   OFF_LIMIT_PRESETS,
   REPO_PLATFORMS,
+  autoprModelLabel,
   platformOwner,
   repoCounter,
   repoLimitReached,
   repoPlatformLabel,
   repositoriesSubtitle,
+  type AutoprModelOption,
   type ProjectRepo,
   type RepoCodeEntry,
   type RepoPlatform,
@@ -244,6 +247,11 @@ export function RepositoriesSection({
                               {repo.indexed_files_count} files indexed
                             </span>
                           )}
+                          {repo.preferred_model && repo.preferred_model !== "auto" && (
+                            <span className="rounded bg-[#F5F5F5] px-1.5 py-0.5 font-ds-mono text-[10.5px] text-[#171717]">
+                              {autoprModelLabel(repo.preferred_model)}
+                            </span>
+                          )}
                         </div>
                         <button
                           type="button"
@@ -386,6 +394,8 @@ export function RepositoriesSection({
       {briefRepo && (
         <RepoBriefModal
           projectId={projectId}
+          plan={data.plan}
+          models={data.models || AUTOPR_MODEL_CATALOG}
           repo={briefRepo}
           onClose={() => setBriefRepo(null)}
           onSaved={async () => {
@@ -400,11 +410,15 @@ export function RepositoriesSection({
 
 function RepoBriefModal({
   projectId,
+  plan,
+  models,
   repo,
   onClose,
   onSaved,
 }: {
   projectId: string;
+  plan: string;
+  models: AutoprModelOption[];
   repo: ProjectRepo;
   onClose: () => void;
   onSaved: () => Promise<void>;
@@ -413,6 +427,7 @@ function RepoBriefModal({
   const [businessRules, setBusinessRules] = useState(repo.business_rules || "");
   const [selectedBranch, setSelectedBranch] = useState(repo.default_branch || "main");
   const [availableBranches, setAvailableBranches] = useState<string[]>([repo.default_branch || "main", "dev", "main"]);
+  const [preferredModel, setPreferredModel] = useState(repo.preferred_model || "auto");
   const [offLimits, setOffLimits] = useState<Set<string>>(
     () => new Set(repo.off_limits && repo.off_limits.length > 0 ? repo.off_limits : ["billing", "migrations", "auth", "secrets"]),
   );
@@ -549,6 +564,7 @@ function RepoBriefModal({
           off_limits: Array.from(offLimits),
           custom_off_limits: customOffLimits.trim(),
           verify_command: verifyCommand.trim(),
+          preferred_model: preferredModel,
           brief_confirmed: true,
         }),
       });
@@ -644,6 +660,67 @@ function RepoBriefModal({
                 placeholder="Custom branch"
                 className="h-8 w-28 rounded-md border border-[#1717171F] px-2 font-ds-mono text-[12px] text-[#171717] outline-none"
               />
+            </div>
+          </div>
+
+          <div className="flex flex-col gap-2">
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <div className="font-ds-ui text-[12.5px] font-medium text-[#171717]">
+                  AI Model for Auto PR Runs
+                </div>
+                <div className="font-ds-ui text-[11.5px] text-[#737373]">
+                  Indie includes Fast & Balanced models (Haiku, Sonnet, Gemini Flash, GPT-4.1 Mini). Studio & Business
+                  unlock Deep Reasoning (Claude Opus, Fable, o3, Gemini Pro).
+                </div>
+              </div>
+              {!planAtLeast(plan, "studio") && (
+                <Link
+                  href="/app/settings/billing"
+                  onClick={onClose}
+                  className="shrink-0 rounded-md bg-[#F5F5F5] px-2.5 py-1 font-ds-ui text-[11.5px] font-medium text-[#171717] no-underline hover:bg-[#EAEAEA]"
+                >
+                  Unlock Opus & Fable →
+                </Link>
+              )}
+            </div>
+            <div className="grid gap-2 sm:grid-cols-2">
+              {models.map((m) => {
+                const locked = !planAtLeast(plan, m.min_plan);
+                const selected = preferredModel === m.id;
+                return (
+                  <label
+                    key={m.id}
+                    className={`flex items-start justify-between gap-2 rounded-lg border p-2.5 ${
+                      locked
+                        ? "cursor-not-allowed border-[#17171714] bg-[#FAFAFA] opacity-65"
+                        : selected
+                          ? "cursor-pointer border-[#171717] bg-[#FAFAFA]"
+                          : "cursor-pointer border-[#1717171F] bg-white hover:bg-[#FAFAFA]"
+                    }`}
+                  >
+                    <div className="flex items-start gap-2">
+                      <input
+                        type="radio"
+                        name="preferred_model"
+                        disabled={locked}
+                        checked={selected}
+                        onChange={() => setPreferredModel(m.id)}
+                        className="mt-0.5 accent-[#171717]"
+                      />
+                      <span className="flex flex-col">
+                        <span className="font-ds-ui text-[12.5px] font-medium text-[#171717]">{m.label}</span>
+                        <span className="font-ds-ui text-[11px] text-[#737373]">{m.subtitle}</span>
+                      </span>
+                    </div>
+                    {locked && (
+                      <span className="shrink-0 rounded bg-[#171717] px-1.5 py-0.5 font-ds-ui text-[10px] font-medium text-white">
+                        Studio+
+                      </span>
+                    )}
+                  </label>
+                );
+              })}
             </div>
           </div>
 

@@ -48,5 +48,26 @@ func TestAutoprTierForPlanScalesBySubscription(t *testing.T) {
 	if indie.CostCapCents >= studio.CostCapCents || studio.CostCapCents >= business.CostCapCents {
 		t.Fatalf("expected cost caps to scale up with plan: indie=%d studio=%d business=%d", indie.CostCapCents, studio.CostCapCents, business.CostCapCents)
 	}
+
+	// Indie can select Haiku and Sonnet, but is blocked from Claude Opus and Fable.
+	if _, err := ValidateAutoprModelForPlan("indie", "claude-3-5-haiku-latest"); err != nil {
+		t.Fatalf("indie should allow haiku: %v", err)
+	}
+	if _, err := ValidateAutoprModelForPlan("indie", "claude-sonnet-4-5"); err != nil {
+		t.Fatalf("indie should allow sonnet: %v", err)
+	}
+	if _, err := ValidateAutoprModelForPlan("indie", "claude-opus-4-5"); err == nil {
+		t.Fatal("indie must not allow claude-opus-4-5")
+	}
+	if _, err := ValidateAutoprModelForPlan("indie", "fable"); err == nil {
+		t.Fatal("indie must not allow fable")
+	}
+	// Studio and Business unlock Claude Opus and Fable.
+	if _, err := ValidateAutoprModelForPlan("studio", "claude-opus-4-5"); err != nil {
+		t.Fatalf("studio should allow claude-opus-4-5: %v", err)
+	}
+	if _, err := ValidateAutoprModelForPlan("business", "fable"); err != nil {
+		t.Fatalf("business should allow fable: %v", err)
+	}
 }
 

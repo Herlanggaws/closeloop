@@ -412,19 +412,28 @@ func TestRepos_AppBriefAndVectorIndex(t *testing.T) {
 	}
 
 	// 3. Non-technical user confirms & customizes their App Brief + Off-Limits guardrails.
+	// Indie plan cannot select flagship models like claude-opus-4-5 or fable (402 PREMIUM_REQUIRED).
+	code, lockedBriefRes := h.do(http.MethodPatch, "/api/projects/"+seed.ProjectID+"/repos/"+rID+"/brief", map[string]any{
+		"preferred_model": "claude-opus-4-5",
+	}, h.authHeaders(seed.AccessToken))
+	if code != 402 || errCode(lockedBriefRes) != "PREMIUM_REQUIRED" {
+		t.Fatalf("expected 402 PREMIUM_REQUIRED when Indie selects claude-opus-4-5, got %d %v", code, lockedBriefRes)
+	}
+
 	code, briefRes := h.do(http.MethodPatch, "/api/projects/"+seed.ProjectID+"/repos/"+rID+"/brief", map[string]any{
 		"app_summary":       "Personal budgeting app for tracking monthly expenses.",
 		"business_rules":    "Free users cannot export CSVs. Never remove delete confirmations.",
 		"off_limits":        []string{"billing", "migrations", "auth"},
 		"custom_off_limits": "legacy/vault",
 		"verify_command":    "pnpm test && pnpm build",
+		"preferred_model":   "claude-sonnet-4-5",
 		"brief_confirmed":   true,
 	}, h.authHeaders(seed.AccessToken))
 	if code != 200 {
 		t.Fatalf("patch brief: %d %v", code, briefRes)
 	}
 	updatedRepo := briefRes["repo"].(map[string]any)
-	if updatedRepo["brief_confirmed"] != true || updatedRepo["app_summary"] != "Personal budgeting app for tracking monthly expenses." {
+	if updatedRepo["brief_confirmed"] != true || updatedRepo["preferred_model"] != "claude-sonnet-4-5" || updatedRepo["app_summary"] != "Personal budgeting app for tracking monthly expenses." {
 		t.Fatalf("unexpected updated brief: %v", updatedRepo)
 	}
 

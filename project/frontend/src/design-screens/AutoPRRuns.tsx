@@ -6,7 +6,13 @@ import { useEffect, useState } from "react";
 import { AppSidebar } from "@/components/AppSidebar";
 import { Tour } from "@/components/coach/Tour";
 import { api } from "@/lib/api";
-import { repoPlatformLabel, shortRepo, type ProjectRepo, type ReposResponse } from "@/lib/repos";
+import {
+  autoprModelLabel,
+  repoPlatformLabel,
+  shortRepo,
+  type ProjectRepo,
+  type ReposResponse,
+} from "@/lib/repos";
 import type { MeResponse } from "@/lib/usage";
 import { AUTO_PR_VISIBLE } from "@/lib/plans";
 
@@ -584,6 +590,7 @@ export function AutoPRRuns() {
                                   ? "Fallback"
                                   : "No platforms"}
                               {(r.indexed_files_count ?? 0) > 0 ? ` · ${r.indexed_files_count} files indexed` : ""}
+                              {r.preferred_model ? ` · ${autoprModelLabel(r.preferred_model)}` : ""}
                             </span>
                             {r.app_summary && (
                               <span className="mt-1 line-clamp-2 font-ds-ui text-[11px] text-[#737373]">

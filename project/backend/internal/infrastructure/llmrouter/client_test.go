@@ -50,3 +50,4 @@ func TestGenerateFix_OpenAICompatibleRouter(t *testing.T) {
 		t.Fatalf("unexpected output: %+v", out)
 	}
 }
+

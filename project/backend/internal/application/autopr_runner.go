@@ -573,7 +573,14 @@ func ProcessAutoprRun(ctx context.Context, store *Store, exec AutoprExecutor, we
 	if ghExec, ok := exec.(*GitHubAutoprExecutor); ok && ghExec != nil {
 		routerModels = ghExec.RouterModels
 	}
-	modelTier := AutoprTierForPlan(orgPlan, routerModels)
+	requestedModel := strings.TrimSpace(run.ModelUsed)
+	if requestedModel == "" {
+		requestedModel = strings.TrimSpace(repoBrief.PreferredModel)
+	}
+	modelTier, merr := ResolveAutoprModelTier(orgPlan, requestedModel, routerModels)
+	if merr != nil {
+		modelTier = AutoprTierForPlan(orgPlan, routerModels)
+	}
 	costCap := AutoprCostCapCents
 	if modelTier.CostCapCents > 0 {
 		costCap = modelTier.CostCapCents

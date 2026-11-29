@@ -75,6 +75,7 @@ type ProjectRepo struct {
 	OffLimits         []string    `json:"off_limits"`
 	CustomOffLimits   string      `json:"custom_off_limits"`
 	VerifyCommand     string      `json:"verify_command"`
+	PreferredModel    string      `json:"preferred_model"`
 	TechStack         []string    `json:"tech_stack"`
 	BriefConfirmed    bool        `json:"brief_confirmed"`
 	IndexStatus       string      `json:"index_status"`
@@ -113,7 +114,7 @@ func (s *Store) ListProjectRepos(ctx context.Context, projectID string) ([]Proje
 	rows, err := s.DB.QueryContext(ctx, `
 		SELECT id, project_id, installation_id, account_login, full_name, default_branch, is_fallback, routing_paused, created_at, COALESCE(provider, 'github'),
 			COALESCE(app_summary, ''), COALESCE(business_rules, ''), COALESCE(off_limits, '{}'::text[]), COALESCE(custom_off_limits, ''),
-			COALESCE(verify_command, ''), COALESCE(tech_stack, '{}'::text[]), COALESCE(brief_confirmed, false),
+			COALESCE(verify_command, ''), COALESCE(preferred_model, 'auto'), COALESCE(tech_stack, '{}'::text[]), COALESCE(brief_confirmed, false),
 			COALESCE(index_status, 'none'), COALESCE(indexed_files_count, 0), last_indexed_at
 		FROM project_repos WHERE project_id=$1
 		ORDER BY is_fallback DESC, created_at ASC`, projectID)
@@ -131,7 +132,7 @@ func (s *Store) ListProjectRepos(ctx context.Context, projectID string) ([]Proje
 			&r.ID, &r.ProjectID, &r.InstallationID, &r.AccountLogin, &r.FullName, &r.DefaultBranch,
 			&r.IsFallback, &r.RoutingPaused, &r.CreatedAt, &r.Provider,
 			&r.AppSummary, &r.BusinessRules, &offLimits, &r.CustomOffLimits,
-			&r.VerifyCommand, &techStack, &r.BriefConfirmed,
+			&r.VerifyCommand, &r.PreferredModel, &techStack, &r.BriefConfirmed,
 			&r.IndexStatus, &r.IndexedFilesCount, &lastIndexed,
 		); err != nil {
 			return nil, err

@@ -348,9 +348,13 @@ func (s *Server) startAutoprRun(c *gin.Context) {
 	if !ok {
 		return
 	}
-	run, err := s.Store.StartAutoprRun(c.Request.Context(), ticket.ProjectID, ticketID, role)
+	var body struct {
+		Model string `json:"model"`
+	}
+	_ = c.ShouldBindJSON(&body)
+	run, err := s.Store.StartAutoprRun(c.Request.Context(), ticket.ProjectID, ticketID, role, body.Model)
 	if err != nil {
-		mapErr(c, err)
+		s.mapErr(c, err)
 		return
 	}
 	if org, _, err := s.Store.PrimaryOrg(c.Request.Context(), c.GetString("userID")); err == nil {

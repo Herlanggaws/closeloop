@@ -32,6 +32,7 @@ type RepoBriefInput struct {
 	OffLimits       *[]string `json:"off_limits"`
 	CustomOffLimits *string   `json:"custom_off_limits"`
 	VerifyCommand   *string   `json:"verify_command"`
+	PreferredModel  *string   `json:"preferred_model"`
 	BriefConfirmed  *bool     `json:"brief_confirmed"`
 }
 
@@ -251,17 +252,31 @@ func (s *Store) UpdateRepoBrief(ctx context.Context, projectID, repoID string, i
 	if in.VerifyCommand != nil {
 		repo.VerifyCommand = strings.TrimSpace(*in.VerifyCommand)
 	}
+	if in.PreferredModel != nil {
+		plan, perr := s.OrgPlanForProject(ctx, projectID)
+		if perr != nil {
+			return ProjectRepo{}, perr
+		}
+		opt, verr := ValidateAutoprModelForPlan(plan, *in.PreferredModel)
+		if verr != nil {
+			return ProjectRepo{}, verr
+		}
+		repo.PreferredModel = opt.ID
+	}
+	if strings.TrimSpace(repo.PreferredModel) == "" {
+		repo.PreferredModel = "auto"
+	}
 	if in.BriefConfirmed != nil {
 		repo.BriefConfirmed = *in.BriefConfirmed
 	}
 
 	_, err = s.DB.ExecContext(ctx, `
 		UPDATE project_repos
-		SET app_summary=$3, business_rules=$4, off_limits=$5, custom_off_limits=$6, verify_command=$7, brief_confirmed=$8
+		SET app_summary=$3, business_rules=$4, off_limits=$5, custom_off_limits=$6, verify_command=$7, brief_confirmed=$8, preferred_model=$9
 		WHERE id=$1 AND project_id=$2`,
 		repoID, projectID,
 		repo.AppSummary, repo.BusinessRules, asArray(repo.OffLimits), repo.CustomOffLimits,
-		repo.VerifyCommand, repo.BriefConfirmed,
+		repo.VerifyCommand, repo.BriefConfirmed, repo.PreferredModel,
 	)
 	if err != nil {
 		return ProjectRepo{}, err

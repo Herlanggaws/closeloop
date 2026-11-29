@@ -179,7 +179,7 @@ func (s *Store) ListCreditLedger(ctx context.Context, orgID string, limit int) (
 	return out, rows.Err()
 }
 
-func (s *Store) StartAutoprRun(ctx context.Context, projectID, ticketID, actorRole string) (AutoprRun, error) {
+func (s *Store) StartAutoprRun(ctx context.Context, projectID, ticketID, actorRole string, requestedModel ...string) (AutoprRun, error) {
 	if actorRole == "viewer" {
 		return AutoprRun{}, ErrForbidden
 	}
@@ -228,6 +228,7 @@ func (s *Store) StartAutoprRun(ctx context.Context, projectID, ticketID, actorRo
 	}
 	var repoProvider string
 	baseBranch := "main"
+	preferredModel := "auto"
 	if repo, rerr := s.ProjectRepoByFullName(ctx, projectID, repoName); rerr == nil {
 		if repo.Provider != "" {
 			repoProvider = repo.Provider
@@ -237,8 +238,24 @@ func (s *Store) StartAutoprRun(ctx context.Context, projectID, ticketID, actorRo
 		if strings.TrimSpace(repo.DefaultBranch) != "" {
 			baseBranch = strings.TrimSpace(repo.DefaultBranch)
 		}
+		if strings.TrimSpace(repo.PreferredModel) != "" {
+			preferredModel = strings.TrimSpace(repo.PreferredModel)
+		}
 	} else {
 		repoProvider = "github"
+	}
+
+	chosenModel := preferredModel
+	if len(requestedModel) > 0 && strings.TrimSpace(requestedModel[0]) != "" {
+		chosenModel = strings.TrimSpace(requestedModel[0])
+	}
+	validatedOpt, merr := ValidateAutoprModelForPlan(plan, chosenModel)
+	if merr != nil {
+		return AutoprRun{}, merr
+	}
+	modelToStore := validatedOpt.ID
+	if modelToStore == "auto" {
+		modelToStore = ""
 	}
 
 	requiredProvider := "github_app"
@@ -260,10 +277,10 @@ func (s *Store) StartAutoprRun(ctx context.Context, projectID, ticketID, actorRo
 
 	var runID string
 	err = tx.QueryRowContext(ctx, `
-		INSERT INTO autopr_runs(org_id, project_id, ticket_id, status, repo, base_branch)
-		VALUES ($1,$2,$3,'queued',$4,$5)
+		INSERT INTO autopr_runs(org_id, project_id, ticket_id, status, repo, base_branch, model_used)
+		VALUES ($1,$2,$3,'queued',$4,$5,$6)
 		RETURNING id`,
-		orgID, projectID, ticketID, repoName, baseBranch).Scan(&runID)
+		orgID, projectID, ticketID, repoName, baseBranch, modelToStore).Scan(&runID)
 	if err != nil {
 		return AutoprRun{}, err
 	}

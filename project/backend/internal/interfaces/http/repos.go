@@ -57,6 +57,7 @@ func (s *Server) reposPayload(c *gin.Context, projectID string) (gin.H, error) {
 		"usage":                 application.UsageCounter{Used: len(repos), Limit: application.LimitsForPlan(plan).MaxReposPerProject},
 		"plan":                  plan,
 		"allow_cross_repo_read": crossRead,
+		"models":                application.AutoprModelCatalog,
 	}, nil
 }
 

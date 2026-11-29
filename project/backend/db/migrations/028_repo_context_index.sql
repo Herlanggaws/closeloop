@@ -6,6 +6,7 @@ ALTER TABLE project_repos
   ADD COLUMN IF NOT EXISTS off_limits TEXT[] NOT NULL DEFAULT '{}'::text[],
   ADD COLUMN IF NOT EXISTS custom_off_limits TEXT NOT NULL DEFAULT '',
   ADD COLUMN IF NOT EXISTS verify_command TEXT NOT NULL DEFAULT '',
+  ADD COLUMN IF NOT EXISTS preferred_model TEXT NOT NULL DEFAULT 'auto',
   ADD COLUMN IF NOT EXISTS tech_stack TEXT[] NOT NULL DEFAULT '{}'::text[],
   ADD COLUMN IF NOT EXISTS brief_confirmed BOOLEAN NOT NULL DEFAULT false,
   ADD COLUMN IF NOT EXISTS index_status TEXT NOT NULL DEFAULT 'none'
@@ -64,6 +65,7 @@ ALTER TABLE project_repos
   DROP COLUMN IF EXISTS index_status,
   DROP COLUMN IF EXISTS brief_confirmed,
   DROP COLUMN IF EXISTS tech_stack,
+  DROP COLUMN IF EXISTS preferred_model,
   DROP COLUMN IF EXISTS verify_command,
   DROP COLUMN IF EXISTS custom_off_limits,
   DROP COLUMN IF EXISTS off_limits,
