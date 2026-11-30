@@ -2454,6 +2454,49 @@ func (s *Store) GetWaitlist(ctx context.Context, email string) (normalized strin
 	return normalized, createdAt, nil
 }
 
+// ListWaitlistPendingEarlyAccess returns waitlist emails that have never received the invite.
+func (s *Store) ListWaitlistPendingEarlyAccess(ctx context.Context) ([]string, error) {
+	rows, err := s.DB.QueryContext(ctx, `
+		SELECT email FROM waitlist
+		WHERE early_access_invited_at IS NULL
+		ORDER BY created_at ASC`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var emails []string
+	for rows.Next() {
+		var email string
+		if err := rows.Scan(&email); err != nil {
+			return nil, err
+		}
+		emails = append(emails, email)
+	}
+	return emails, rows.Err()
+}
+
+func (s *Store) MarkWaitlistEarlyAccessInvited(ctx context.Context, email string) error {
+	email, err := normalizeWaitlistEmail(email)
+	if err != nil {
+		return err
+	}
+	res, err := s.DB.ExecContext(ctx, `
+		UPDATE waitlist
+		SET early_access_invited_at = now()
+		WHERE email = $1 AND early_access_invited_at IS NULL`, email)
+	if err != nil {
+		return err
+	}
+	n, err := res.RowsAffected()
+	if err != nil {
+		return err
+	}
+	if n == 0 {
+		return ErrNotFound
+	}
+	return nil
+}
+
 func nullStr(s string) any {
 	if s == "" {
 		return nil

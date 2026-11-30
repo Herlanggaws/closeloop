@@ -6,6 +6,11 @@ export type ChangelogEntry = {
 
 export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
   {
+    date: "2026-11-30",
+    title: "First 50 waitlist builders get Indie free for 3 months",
+    body: "Early-access invites include a checkout code for Indie monthly. Open the link from your email, and the discount is applied at checkout. After three months Indie is $15/month; cancel anytime.",
+  },
+  {
     date: "2026-11-26",
     title: "Moving to a smaller plan pauses what is over the limit",
     body: "After a downgrade, projects beyond the plan's limit stop taking new reports, teammates beyond the seat limit become read-only, and repos beyond the repo limit stop receiving routed tickets. Nothing is deleted, and it all comes back as soon as you upgrade.",

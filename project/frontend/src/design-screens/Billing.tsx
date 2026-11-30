@@ -14,6 +14,7 @@ import {
   type BillingInterval,
   type PlanAction,
 } from "@/lib/billing";
+import { parseDiscountCodeParam } from "@/lib/discount-code";
 import { AUTO_PR_VISIBLE, planInfo, visiblePlans, type PlanId } from "@/lib/plans";
 import {
   formatOf,
@@ -42,9 +43,12 @@ export function Billing() {
   const [interval, setBillingInterval] = useState<BillingInterval>("month");
   const [checkoutDone, setCheckoutDone] = useState(false);
   const [confirmationLate, setConfirmationLate] = useState(false);
+  const [discountCode, setDiscountCode] = useState<string | null>(null);
 
   useEffect(() => {
-    setCheckoutDone(new URLSearchParams(window.location.search).get("checkout") === "success");
+    const params = new URLSearchParams(window.location.search);
+    setCheckoutDone(params.get("checkout") === "success");
+    setDiscountCode(parseDiscountCodeParam(params.get("code")));
     // Back from checkout can restore this page from the back/forward cache mid-request.
     const restore = () => setSaving(false);
     window.addEventListener("pageshow", restore);
@@ -126,8 +130,14 @@ export function Billing() {
   }
 
   function selectPlan(target: PlanId, action: PlanAction) {
-    if (action === "checkout") void openBilling("checkout", { plan: target, interval });
-    else if (action === "portal") void openBilling("portal");
+    if (action === "checkout") {
+      const body: { plan: PlanId; interval: BillingInterval; code?: string } = {
+        plan: target,
+        interval,
+      };
+      if (discountCode) body.code = discountCode;
+      void openBilling("checkout", body);
+    } else if (action === "portal") void openBilling("portal");
     else if (action === "manual") void changePlan(target);
   }
 
@@ -354,6 +364,14 @@ export function Billing() {
                     Every limit below is enforced in the product, not just listed.
                   </span>
                 </div>
+                {discountCode && (
+                  <p
+                    role="status"
+                    className="mt-3 inline-flex w-fit rounded-full bg-[#ECFDF5] px-2.5 py-1 font-ds-ui text-[12px] font-medium text-[#047857]"
+                  >
+                    Early access code applied at checkout
+                  </p>
+                )}
                 {!subscribed && (
                   <p className="mt-1 font-ds-ui text-[13px] text-[#737373]">
                     {plan === "free"

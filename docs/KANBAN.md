@@ -127,7 +127,7 @@ Design source: `closeloop.pen`, read via Pencil MCP. **Code work to match the No
   - [x] Webhook `POST /api/webhooks/billing` → plan org + `usage.subscribed` (migrasi `026_billing_subscriptions.sql`, 22 Nov)
 - [ ] Polar credit packs (buy credits is a stub)
 - [x] Annual pricing: Indie $150, Studio $390 (22 Nov)
-- [ ] Early-access Indie 3 months (landing sudah menjanjikan; belum ada discount/trial di checkout)
+- [x] Early-access Indie 3 months (30 Nov): landing copy + Billing `?code=` + Polar `allow_discount_codes`/`discount_id` fallback + invite template `early-access-invite` + `go run ./cmd/send-early-access-invite` (dry-run default). **Sisa:** kirim beneran ke waitlist dengan `--send` (sandbox dulu), konfirmasi EARLY50 di Polar sandbox, lalu production send
 - [ ] **Billing go-live**: sandbox lolos 22 Nov, production belum:
   - [ ] Review + merge branch ke `dev` lewat PR (ada migrasi `026`)
   - [x] Isi env backend di sandbox: `POLAR_ACCESS_TOKEN` (scope `checkouts:write`, `customer_sessions:write`), `POLAR_WEBHOOK_SECRET`, `POLAR_SERVER`, `POLAR_PRODUCT_INDIE_MONTHLY`, `POLAR_PRODUCT_INDIE_YEARLY`, `POLAR_PRODUCT_STUDIO_MONTHLY`, `POLAR_PRODUCT_STUDIO_YEARLY`
@@ -270,7 +270,7 @@ Status Nov 22: D-10, D-20 dan D-21 done di kode. Go-live billing masih open (M5)
 - [ ] React Native (ditunda, keputusan Herlangga 26 Nov: tetap "Soon"): publish `@saidloop/react-native` ke npm, lalu set `REACT_NATIVE_PUBLISHED=true` di `lib/mobile-sdk.ts` (juga install page S-04/S-04b masih nampilin `npm install` RN)
 - [x] Flutter: `saidloop_flutter` 0.1.0 di pub.dev udah di-un-retract lagi (26 Nov), `^0.1.0` resolve
 - [ ] Tambah frame Mobile SDK ke S-13 di `closeloop.pen`
-- [ ] "3 months free for early access" di kartu Indie landing belum ada di kode: harus diset sebagai diskon/trial di payment provider sebelum jualan
+- [x] "3 months free for early access" → diskon EARLY50 di payment dashboard + checkout wiring (30 Nov). Sisa ops: kirim email invite ke waitlist (`--send`)
 
 ---
 
