@@ -24,20 +24,20 @@ type ManualUnpaidOrg struct {
 }
 
 type RequireManualSubscribe struct {
-	Store      *Store
-	Mail       MailSender
-	WebURL     string
-	ExemptIDs  map[string]bool
-	Notify     bool
-	Enforce    bool
-	Now        func() time.Time
-	Printf     func(format string, args ...any)
+	Store     *Store
+	Mail      MailSender
+	WebURL    string
+	ExemptIDs map[string]bool
+	Notify    bool
+	Enforce   bool
+	Now       func() time.Time
+	Printf    func(format string, args ...any)
 }
 
 type RequireManualSubscribeResult struct {
 	Listed   int
 	Notified int
-	Skipped  int // already had a deadline on --notify
+	Skipped  int // already had a deadline, or no owner email, on --notify
 	Enforced int
 }
 
@@ -68,12 +68,30 @@ func ExemptSet(ids []string) map[string]bool {
 	return out
 }
 
-func (r RequireManualSubscribe) pricingURL() string {
+func (r RequireManualSubscribe) pricingURL(plan string) string {
 	base := strings.TrimRight(strings.TrimSpace(r.WebURL), "/")
 	if base == "" {
 		base = "http://localhost:3000"
 	}
-	return base + "/pricing?code=" + email.EarlyAccessPromoCode
+	if strings.EqualFold(strings.TrimSpace(plan), "indie") {
+		return base + "/pricing?code=" + email.EarlyAccessPromoCode
+	}
+	return base + "/pricing"
+}
+
+func (r RequireManualSubscribe) subscribeMail(org ManualUnpaidOrg, deadline time.Time) email.SubscribeRequiredMail {
+	mail := email.SubscribeRequiredMail{
+		To:           org.OwnerEmail,
+		GreetingName: email.GreetingFromEmail(org.OwnerEmail),
+		OrgName:      org.Name,
+		Plan:         org.Plan,
+		Deadline:     deadline,
+		PricingURL:   r.pricingURL(org.Plan),
+	}
+	if strings.EqualFold(strings.TrimSpace(org.Plan), "indie") {
+		mail.PromoCode = email.EarlyAccessPromoCode
+	}
+	return mail
 }
 
 // ListManualUnpaidOrgs returns Indie/Studio orgs without an entitled subscription.
@@ -173,6 +191,9 @@ func (r RequireManualSubscribe) Run(ctx context.Context) (RequireManualSubscribe
 
 	now := r.now()
 	if r.Notify {
+		if r.Mail == nil {
+			return result, fmt.Errorf("mailer is not configured")
+		}
 		for _, org := range candidates {
 			if org.Deadline != nil {
 				result.Skipped++
@@ -180,25 +201,18 @@ func (r RequireManualSubscribe) Run(ctx context.Context) (RequireManualSubscribe
 				continue
 			}
 			if org.OwnerEmail == "" {
-				return result, fmt.Errorf("org %s has no owner email", org.OrgID)
+				result.Skipped++
+				r.logf("skip notify (no owner email): %s\n", org.OrgID)
+				continue
 			}
 			deadline := now.Add(subscribeGrace)
+			mail := r.subscribeMail(org, deadline)
+			if err := r.Mail.Send(org.OwnerEmail, email.SubscribeRequiredSubject(), email.RenderSubscribeRequiredHTML(mail)); err != nil {
+				r.logf("email failed (deadline not set): org=%s owner=%s err=%v\n", org.OrgID, org.OwnerEmail, err)
+				continue
+			}
 			if err := r.Store.SetSubscribeDeadline(ctx, org.OrgID, deadline); err != nil {
 				return result, fmt.Errorf("set deadline %s: %w", org.OrgID, err)
-			}
-			if r.Mail == nil {
-				return result, fmt.Errorf("mailer is not configured")
-			}
-			mail := email.SubscribeRequiredMail{
-				To:           org.OwnerEmail,
-				GreetingName: email.GreetingFromEmail(org.OwnerEmail),
-				OrgName:      org.Name,
-				Plan:         org.Plan,
-				Deadline:     deadline,
-				PricingURL:   r.pricingURL(),
-			}
-			if err := r.Mail.Send(org.OwnerEmail, email.SubscribeRequiredSubject(), email.RenderSubscribeRequiredHTML(mail)); err != nil {
-				return result, fmt.Errorf("send to %s: %w", org.OwnerEmail, err)
 			}
 			result.Notified++
 			r.logf("notified: %s owner=%s deadline=%s\n", org.OrgID, org.OwnerEmail, deadline.Format(time.RFC3339))

@@ -13,7 +13,7 @@ func TestSubscribeRequiredSubject(t *testing.T) {
 	}
 }
 
-func TestRenderSubscribeRequiredHTML(t *testing.T) {
+func TestRenderSubscribeRequiredHTML_IndieIncludesPromo(t *testing.T) {
 	deadline := time.Date(2026, 12, 7, 15, 0, 0, 0, time.UTC)
 	html := RenderSubscribeRequiredHTML(SubscribeRequiredMail{
 		To:           "owner@example.com",
@@ -22,6 +22,7 @@ func TestRenderSubscribeRequiredHTML(t *testing.T) {
 		Plan:         "indie",
 		Deadline:     deadline,
 		PricingURL:   "https://saidloop.com/pricing?code=EARLY50",
+		PromoCode:    EarlyAccessPromoCode,
 	})
 	for _, want := range []string{
 		"Action needed: subscribe to keep your Saidloop plan",
@@ -31,6 +32,7 @@ func TestRenderSubscribeRequiredHTML(t *testing.T) {
 		"December 7, 2026",
 		"EARLY50",
 		"https://saidloop.com/pricing?code=EARLY50",
+		"Subscribe with your code",
 		"$15/month",
 		"Cancel anytime",
 	} {
@@ -41,6 +43,33 @@ func TestRenderSubscribeRequiredHTML(t *testing.T) {
 	for _, banned := range []string{"Polar", "Business", "Auto PR"} {
 		if strings.Contains(html, banned) {
 			t.Fatalf("html must not mention %q", banned)
+		}
+	}
+}
+
+func TestRenderSubscribeRequiredHTML_StudioOmitsPromo(t *testing.T) {
+	deadline := time.Date(2026, 12, 7, 15, 0, 0, 0, time.UTC)
+	html := RenderSubscribeRequiredHTML(SubscribeRequiredMail{
+		To:           "owner@example.com",
+		GreetingName: "Rina",
+		OrgName:      "Big Studio",
+		Plan:         "studio",
+		Deadline:     deadline,
+		PricingURL:   "https://saidloop.com/pricing",
+	})
+	for _, want := range []string{
+		"Big Studio",
+		"studio",
+		"https://saidloop.com/pricing",
+		">Subscribe<",
+	} {
+		if !strings.Contains(html, want) {
+			t.Fatalf("html missing %q:\n%s", want, html)
+		}
+	}
+	for _, banned := range []string{"EARLY50", "code=EARLY50", "Subscribe with your code", "$15/month"} {
+		if strings.Contains(html, banned) {
+			t.Fatalf("studio html must not include %q", banned)
 		}
 	}
 }

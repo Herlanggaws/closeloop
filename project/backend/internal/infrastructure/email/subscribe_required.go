@@ -17,6 +17,7 @@ type SubscribeRequiredMail struct {
 	Plan         string
 	Deadline     time.Time
 	PricingURL   string
+	PromoCode    string // Indie only; empty for Studio (no EARLY50)
 }
 
 func SubscribeRequiredSubject() string {
@@ -33,7 +34,21 @@ func RenderSubscribeRequiredHTML(m SubscribeRequiredMail) string {
 	}
 	deadline := html.EscapeString(m.Deadline.UTC().Format("January 2, 2006"))
 	pricingURL := html.EscapeString(m.PricingURL)
-	code := html.EscapeString(EarlyAccessPromoCode)
+
+	ctaLabel := "Subscribe"
+	promoBlock := ""
+	if code := strings.TrimSpace(m.PromoCode); code != "" {
+		escaped := html.EscapeString(code)
+		ctaLabel = "Subscribe with your code"
+		promoBlock = fmt.Sprintf(`
+              <p style="margin:0 0 8px;font-size:13px;line-height:20px;color:#A3A3A3;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;">Early-access code for Indie free for 3 months</p>
+              <p style="margin:0 0 20px;font-size:22px;line-height:1.3;letter-spacing:1px;color:#171717;font-weight:600;font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;">%s</p>`, escaped)
+	}
+
+	footerNote := `<p style="margin:0;font-size:13px;line-height:21px;color:#A3A3A3;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;">Choose a plan that fits your team. Cancel anytime.</p>`
+	if strings.TrimSpace(m.PromoCode) != "" {
+		footerNote = `<p style="margin:0;font-size:13px;line-height:21px;color:#A3A3A3;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;">After 3 months Indie is $15/month. Cancel anytime.</p>`
+	}
 
 	return fmt.Sprintf(`<!doctype html>
 <html lang="en">
@@ -63,13 +78,11 @@ func RenderSubscribeRequiredHTML(m SubscribeRequiredMail) string {
               </table>
               <h1 style="margin:0 0 20px;font-size:26px;line-height:1.2;letter-spacing:-0.5px;color:#171717;font-weight:500;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;">Hi %s, your plan needs a subscription.</h1>
               <p style="margin:0 0 16px;font-size:15px;line-height:24px;color:#737373;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;"><strong>%s</strong> is on the %s plan. That plan now needs an active subscription.</p>
-              <p style="margin:0 0 16px;font-size:15px;line-height:24px;color:#737373;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;">Your access stays on until <strong>%s</strong>. After that the workspace moves to Free (nothing is deleted).</p>
-              <p style="margin:0 0 8px;font-size:13px;line-height:20px;color:#A3A3A3;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;">Early-access code for Indie free for 3 months</p>
-              <p style="margin:0 0 20px;font-size:22px;line-height:1.3;letter-spacing:1px;color:#171717;font-weight:600;font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;">%s</p>
+              <p style="margin:0 0 16px;font-size:15px;line-height:24px;color:#737373;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;">Your access stays on until <strong>%s</strong>. After that the workspace moves to Free (nothing is deleted).</p>%s
               <p style="margin:0 0 24px;">
-                <a href="%s" style="display:inline-block;padding:12px 18px;background:#171717;color:#fff;text-decoration:none;border-radius:8px;font-size:14px;font-weight:500;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;">Subscribe with your code</a>
+                <a href="%s" style="display:inline-block;padding:12px 18px;background:#171717;color:#fff;text-decoration:none;border-radius:8px;font-size:14px;font-weight:500;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;">%s</a>
               </p>
-              <p style="margin:0;font-size:13px;line-height:21px;color:#A3A3A3;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;">After 3 months Indie is $15/month. Cancel anytime.</p>
+              %s
             </td>
           </tr>
           <tr>
@@ -83,5 +96,5 @@ func RenderSubscribeRequiredHTML(m SubscribeRequiredMail) string {
     </tr>
   </table>
 </body>
-</html>`, subject, subject, greeting, org, plan, deadline, code, pricingURL)
+</html>`, subject, subject, greeting, org, plan, deadline, promoBlock, pricingURL, ctaLabel, footerNote)
 }

@@ -2,6 +2,8 @@ package httpapi
 
 import (
 	"context"
+	"errors"
+	"fmt"
 	"strings"
 	"testing"
 	"time"
@@ -218,6 +220,174 @@ func TestRequireManualSubscribe_SubscribedNeverListed(t *testing.T) {
 	for _, org := range listed {
 		if org.OrgID == seed.OrgID {
 			t.Fatal("subscribed org must not be listed")
+		}
+	}
+}
+
+type failOnceMailer struct {
+	err  error
+	sent []recordedMail
+}
+
+func (m *failOnceMailer) Send(to, subject, html string) error {
+	if m.err != nil {
+		return m.err
+	}
+	m.sent = append(m.sent, recordedMail{To: to, Subject: subject, HTML: html})
+	return nil
+}
+
+func TestRequireManualSubscribe_EmailFailureDoesNotSetDeadline(t *testing.T) {
+	h := newReportHarness(t)
+	ctx := context.Background()
+	failing := h.seedUserProject("indie")
+	ok := h.seedUserProject("indie")
+	now := time.Date(2026, 12, 1, 12, 0, 0, 0, time.UTC)
+
+	mailer := &failOnceMailer{err: errors.New("smtp down")}
+	logs := &strings.Builder{}
+	result, err := application.RequireManualSubscribe{
+		Store:  h.store,
+		Mail:   mailer,
+		WebURL: "https://saidloop.test",
+		Notify: true,
+		Now:    func() time.Time { return now },
+		Printf: func(format string, args ...any) { fmt.Fprintf(logs, format, args...) },
+	}.Run(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if result.Notified != 0 {
+		t.Fatalf("notified = %d want 0 (%+v)", result.Notified, result)
+	}
+	if !strings.Contains(logs.String(), "email failed (deadline not set)") {
+		t.Fatalf("expected failure log, got %q", logs.String())
+	}
+
+	for _, orgID := range []string{failing.OrgID, ok.OrgID} {
+		var deadline *time.Time
+		if err := h.db.QueryRow(`SELECT subscribe_deadline_at FROM organizations WHERE id=$1`, orgID).
+			Scan(&deadline); err != nil {
+			t.Fatal(err)
+		}
+		if deadline != nil {
+			t.Fatalf("org %s deadline set after email failure: %v", orgID, deadline)
+		}
+	}
+
+	mailer.err = nil
+	retry, err := application.RequireManualSubscribe{
+		Store:  h.store,
+		Mail:   mailer,
+		WebURL: "https://saidloop.test",
+		Notify: true,
+		Now:    func() time.Time { return now },
+	}.Run(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if retry.Notified < 2 {
+		t.Fatalf("retry notified = %d want >=2 (%+v)", retry.Notified, retry)
+	}
+}
+
+func TestRequireManualSubscribe_SkipOrgWithoutOwnerEmail(t *testing.T) {
+	h := newReportHarness(t)
+	ctx := context.Background()
+	noEmail := h.seedUserProject("indie")
+	withEmail := h.seedUserProject("indie")
+	now := time.Date(2026, 12, 1, 12, 0, 0, 0, time.UTC)
+
+	if _, err := h.db.Exec(`
+		UPDATE users SET email='' WHERE id=(
+			SELECT user_id FROM memberships WHERE org_id=$1 AND role='owner' LIMIT 1
+		)`, noEmail.OrgID); err != nil {
+		t.Fatal(err)
+	}
+
+	logs := &strings.Builder{}
+	result, err := application.RequireManualSubscribe{
+		Store:  h.store,
+		Mail:   h.mailer,
+		WebURL: "https://saidloop.test",
+		Notify: true,
+		Now:    func() time.Time { return now },
+		Printf: func(format string, args ...any) { fmt.Fprintf(logs, format, args...) },
+	}.Run(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if result.Notified < 1 || result.Skipped < 1 {
+		t.Fatalf("result = %+v", result)
+	}
+	if !strings.Contains(logs.String(), "skip notify (no owner email): "+noEmail.OrgID) {
+		t.Fatalf("expected skip log, got %q", logs.String())
+	}
+
+	var noEmailDeadline *time.Time
+	if err := h.db.QueryRow(`SELECT subscribe_deadline_at FROM organizations WHERE id=$1`, noEmail.OrgID).
+		Scan(&noEmailDeadline); err != nil {
+		t.Fatal(err)
+	}
+	if noEmailDeadline != nil {
+		t.Fatalf("no-email org deadline = %v", noEmailDeadline)
+	}
+
+	var withDeadline time.Time
+	if err := h.db.QueryRow(`SELECT subscribe_deadline_at FROM organizations WHERE id=$1`, withEmail.OrgID).
+		Scan(&withDeadline); err != nil {
+		t.Fatal(err)
+	}
+	if withDeadline.IsZero() {
+		t.Fatal("org with email should get a deadline")
+	}
+}
+
+func TestRequireManualSubscribe_StudioEmailOmitsEarlyAccessCode(t *testing.T) {
+	h := newReportHarness(t)
+	ctx := context.Background()
+	studio := h.seedUserProject("studio")
+	indie := h.seedUserProject("indie")
+	now := time.Date(2026, 12, 1, 12, 0, 0, 0, time.UTC)
+
+	result, err := application.RequireManualSubscribe{
+		Store:  h.store,
+		Mail:   h.mailer,
+		WebURL: "https://saidloop.test",
+		Notify: true,
+		Now:    func() time.Time { return now },
+	}.Run(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if result.Notified < 2 {
+		t.Fatalf("result = %+v", result)
+	}
+
+	sent := h.mailer.Sent()
+	var studioHTML, indieHTML string
+	for _, mail := range sent {
+		switch mail.To {
+		case studio.Email:
+			studioHTML = mail.HTML
+		case indie.Email:
+			indieHTML = mail.HTML
+		}
+	}
+	if studioHTML == "" || indieHTML == "" {
+		t.Fatalf("missing mails: studio=%t indie=%t sent=%d", studioHTML != "", indieHTML != "", len(sent))
+	}
+	for _, banned := range []string{"EARLY50", "code=EARLY50"} {
+		if strings.Contains(studioHTML, banned) {
+			t.Fatalf("studio email must not include %q", banned)
+		}
+	}
+	if !strings.Contains(studioHTML, "https://saidloop.test/pricing") {
+		t.Fatal("studio email missing pricing link")
+	}
+	for _, want := range []string{"EARLY50", "https://saidloop.test/pricing?code=EARLY50"} {
+		if !strings.Contains(indieHTML, want) {
+			t.Fatalf("indie email missing %q", want)
 		}
 	}
 }
