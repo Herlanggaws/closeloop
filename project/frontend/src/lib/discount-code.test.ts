@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { parseDiscountCodeParam } from "./discount-code.ts";
+import { parseDiscountCodeParam, showEarlyAccessCheckoutBadge } from "./discount-code.ts";
 
 describe("parseDiscountCodeParam", () => {
   it("accepts alphanumeric codes up to 32 characters", () => {
@@ -22,5 +22,14 @@ describe("parseDiscountCodeParam", () => {
     assert.equal(parseDiscountCodeParam("EARLY-50"), null);
     assert.equal(parseDiscountCodeParam("code_1"), null);
     assert.equal(parseDiscountCodeParam("has space"), null);
+  });
+});
+
+describe("showEarlyAccessCheckoutBadge", () => {
+  it("shows only when a code is present and monthly is selected", () => {
+    assert.equal(showEarlyAccessCheckoutBadge("SAVE20", "month"), true);
+    assert.equal(showEarlyAccessCheckoutBadge("SAVE20", "year"), false);
+    assert.equal(showEarlyAccessCheckoutBadge(null, "month"), false);
+    assert.equal(showEarlyAccessCheckoutBadge("", "month"), false);
   });
 });

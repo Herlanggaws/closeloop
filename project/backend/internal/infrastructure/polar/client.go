@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log/slog"
 	"net/http"
 	"net/url"
 	"strings"
@@ -146,7 +147,11 @@ func (c Client) CreateCheckout(ctx context.Context, in Checkout) (string, error)
 	}
 	code := NormalizeDiscountCode(in.DiscountCode)
 	if code != "" {
-		if id, err := c.findDiscountID(ctx, code); err == nil && id != "" {
+		id, err := c.findDiscountID(ctx, code)
+		if err != nil {
+			slog.Error("billing discount lookup failed; checkout continues without prefill",
+				"code", code, "err", err)
+		} else if id != "" {
 			body["discount_id"] = id
 		}
 	}

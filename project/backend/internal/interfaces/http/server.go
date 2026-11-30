@@ -370,6 +370,17 @@ func (s *Server) login(c *gin.Context) {
 	s.issueSession(c, user)
 }
 
+func safeOAuthNext(raw string) string {
+	raw = strings.TrimSpace(raw)
+	if raw == "" || !strings.HasPrefix(raw, "/") || strings.HasPrefix(raw, "//") {
+		return ""
+	}
+	if strings.Contains(raw, "://") || strings.Contains(raw, `\`) {
+		return ""
+	}
+	return raw
+}
+
 func (s *Server) googleLogin(c *gin.Context) {
 	if s.Cfg.GoogleClientID == "" || s.Cfg.GoogleClientSecret == "" {
 		redirectErr := fmt.Sprintf("%s/login?error=%s", s.Cfg.WebURL, url.QueryEscape("Google OAuth is not configured on server"))
@@ -390,6 +401,17 @@ func (s *Server) googleLogin(c *gin.Context) {
 		Secure:   false,
 		SameSite: http.SameSiteLaxMode,
 	})
+	if next := safeOAuthNext(c.Query("next")); next != "" {
+		http.SetCookie(c.Writer, &http.Cookie{
+			Name:     "oauth_next",
+			Value:    next,
+			Path:     "/",
+			MaxAge:   300,
+			HttpOnly: true,
+			Secure:   false,
+			SameSite: http.SameSiteLaxMode,
+		})
+	}
 
 	redirectURI := s.Cfg.APIURL + "/api/auth/google/callback"
 	u, _ := url.Parse("https://accounts.google.com/o/oauth2/v2/auth")
@@ -428,6 +450,19 @@ func (s *Server) googleCallback(c *gin.Context) {
 	}
 	http.SetCookie(c.Writer, &http.Cookie{
 		Name:     "oauth_state",
+		Value:    "",
+		Path:     "/",
+		MaxAge:   -1,
+		HttpOnly: true,
+		Secure:   false,
+		SameSite: http.SameSiteLaxMode,
+	})
+	nextPath := ""
+	if nextCookie, err := c.Cookie("oauth_next"); err == nil {
+		nextPath = safeOAuthNext(nextCookie)
+	}
+	http.SetCookie(c.Writer, &http.Cookie{
+		Name:     "oauth_next",
 		Value:    "",
 		Path:     "/",
 		MaxAge:   -1,
@@ -549,6 +584,9 @@ func (s *Server) googleCallback(c *gin.Context) {
 		isNewParam = "1"
 	}
 	targetURL := fmt.Sprintf("%s/auth/callback?access_token=%s&new=%s", s.Cfg.WebURL, url.QueryEscape(access), isNewParam)
+	if nextPath != "" {
+		targetURL += "&next=" + url.QueryEscape(nextPath)
+	}
 	c.Redirect(http.StatusTemporaryRedirect, targetURL)
 }
 

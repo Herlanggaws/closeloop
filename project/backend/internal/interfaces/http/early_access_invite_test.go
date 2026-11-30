@@ -33,9 +33,44 @@ func TestEarlyAccessInvite_DryRunSendsNothing(t *testing.T) {
 	if n := len(h.mailer.Sent()); n != 0 {
 		t.Fatalf("dry-run sent %d emails", n)
 	}
-	pending, err := h.store.ListWaitlistPendingEarlyAccess(ctx)
+	pending, err := h.store.ListWaitlistPendingEarlyAccess(ctx, 0)
 	if err != nil || len(pending) != 2 {
 		t.Fatalf("pending after dry-run = %v (%v)", pending, err)
+	}
+}
+
+func TestEarlyAccessInvite_LimitOldestFirst(t *testing.T) {
+	h := newReportHarness(t)
+	ctx := context.Background()
+	for _, addr := range []string{"a@example.com", "b@example.com", "c@example.com"} {
+		if _, _, err := h.store.AddWaitlist(ctx, addr, "landing"); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := h.store.MarkWaitlistEarlyAccessInvited(ctx, "a@example.com"); err != nil {
+		t.Fatal(err)
+	}
+
+	result, err := application.EarlyAccessInviter{
+		Store:  h.store,
+		Mail:   h.mailer,
+		WebURL: "https://saidloop.test",
+		Send:   true,
+		Limit:  1,
+	}.Run(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if result.Pending != 1 || result.Sent != 1 {
+		t.Fatalf("result = %+v", result)
+	}
+	sent := h.mailer.Sent()
+	if len(sent) != 1 || sent[0].To != "b@example.com" {
+		t.Fatalf("expected oldest pending b@, got %+v", sent)
+	}
+	pending, err := h.store.ListWaitlistPendingEarlyAccess(ctx, 10)
+	if err != nil || len(pending) != 1 || pending[0] != "c@example.com" {
+		t.Fatalf("remaining pending = %v (%v)", pending, err)
 	}
 }
 

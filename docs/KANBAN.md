@@ -127,7 +127,7 @@ Design source: `closeloop.pen`, read via Pencil MCP. **Code work to match the No
   - [x] Webhook `POST /api/webhooks/billing` → plan org + `usage.subscribed` (migrasi `026_billing_subscriptions.sql`, 22 Nov)
 - [ ] Polar credit packs (buy credits is a stub)
 - [x] Annual pricing: Indie $150, Studio $390 (22 Nov)
-- [x] Early-access Indie 3 months (30 Nov): landing copy + Billing `?code=` + Polar `allow_discount_codes`/`discount_id` fallback + invite template `early-access-invite` + `go run ./cmd/send-early-access-invite` (dry-run default). **Sisa:** kirim beneran ke waitlist dengan `--send` (sandbox dulu), konfirmasi EARLY50 di Polar sandbox, lalu production send
+- [x] Early-access Indie 3 months (30 Nov): landing copy + Billing `?code=` (auth `?next=` keeps code through login/signup) + Polar `allow_discount_codes`/`discount_id` (log when `discounts:read` missing) + badge Indie monthly only + invite `go run ./cmd/send-early-access-invite` (`--limit` default 50, oldest first). **Sisa:** kirim beneran ke waitlist dengan `--send` (sandbox dulu), konfirmasi EARLY50 + token `discounts:read`, lalu production send
 - [ ] **Billing go-live**: sandbox lolos 22 Nov, production belum:
   - [ ] Review + merge branch ke `dev` lewat PR (ada migrasi `026`)
   - [x] Isi env backend di sandbox: `POLAR_ACCESS_TOKEN` (scope `checkouts:write`, `customer_sessions:write`), `POLAR_WEBHOOK_SECRET`, `POLAR_SERVER`, `POLAR_PRODUCT_INDIE_MONTHLY`, `POLAR_PRODUCT_INDIE_YEARLY`, `POLAR_PRODUCT_STUDIO_MONTHLY`, `POLAR_PRODUCT_STUDIO_YEARLY`

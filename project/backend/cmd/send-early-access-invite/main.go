@@ -17,6 +17,7 @@ import (
 
 func main() {
 	send := flag.Bool("send", false, "actually send emails (default is dry-run)")
+	limit := flag.Int("limit", 50, "max pending waitlist entries to process (oldest first)")
 	flag.Parse()
 
 	_ = godotenv.Load()
@@ -45,6 +46,7 @@ func main() {
 		Mail:   mailer,
 		WebURL: cfg.WebURL,
 		Send:   *send,
+		Limit:  *limit,
 		Printf: func(format string, args ...any) { fmt.Printf(format, args...) },
 	}
 	result, err := inviter.Run(context.Background())

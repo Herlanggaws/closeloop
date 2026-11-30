@@ -10,12 +10,16 @@ import (
 
 // EarlyAccessInviter sends the early-access Indie invite to waitlist entries.
 type EarlyAccessInviter struct {
-	Store      *Store
-	Mail       MailSender
-	WebURL     string
-	Send       bool // false = dry-run
-	Printf     func(format string, args ...any)
+	Store  *Store
+	Mail   MailSender
+	WebURL string
+	Send   bool // false = dry-run
+	// Limit caps how many pending entries to process (oldest first). <=0 means default 50.
+	Limit  int
+	Printf func(format string, args ...any)
 }
+
+const defaultEarlyAccessInviteLimit = 50
 
 type EarlyAccessInviteResult struct {
 	Pending int
@@ -37,9 +41,16 @@ func (i EarlyAccessInviter) pricingURL() string {
 	return base + "/pricing?code=" + email.EarlyAccessCode
 }
 
-// Run lists pending waitlist emails. Dry-run prints them; --send delivers and marks invited.
+func (i EarlyAccessInviter) limit() int {
+	if i.Limit <= 0 {
+		return defaultEarlyAccessInviteLimit
+	}
+	return i.Limit
+}
+
+// Run lists pending waitlist emails (oldest first, capped by Limit). Dry-run prints them; --send delivers and marks invited.
 func (i EarlyAccessInviter) Run(ctx context.Context) (EarlyAccessInviteResult, error) {
-	emails, err := i.Store.ListWaitlistPendingEarlyAccess(ctx)
+	emails, err := i.Store.ListWaitlistPendingEarlyAccess(ctx, i.limit())
 	if err != nil {
 		return EarlyAccessInviteResult{}, err
 	}
@@ -49,7 +60,7 @@ func (i EarlyAccessInviter) Run(ctx context.Context) (EarlyAccessInviteResult, e
 		for _, addr := range emails {
 			i.logf("dry-run: would invite %s → %s\n", addr, pricingURL)
 		}
-		i.logf("dry-run: %d pending, 0 sent (pass --send to deliver)\n", len(emails))
+		i.logf("dry-run: %d pending (limit %d), 0 sent (pass --send to deliver)\n", len(emails), i.limit())
 		return result, nil
 	}
 	if i.Mail == nil {

@@ -14,7 +14,7 @@ import {
   type BillingInterval,
   type PlanAction,
 } from "@/lib/billing";
-import { parseDiscountCodeParam } from "@/lib/discount-code";
+import { parseDiscountCodeParam, showEarlyAccessCheckoutBadge } from "@/lib/discount-code";
 import { AUTO_PR_VISIBLE, planInfo, visiblePlans, type PlanId } from "@/lib/plans";
 import {
   formatOf,
@@ -135,7 +135,8 @@ export function Billing() {
         plan: target,
         interval,
       };
-      if (discountCode) body.code = discountCode;
+      // Early-access discount is Indie monthly only.
+      if (discountCode && target === "indie" && interval === "month") body.code = discountCode;
       void openBilling("checkout", body);
     } else if (action === "portal") void openBilling("portal");
     else if (action === "manual") void changePlan(target);
@@ -364,7 +365,7 @@ export function Billing() {
                     Every limit below is enforced in the product, not just listed.
                   </span>
                 </div>
-                {discountCode && (
+                {showEarlyAccessCheckoutBadge(discountCode, interval) && (
                   <p
                     role="status"
                     className="mt-3 inline-flex w-fit rounded-full bg-[#ECFDF5] px-2.5 py-1 font-ds-ui text-[12px] font-medium text-[#047857]"

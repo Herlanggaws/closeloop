@@ -3,11 +3,17 @@
 import { ReactNode, useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { api, clearProjectSelection, clearSession } from "@/lib/api";
+import { loginPathWithNext } from "@/lib/auth-redirect";
 
 type ProjectRow = { id?: string; ID?: string };
 
 function projectIdOf(p: ProjectRow) {
   return p.id || p.ID || "";
+}
+
+function currentAppPath() {
+  if (typeof window === "undefined") return "/app/inbox";
+  return `${window.location.pathname}${window.location.search}`;
 }
 
 /** Auth gate only — each screen artboard includes its own sidebar chrome. */
@@ -22,14 +28,14 @@ export function AppAuthGate({ children }: { children: ReactNode }) {
     const access = localStorage.getItem("closeloop_access");
     if (!access) {
       clearSession();
-      router.replace("/login");
+      router.replace(loginPathWithNext(currentAppPath()));
       return;
     }
 
     const timeout = window.setTimeout(() => {
       if (!cancelled) {
         clearSession();
-        router.replace("/login");
+        router.replace(loginPathWithNext(currentAppPath()));
       }
     }, 8000);
 
@@ -44,7 +50,12 @@ export function AppAuthGate({ children }: { children: ReactNode }) {
           clearProjectSelection();
           setReady(true);
           if (!onOnboarding) {
-            router.replace("/app/onboarding");
+            const next = currentAppPath();
+            const dest =
+              next.startsWith("/app/onboarding") || next === "/app/onboarding"
+                ? "/app/onboarding"
+                : `/app/onboarding?next=${encodeURIComponent(next)}`;
+            router.replace(dest);
           }
           return;
         }
@@ -65,7 +76,7 @@ export function AppAuthGate({ children }: { children: ReactNode }) {
       .catch(() => {
         if (cancelled) return;
         clearSession();
-        router.replace("/login");
+        router.replace(loginPathWithNext(currentAppPath()));
       })
       .finally(() => window.clearTimeout(timeout));
 
