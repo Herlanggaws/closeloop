@@ -35,6 +35,8 @@ type Config struct {
 	// AutoPREnabled turns the Auto PR runner on (AUTOPR_ENABLED=true). Off by default:
 	// the runner only commits a placeholder note today, so it stays hidden until it writes real fixes.
 	AutoPREnabled bool
+	// AdminExemptOrgIDs are workspace IDs skipped by require-manual-subscribe (internal/test orgs).
+	AdminExemptOrgIDs []string
 }
 
 func Load() Config {
@@ -74,7 +76,19 @@ func Load() Config {
 			StudioMonthly: trimmedEnv("POLAR_PRODUCT_STUDIO_MONTHLY"),
 			StudioYearly:  trimmedEnv("POLAR_PRODUCT_STUDIO_YEARLY"),
 		},
+		AdminExemptOrgIDs: splitCSV(os.Getenv("ADMIN_EXEMPT_ORG_IDS")),
 	}
+}
+
+func splitCSV(raw string) []string {
+	parts := strings.Split(raw, ",")
+	out := make([]string, 0, len(parts))
+	for _, p := range parts {
+		if id := strings.TrimSpace(p); id != "" {
+			out = append(out, id)
+		}
+	}
+	return out
 }
 
 func trimmedEnv(key string) string {

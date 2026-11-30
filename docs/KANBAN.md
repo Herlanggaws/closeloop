@@ -139,7 +139,7 @@ Design source: `closeloop.pen`, read via Pencil MCP. **Code work to match the No
   - [ ] Putusin tax behavior: default location-based bikin harga udah termasuk pajak di luar US/Canada/India
   - [ ] Sebelum April 2027: pindah webhook ke API version 2027-01 dan tes ulang
   - [ ] Ulang untuk production (token, secret dan product ID beda; `POLAR_SERVER=production`), taroh di `project/backend/.env` server karena `project/.env` ikut kebaca container frontend. Selama token kosong, owner masih bisa pindah ke plan berbayar gratis lewat `PATCH /api/org/plan`
-  - [ ] Putusin org yang sudah Indie/Studio manual: tetap gratis atau harus subscribe
+  - [x] Putusin org yang sudah Indie/Studio manual: **harus subscribe** (30 Nov). Script `go run ./cmd/require-manual-subscribe` (dry-run list; `--notify` = email + deadline +7d + EARLY50; `--enforce` = overdue → Free via freeze). Exempt: `ADMIN_EXEMPT_ORG_IDS`. **Sisa:** jalankan `--notify` lalu nanti `--enforce` (jangan di prod dari PR ini)
 - [x] Billing, bug dari tes sandbox 22 Nov:
   - [x] Email akun yang ditolak provider (domain tanpa mail server) bikin checkout 502: sekarang checkout tetap kebuka, email diisi di sana
   - [x] "Payment received" nyangkut selamanya kalau webhook gak dateng: setelah 30 detik bilang jangan bayar lagi + contact support, terus ngecek sampai 10 menit, dan `?checkout=success` dibuang setelah plan nyala

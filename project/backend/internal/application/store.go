@@ -2336,6 +2336,41 @@ func (s *Store) UpdateOrgPlan(ctx context.Context, orgID, plan, role string) (Or
 	return org, nil
 }
 
+// ForceOrgPlan sets an org plan without a membership role check (admin CLIs).
+func (s *Store) ForceOrgPlan(ctx context.Context, orgID, plan string) (Org, error) {
+	plan = strings.ToLower(strings.TrimSpace(plan))
+	if !ValidPlan(plan) {
+		return Org{}, ErrInvalidInput
+	}
+	tx, err := s.DB.BeginTx(ctx, nil)
+	if err != nil {
+		return Org{}, err
+	}
+	defer func() { _ = tx.Rollback() }()
+
+	var prevPlan string
+	var prevCredits int
+	if err := tx.QueryRowContext(ctx, `SELECT plan, auto_pr_credits FROM organizations WHERE id=$1`, orgID).
+		Scan(&prevPlan, &prevCredits); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return Org{}, ErrNotFound
+		}
+		return Org{}, err
+	}
+	if err := setOrgPlan(ctx, tx, orgID, plan, prevPlan, prevCredits); err != nil {
+		return Org{}, err
+	}
+	var org Org
+	if err := tx.QueryRowContext(ctx, `SELECT id, name, plan FROM organizations WHERE id=$1`, orgID).
+		Scan(&org.ID, &org.Name, &org.Plan); err != nil {
+		return Org{}, err
+	}
+	if err := tx.Commit(); err != nil {
+		return Org{}, err
+	}
+	return org, nil
+}
+
 // setOrgPlan is what every plan change does, manual or from billing.
 func setOrgPlan(ctx context.Context, tx *sql.Tx, orgID, plan, prevPlan string, prevCredits int) error {
 	if _, err := tx.ExecContext(ctx, `UPDATE organizations SET plan=$2 WHERE id=$1`, orgID, plan); err != nil {
