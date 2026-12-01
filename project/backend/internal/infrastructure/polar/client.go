@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log/slog"
 	"net/http"
 	"net/url"
 	"strings"
@@ -103,9 +104,26 @@ type Checkout struct {
 	ProductID string
 	OrgID     string
 	Email     string
+	// DiscountCode is optional. When set we try to resolve it to a discount_id; a miss
+	// or a refused discount still opens checkout at the normal price.
+	DiscountCode string
 	// SuccessURL is where the buyer lands after paying, ReturnURL where Back goes.
 	SuccessURL string
 	ReturnURL  string
+}
+
+// NormalizeDiscountCode keeps alphanumeric codes up to 32 characters (case preserved).
+func NormalizeDiscountCode(raw string) string {
+	code := strings.TrimSpace(raw)
+	if code == "" || len(code) > 32 {
+		return ""
+	}
+	for _, r := range code {
+		if (r < '0' || r > '9') && (r < 'A' || r > 'Z') && (r < 'a' || r > 'z') {
+			return ""
+		}
+	}
+	return code
 }
 
 // CreateCheckout returns the hosted checkout URL.
@@ -122,9 +140,20 @@ func (c Client) CreateCheckout(ctx context.Context, in Checkout) (string, error)
 		"external_customer_id": in.OrgID,
 		// Copied onto the subscription. external_customer_id alone is not enough: it is
 		// ignored when the buyer's email already belongs to a customer.
-		"metadata":    map[string]string{MetadataOrgID: in.OrgID},
-		"success_url": in.SuccessURL,
-		"return_url":  in.ReturnURL,
+		"metadata":             map[string]string{MetadataOrgID: in.OrgID},
+		"success_url":          in.SuccessURL,
+		"return_url":           in.ReturnURL,
+		"allow_discount_codes": true,
+	}
+	code := NormalizeDiscountCode(in.DiscountCode)
+	if code != "" {
+		id, err := c.findDiscountID(ctx, code)
+		if err != nil {
+			slog.Error("billing discount lookup failed; checkout continues without prefill",
+				"code", code, "err", err)
+		} else if id != "" {
+			body["discount_id"] = id
+		}
 	}
 	const path = "/v1/checkouts/"
 	err := c.post(ctx, path, body, &out)
@@ -134,10 +163,41 @@ func (c Client) CreateCheckout(ctx context.Context, in Checkout) (string, error)
 		delete(body, "customer_email")
 		err = c.post(ctx, path, body, &out)
 	}
+	if err != nil && body["discount_id"] != nil {
+		// Invalid or exhausted discount must not block paying at the normal price.
+		delete(body, "discount_id")
+		err = c.post(ctx, path, body, &out)
+	}
 	if err != nil {
 		return "", err
 	}
 	return hostedURL(out.URL)
+}
+
+// findDiscountID returns the discount UUID for a code, or "" when none matches / is usable.
+func (c Client) findDiscountID(ctx context.Context, code string) (string, error) {
+	var out struct {
+		Items []struct {
+			ID                 string `json:"id"`
+			Code               string `json:"code"`
+			MaxRedemptions     *int   `json:"max_redemptions"`
+			RedemptionsCount   int    `json:"redemptions_count"`
+		} `json:"items"`
+	}
+	if err := c.get(ctx, "/v1/discounts/?limit=100", &out); err != nil {
+		return "", err
+	}
+	want := strings.ToLower(code)
+	for _, item := range out.Items {
+		if strings.ToLower(item.Code) != want {
+			continue
+		}
+		if item.MaxRedemptions != nil && item.RedemptionsCount >= *item.MaxRedemptions {
+			return "", nil
+		}
+		return item.ID, nil
+	}
+	return "", nil
 }
 
 // CreatePortalSession returns a customer portal URL. It looks the customer up by org
@@ -209,6 +269,20 @@ func (c Client) post(ctx context.Context, path string, in, out any) error {
 	req.Header.Set("Authorization", "Bearer "+c.Token)
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Accept", "application/json")
+	return c.do(req, path, out)
+}
+
+func (c Client) get(ctx context.Context, path string, out any) error {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, strings.TrimRight(c.Base, "/")+path, nil)
+	if err != nil {
+		return err
+	}
+	req.Header.Set("Authorization", "Bearer "+c.Token)
+	req.Header.Set("Accept", "application/json")
+	return c.do(req, path, out)
+}
+
+func (c Client) do(req *http.Request, path string, out any) error {
 	res, err := httpClient.Do(req)
 	if err != nil {
 		return fmt.Errorf("billing API %s: %w", path, err)
@@ -216,6 +290,9 @@ func (c Client) post(ctx context.Context, path string, in, out any) error {
 	defer func() { _ = res.Body.Close() }()
 	if res.StatusCode < 200 || res.StatusCode > 299 {
 		return apiError(path, res)
+	}
+	if out == nil {
+		return nil
 	}
 	if err := json.NewDecoder(res.Body).Decode(out); err != nil {
 		return fmt.Errorf("billing API %s: decode: %w", path, err)

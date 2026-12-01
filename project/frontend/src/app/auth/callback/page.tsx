@@ -3,6 +3,7 @@
 import { useEffect, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { setAccessToken } from "@/lib/api";
+import { postAuthDestination } from "@/lib/auth-redirect";
 
 function CallbackHandler() {
   const router = useRouter();
@@ -12,15 +13,21 @@ function CallbackHandler() {
     const token = searchParams.get("access_token");
     const isNew = searchParams.get("new") === "1";
     const error = searchParams.get("error");
+    const next = searchParams.get("next");
 
     if (error) {
-      router.replace(`/login?error=${encodeURIComponent(error)}`);
+      const errQs = `error=${encodeURIComponent(error)}`;
+      const nextQs =
+        next && postAuthDestination(next, "login") === next
+          ? `&next=${encodeURIComponent(next)}`
+          : "";
+      router.replace(`/login?${errQs}${nextQs}`);
       return;
     }
 
     if (token) {
       setAccessToken(token);
-      router.replace(isNew ? "/app/onboarding" : "/app/inbox");
+      router.replace(postAuthDestination(next, isNew ? "signup" : "login"));
       return;
     }
 

@@ -50,6 +50,7 @@ func (s *Server) createBillingCheckout(c *gin.Context) {
 	var body struct {
 		Plan     string `json:"plan"`
 		Interval string `json:"interval"`
+		Code     string `json:"code"`
 	}
 	if err := c.ShouldBindJSON(&body); err != nil {
 		writeErr(c, 400, "INVALID_INPUT", "bad json")
@@ -78,11 +79,12 @@ func (s *Server) createBillingCheckout(c *gin.Context) {
 		return
 	}
 	checkoutURL, err := s.billingClient().CreateCheckout(c.Request.Context(), polar.Checkout{
-		ProductID:  product,
-		OrgID:      org.ID,
-		Email:      c.GetString("email"),
-		SuccessURL: s.upgradeURL() + "?checkout=success",
-		ReturnURL:  s.upgradeURL(),
+		ProductID:    product,
+		OrgID:        org.ID,
+		Email:        c.GetString("email"),
+		DiscountCode: polar.NormalizeDiscountCode(body.Code),
+		SuccessURL:   s.upgradeURL() + "?checkout=success",
+		ReturnURL:    s.upgradeURL(),
 	})
 	if err != nil {
 		slog.Error("billing checkout failed", "org_id", org.ID, "err", err)
