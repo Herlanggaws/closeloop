@@ -30,6 +30,7 @@ Design source: `closeloop.pen`, read via Pencil MCP. **Code work to match the No
 | TECH | Preview index | `/preview` lists all design screens |
 | TECH | Report test automation | `pnpm test:reports` / `:ui` / `:all`; CI `report-tests.yml`. Last UI run Nov 17: 5/5 pass ([Report UI Issues](./Report%20UI%20Issues.md)) |
 | OPS | GitHub App production guide | [GitHub App Production Setup](./GitHub%20App%20Production%20Setup.md) |
+| OPS | Deploy failure alert | Timeout koneksi SSH 60s + retry sekali di rollout production. Deploy yang gagal buka GitHub issue berlabel `deploy-failed` (nama commit, link run, step yang gagal); kalau issue open dengan label itu sudah ada, tambah comment. Deploy yang sukses nutup issue tersebut (1 Dec) |
 
 ### Screens (UI + wiring status)
 

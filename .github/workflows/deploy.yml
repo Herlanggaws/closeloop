@@ -57,14 +57,22 @@ jobs:
     name: Zero-Downtime Rollout on VM
     needs: build-and-push
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
     steps:
       - name: Pull images and perform zero-downtime rolling update on VM
+        id: ssh_rollout
+        # A dropped connection must not fail the job until the single retry below also fails.
+        continue-on-error: true
         uses: appleboy/ssh-action@v1.2.0
         with:
           host: ${{ secrets.SSH_HOST }}
           username: ${{ secrets.SSH_USER }}
           password: ${{ secrets.SSH_PASSWORD }}
           port: 22
+          # Dial timeout only. command_timeout stays 10m so a slow rollout is not cut at 60s.
+          timeout: 60s
           command_timeout: 10m
           script_stop: true
           script: |
@@ -74,3 +82,127 @@ jobs:
             git checkout -f -B main origin/main
             git reset --hard origin/main
             bash ./scripts/deploy-rollout.sh
+
+      # Same remote script as the first attempt. `uses` steps need their own `with` mapping.
+      - name: Retry zero-downtime rollout once
+        id: ssh_rollout_retry
+        if: ${{ !cancelled() && steps.ssh_rollout.outcome == 'failure' }}
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          username: ${{ secrets.SSH_USER }}
+          password: ${{ secrets.SSH_PASSWORD }}
+          port: 22
+          timeout: 60s
+          command_timeout: 10m
+          script_stop: true
+          script: |
+            cd /home/xerv/closeloop
+            echo "${{ secrets.GHCR_TOKEN }}" | docker login ghcr.io -u "${{ secrets.GHCR_USERNAME }}" --password-stdin
+            git fetch origin main
+            git checkout -f -B main origin/main
+            git reset --hard origin/main
+            bash ./scripts/deploy-rollout.sh
+
+      - name: Fail the job if the SSH rollout did not succeed
+        if: ${{ !cancelled() && steps.ssh_rollout.outcome == 'failure' && steps.ssh_rollout_retry.outcome == 'skipped' }}
+        run: exit 1
+
+      - name: Close deploy-failed issues
+        if: success()
+        # Closing the alert is bookkeeping. An API error here must not turn a finished rollout into a failed deploy.
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PUSH_COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+
+          raw_message="${PUSH_COMMIT_MESSAGE-}"
+          commit_name="${raw_message%%$'\n'*}"
+          if [ -z "$commit_name" ]; then
+            commit_name=$(gh api "repos/${GH_REPO}/commits/${GITHUB_SHA}" --jq '.commit.message | split("\n")[0]')
+          fi
+          if [ -z "$commit_name" ]; then
+            commit_name="(no commit message)"
+          fi
+
+          list_file=$(mktemp)
+          err_file=$(mktemp)
+          if ! gh issue list --state open --label deploy-failed --limit 20 --json number --jq '.[].number' >"$list_file" 2>"$err_file"; then
+            if grep -Eq 'not found|404' "$err_file"; then
+              exit 0
+            fi
+            cat "$err_file" >&2
+            exit 1
+          fi
+
+          body_file=$(mktemp)
+          {
+            printf '%s\n\n' "Production deploy succeeded. Closing this alert."
+            printf -- '- Commit: `%s` %s\n' "$GITHUB_SHA" "$commit_name"
+            printf -- '- Run: %s\n' "$RUN_URL"
+          } >"$body_file"
+
+          while IFS= read -r number; do
+            [ -z "$number" ] && continue
+            gh issue comment "$number" --body-file "$body_file"
+            gh issue close "$number" --reason completed
+          done <"$list_file"
+
+      - name: Report deploy failure
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PUSH_COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          SSH_RETRY_OUTCOME: ${{ steps.ssh_rollout_retry.outcome }}
+          FAILED_STEP_NAME: Pull images and perform zero-downtime rolling update on VM
+        run: |
+          set -euo pipefail
+
+          raw_message="${PUSH_COMMIT_MESSAGE-}"
+          commit_name="${raw_message%%$'\n'*}"
+          if [ -z "$commit_name" ]; then
+            commit_name=$(gh api "repos/${GH_REPO}/commits/${GITHUB_SHA}" --jq '.commit.message | split("\n")[0]')
+          fi
+          if [ -z "$commit_name" ]; then
+            commit_name="(no commit message)"
+          fi
+
+          failed_step="$FAILED_STEP_NAME"
+          if [ "$SSH_RETRY_OUTCOME" = "failure" ]; then
+            failed_step="${failed_step} (retried once)"
+          fi
+
+          if ! gh api --silent "repos/${GH_REPO}/labels/deploy-failed"; then
+            gh label create deploy-failed --color B60205 --description "Production deploy failed"
+          fi
+
+          body_file=$(mktemp)
+          {
+            printf '%s\n\n' "Production deploy failed."
+            printf -- '- Commit: `%s` %s\n' "$GITHUB_SHA" "$commit_name"
+            printf -- '- Run: %s\n' "$RUN_URL"
+            printf -- '- Failed step: %s\n' "$failed_step"
+          } >"$body_file"
+
+          list_file=$(mktemp)
+          gh issue list --state open --label deploy-failed --limit 20 --json number --jq '.[].number' >"$list_file"
+
+          if ! grep -q '[0-9]' "$list_file"; then
+            title="Deploy failed: ${commit_name}"
+            if [ "${#title}" -gt 240 ]; then
+              title="${title:0:239}…"
+            fi
+            gh issue create --title "$title" --label deploy-failed --body-file "$body_file"
+            exit 0
+          fi
+
+          while IFS= read -r number; do
+            [ -z "$number" ] && continue
+            gh issue comment "$number" --body-file "$body_file"
+          done <"$list_file"
