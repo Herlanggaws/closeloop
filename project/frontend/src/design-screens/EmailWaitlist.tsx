@@ -17,7 +17,7 @@ export function EmailWaitlist() {
               You&apos;re on the Saidloop waitlist
             </div>
             <div className="text-[12px]/[normal] box-border text-[#A3A3A3] font-ds-ui font-normal text-left [white-space:nowrap]">
-              Saidloop &lt;updates@saidloop.dev&gt;
+              Saidloop &lt;updates@saidloop.com&gt;
             </div>
           </div>
           <div

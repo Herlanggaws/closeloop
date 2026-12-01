@@ -5,10 +5,10 @@ API="${API_URL:-http://localhost:8080}"
 echo "Registering demo user…"
 REG=$(curl -sS -X POST "$API/api/auth/register" \
   -H 'Content-Type: application/json' \
-  -d '{"name":"Herlangga","email":"demo@closeloop.dev","password":"demo-demo-demo"}' || true)
+  -d '{"name":"Herlangga","email":"demo@saidloop.com","password":"demo-demo-demo"}' || true)
 TOKEN=$(echo "$REG" | python3 -c "import sys,json; print(json.load(sys.stdin).get('access_token',''))" 2>/dev/null || true)
 if [ -z "$TOKEN" ]; then
-  REG=$(curl -sS -X POST "$API/api/auth/login" -H 'Content-Type: application/json' -d '{"email":"demo@closeloop.dev","password":"demo-demo-demo"}')
+  REG=$(curl -sS -X POST "$API/api/auth/login" -H 'Content-Type: application/json' -d '{"email":"demo@saidloop.com","password":"demo-demo-demo"}')
   TOKEN=$(echo "$REG" | python3 -c "import sys,json; print(json.load(sys.stdin)['access_token'])")
 fi
 

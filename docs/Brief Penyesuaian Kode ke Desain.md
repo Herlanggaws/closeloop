@@ -18,7 +18,7 @@ Konvensi umum:
 - Error API: `{ "error": { "code": "...", "message": "..." } }`. Kode baru di brief ini: `PREMIUM_REQUIRED` (fitur butuh plan lebih tinggi), `QUOTA_LOCKED`, `REPO_LIMIT`, `PLATFORM_CONFLICT`, `REPO_NOT_CONNECTED`.
 - Label plan di UI: badge kecil abu ("Indie", "Studio") di pojok kartu + tombol `Upgrade to Indie` / `Upgrade to Studio`. Pola visualnya ada di kartu Jira di S-13 `wAub0`.
 - **Plan Business disembunyikan sampai M6** (lihat D-22). Desain masih menampilkan kartu dan copy Business; selama sebelum M6, semua yang berbau Business di desain diabaikan. Tabel plan di D-05 dan D-06 tetap mencantumkan Business sebagai acuan untuk M6, tapi tidak dirender.
-- Domain belum final. Jangan hardcode `saidloop.com` atau `saidloop.dev` dari desain; pakai config yang sudah ada (`EMAIL_FROM`, host MCP di kode).
+- Domain final: `saidloop.com` (API `api.saidloop.com`, MCP `https://api.saidloop.com/mcp`). Email From `noreply@saidloop.com` / `updates@saidloop.com` (Resend verified). Jangan hardcode domain lain dari desain; pakai config (`EMAIL_FROM`, host MCP di kode).
 - UI tidak menyebut nama penyedia pembayaran (Polar, Lemon Squeezy, dll). Bahasa yang dipakai: subscribed / subscription, misal "Plans are switched manually until you're subscribed." Nama penyedia hanya boleh di Privacy, Terms dan DPA.
 
 ## Urutan pengerjaan
@@ -283,4 +283,4 @@ Desain lengkap ada di frame v2 dan peta story di `SimGS`. Spesifikasi perilaku d
 | S-10 v2 `aHJCX` | PR `#318` di baris Needs reroute | `—` |
 | S-09 v2 `Mixlu` | Kartu banner "3 reporters" saat hanya 2 dikabari | Jumlah yang dikabari |
 | S-13 v2 `ho9Yy` | Kartu GitHub Issues menyebut `herlangga/bear-budget` | `Create issues from tickets` |
-| S-31, S-05, S-23 | Domain `saidloop.com` / `saidloop.dev` | Config di kode |
+| S-31, S-05, S-23 | Domain `saidloop.com` | Config di kode |
