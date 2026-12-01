@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { CloseloopLogo } from "@/components/CloseloopLogo";
 import { Tour } from "@/components/coach/Tour";
+import { track } from "@/lib/analytics";
 import { api, ApiRequestError, logout } from "@/lib/api";
 import { postOnboardingDestination } from "@/lib/auth-redirect";
 import {
@@ -81,6 +82,7 @@ export function CreateProject() {
         method: "POST",
         body: JSON.stringify({ name: name.trim(), platforms: selected }),
       });
+      track("project_created", { platforms: selected.join(",") });
       localStorage.setItem("closeloop_project", res.project.id);
       localStorage.setItem("closeloop_public_key", res.public_key);
       localStorage.setItem("closeloop_platforms", JSON.stringify(selected));

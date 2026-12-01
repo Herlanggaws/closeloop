@@ -1,3 +1,5 @@
+import { identifyFromMe, resetAnalytics } from "./analytics";
+
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080";
 
 export type ApiError = { error: { code: string; message: string } };
@@ -28,6 +30,7 @@ export function clearSession() {
   localStorage.removeItem("closeloop_project");
   localStorage.removeItem("closeloop_public_key");
   localStorage.removeItem("closeloop_platforms");
+  resetAnalytics();
 }
 
 export function clearProjectSelection() {
@@ -138,6 +141,7 @@ export async function api<T>(
       res.status,
     );
   }
+  if (path === "/api/me") identifyFromMe(data as Parameters<typeof identifyFromMe>[0]);
   return data as T;
 }
 

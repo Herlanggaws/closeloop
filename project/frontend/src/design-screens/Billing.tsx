@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { AppSidebar } from "@/components/AppSidebar";
+import { track } from "@/lib/analytics";
 import { api } from "@/lib/api";
 import { onboardingPathWithNext } from "@/lib/auth-redirect";
 import {
@@ -140,6 +141,7 @@ export function Billing() {
       };
       // Early-access discount is Indie monthly only.
       if (discountCode && target === "indie" && interval === "month") body.code = discountCode;
+      track("checkout_started", { plan: target, interval, with_code: Boolean(body.code) });
       void openBilling("checkout", body);
     } else if (action === "portal") void openBilling("portal");
     else if (action === "manual") void changePlan(target);
