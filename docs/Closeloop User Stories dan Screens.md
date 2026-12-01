@@ -199,7 +199,7 @@ Node ID stabil selama frame tidak dihapus dan dibuat ulang. Status dari audit ul
 
 Frame **v2** adalah versi setelah PRD Multi-repo dan Update Pricing. Frame M1 (tanpa v2) tetap jadi acuan build saat ini; saat mengerjakan story multi-repo atau pricing, pakai frame v2.
 
-Nama di snippet kode (`data-closeloop-mask`) mengikuti kode, bukan desain. Domain final masih terbuka: desain memakai `saidloop.com` (MCP, badge) dan `saidloop.dev` (pengirim email); ikuti konfigurasi di kode.
+Nama di snippet kode (`data-closeloop-mask`) mengikuti kode, bukan desain. Domain final: `saidloop.com` (API `api.saidloop.com`, email From `saidloop.com`).
 
 ### Screen MVP
 

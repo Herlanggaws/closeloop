@@ -219,7 +219,7 @@ Still open:
 - [x] S-10 v2 Needs reroute row PR now `—` (fixed Nov 20)
 - [x] S-09 v2 banner card now "2 reporters on Web" (fixed Nov 20)
 - [x] GitHub Issues card now "Create issues from tickets" in every S-13 frame (fixed Nov 20)
-- [ ] Domain mix: `saidloop.com` (MCP, badge link) vs `saidloop.dev` (email sender). Settle once the domain is decided
+- [x] Domain mix: semua URL dan email From pakai `saidloop.com` / `api.saidloop.com` (1 Dec; Resend verified di saidloop.com)
 - [x] S-15 Change plan: Studio "· 5 seats", Business "· Unlimited seats" in pen and `lib/plans.ts` (fixed Nov 20)
 
 ## Brief penyesuaian kode ke desain
@@ -284,7 +284,7 @@ Status Nov 22: D-10, D-20 dan D-21 done di kode. Go-live billing masih open (M5)
 
 - [x] Nama final: Saidloop (domain TBD)
 - [x] MoR: Polar (https://polar.sh/) — bukan Lemon Squeezy / Paddle
-- [ ] Domain final (code and snippets still use `closeloop.dev`)
+- [x] Domain final: `saidloop.com` (API `api.saidloop.com`)
 - [x] Seat Indie: 2, harga $15 (diputusin 22 Nov; sebelumnya 1 seat dan $12)
 - [ ] `closeloop.pen` belum ikut: S-01 pricing, S-06 checklist, S-14 v2, S-15 masih $12 / 1 seat
 - [x] Badge Saidloop (form/sent/banner/email, hover launcher, footer public board) cuma di Free; Indie ke atas bersih (diputusin ulang Herlangga 23 Nov; dijaga `R-UI-24`, `TestPlan_BoardBadgeFreeOnly`)

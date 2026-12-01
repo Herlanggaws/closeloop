@@ -51,7 +51,7 @@ closeloop/
     web/            Next.js: dashboard, onboarding, board publik, landing
     runner/         image container untuk AI auto PR (Claude Agent SDK)
   packages/
-    widget/         web widget (Preact) -> cdn.closeloop.dev/w.js
+    widget/         web widget (Preact) -> saidloop.com/w.js
     replay/         modul rrweb, dimuat terpisah oleh widget
     js-sdk/         klien API untuk Node dan browser (dipakai widget dan web)
     emails/         template React Email
@@ -140,7 +140,7 @@ Semua klien menjalankan urutan yang sama: kumpulkan konteks, ambil dan masking s
 
 **Web widget (`packages/widget`)**
 
-- Dipasang lewat `<script src="https://cdn.closeloop.dev/w.js" data-key="pk_…">` atau `npm i @closeloop/widget`.
+- Dipasang lewat `<script src="https://saidloop.com/w.js" data-key="pk_…">` atau `npm i @closeloop/widget`.
 - UI dirender di Shadow DOM supaya CSS app builder tidak bocor ke dalam dan sebaliknya.
 - Masking: elemen dengan `data-closeloop-mask` atau selector dari pengaturan project diblur sebelum screenshot diambil.
 - Replay: modul rrweb dimuat hanya bila plan dan pengaturan mengizinkan, menyimpan buffer 2 menit terakhir di memori, dikirim hanya saat user melapor.
@@ -247,7 +247,7 @@ Urutan teknis mengikuti milestone PRD; tiap milestone berakhir dengan sesuatu ya
 
 ## Keputusan terbuka
 
-- [ ] Domain final (contoh di dokumen ini memakai `closeloop.dev`).
+- [x] Domain final: `saidloop.com` (API `api.saidloop.com`).
 - [ ] Mulai dari fork backend Bear Budget atau repo bersih yang menyalin modul auth dan MCP saja? Rekomendasi: repo bersih, salin modul.
 - [ ] Fly.io atau server VPS seperti Bear Budget untuk API? Rekomendasi: Fly.io untuk region global dan runner per job.
 - [ ] Batas biaya model per run auto PR (perlu diukur di M4).
