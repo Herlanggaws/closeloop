@@ -39,6 +39,7 @@ export function initAnalytics() {
   loading = true;
   void import("posthog-js").then(({ default: posthog }) => {
     startPostHog(posthog);
+    exposeForWidget(window, { posthog: { get_session_id: () => posthog.get_session_id() } });
     client = posthog;
     queue.splice(0).forEach((fn) => fn(posthog));
   });
@@ -91,4 +92,20 @@ export function resetAnalytics() {
   Sentry.setUser(null);
   if (!enabled()) return;
   withClient((ph) => ph.reset());
+}
+
+type WidgetGlobals = {
+  Sentry?: { lastEventId: () => string | undefined };
+  posthog?: { get_session_id: () => string };
+};
+
+/**
+ * The Saidloop widget (dogfood on saidloop.com) reads `window.Sentry.lastEventId()` and
+ * `window.posthog.get_session_id()` to link a report to our Sentry error and PostHog replay.
+ * The npm SDKs set no globals, so expose just those two calls (never the whole SDK).
+ */
+export function exposeForWidget(target: object, globals: WidgetGlobals) {
+  const w = target as WidgetGlobals;
+  if (globals.Sentry && !w.Sentry) w.Sentry = globals.Sentry;
+  if (globals.posthog && !w.posthog) w.posthog = globals.posthog;
 }
