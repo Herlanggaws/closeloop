@@ -4,19 +4,29 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
+	"net/url"
+	"strings"
 )
 
-// ActiveOrgOrphan is a user whose active_org_id is missing or invalid
-// but who still belongs to at least one organization.
-type ActiveOrgOrphan struct {
-	UserID        string
-	Email         string
-	ActiveOrgID   sql.NullString
-	ChosenOrgID   string
-	ChosenOrgName string
+const migration027Needed = "migration 027_active_org.sql is not applied (users.active_org_id column missing); run server migrate or apply goose migrations first"
+
+// ActiveOrgLostPersonal is a member of at least one workspace but owns none
+// (e.g. invitee whose personal org was deleted before PR #59).
+type ActiveOrgLostPersonal struct {
+	UserID      string
+	Email       string
+	Name        string
+	ActiveOrgID sql.NullString
 }
 
-// ActiveOrgNoMembership is a user with no memberships at all.
+// ActiveOrgStale is a user whose active_org_id points at a workspace they no longer belong to.
+type ActiveOrgStale struct {
+	UserID      string
+	Email       string
+	ActiveOrgID string
+}
+
+// ActiveOrgNoMembership is a user with no memberships.
 type ActiveOrgNoMembership struct {
 	UserID      string
 	Email       string
@@ -30,9 +40,41 @@ type RepairActiveOrg struct {
 }
 
 type RepairActiveOrgResult struct {
-	Orphans            int
-	Repaired           int
+	LostPersonalListed int
+	StaleActiveListed  int
 	ListedNoMembership int
+	RestoredPersonal   int
+	ClearedStaleActive int
+}
+
+// ActiveOrgMigrationOK returns whether users.active_org_id exists (migration 027).
+func ActiveOrgMigrationOK(ctx context.Context, db *sql.DB) (bool, error) {
+	var exists bool
+	err := db.QueryRowContext(ctx, `
+		SELECT EXISTS (
+			SELECT 1 FROM information_schema.columns
+			WHERE table_schema = 'public'
+			  AND table_name = 'users'
+			  AND column_name = 'active_org_id'
+		)`).Scan(&exists)
+	return exists, err
+}
+
+// DatabaseTarget returns host and dbname for logging (no credentials).
+func DatabaseTarget(databaseURL string) (host, dbname string) {
+	u, err := url.Parse(databaseURL)
+	if err != nil {
+		return "unknown", "unknown"
+	}
+	host = u.Host
+	if h, _, ok := strings.Cut(u.Host, ":"); ok && u.Scheme != "unix" {
+		host = h
+	}
+	dbname = strings.TrimPrefix(u.Path, "/")
+	if dbname == "" {
+		dbname = "unknown"
+	}
+	return host, dbname
 }
 
 func (r RepairActiveOrg) logf(format string, args ...any) {
@@ -48,43 +90,23 @@ func nullOrg(id sql.NullString) string {
 	return id.String
 }
 
-// ListActiveOrgOrphans returns users with memberships whose active_org_id is
-// null, points at a missing org, or is not covered by a membership. ChosenOrgID
-// is the membership org with the latest join (invite accepted_at, else org created_at).
-func (s *Store) ListActiveOrgOrphans(ctx context.Context) ([]ActiveOrgOrphan, error) {
+func (s *Store) listLostPersonalWorkspaces(ctx context.Context) ([]ActiveOrgLostPersonal, error) {
 	rows, err := s.DB.QueryContext(ctx, `
-		SELECT u.id, u.email, u.active_org_id, pick.org_id, pick.org_name
+		SELECT u.id, u.email, u.name, u.active_org_id
 		FROM users u
-		JOIN LATERAL (
-			SELECT m.org_id, o.name AS org_name
-			FROM memberships m
-			JOIN organizations o ON o.id = m.org_id
-			WHERE m.user_id = u.id
-			ORDER BY COALESCE(
-				(SELECT MAX(i.accepted_at) FROM invites i
-				 WHERE i.org_id = m.org_id
-				   AND lower(i.email) = lower(u.email)
-				   AND i.accepted_at IS NOT NULL),
-				o.created_at
-			) DESC, o.id
-			LIMIT 1
-		) pick ON true
-		WHERE u.active_org_id IS NULL
-		   OR NOT EXISTS (SELECT 1 FROM organizations o WHERE o.id = u.active_org_id)
-		   OR NOT EXISTS (
+		WHERE EXISTS (SELECT 1 FROM memberships m WHERE m.user_id = u.id)
+		  AND NOT EXISTS (
 				SELECT 1 FROM memberships m
-				WHERE m.user_id = u.id AND m.org_id = u.active_org_id
-		   )
+				WHERE m.user_id = u.id AND m.role = 'owner')
 		ORDER BY u.email, u.id`)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-
-	var out []ActiveOrgOrphan
+	var out []ActiveOrgLostPersonal
 	for rows.Next() {
-		var row ActiveOrgOrphan
-		if err := rows.Scan(&row.UserID, &row.Email, &row.ActiveOrgID, &row.ChosenOrgID, &row.ChosenOrgName); err != nil {
+		var row ActiveOrgLostPersonal
+		if err := rows.Scan(&row.UserID, &row.Email, &row.Name, &row.ActiveOrgID); err != nil {
 			return nil, err
 		}
 		out = append(out, row)
@@ -92,8 +114,31 @@ func (s *Store) ListActiveOrgOrphans(ctx context.Context) ([]ActiveOrgOrphan, er
 	return out, rows.Err()
 }
 
-// ListUsersWithoutMembership returns users who have no memberships.
-func (s *Store) ListUsersWithoutMembership(ctx context.Context) ([]ActiveOrgNoMembership, error) {
+func (s *Store) listStaleActiveOrgs(ctx context.Context) ([]ActiveOrgStale, error) {
+	rows, err := s.DB.QueryContext(ctx, `
+		SELECT u.id, u.email, u.active_org_id
+		FROM users u
+		WHERE u.active_org_id IS NOT NULL
+		  AND NOT EXISTS (
+				SELECT 1 FROM memberships m
+				WHERE m.user_id = u.id AND m.org_id = u.active_org_id)
+		ORDER BY u.email, u.id`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []ActiveOrgStale
+	for rows.Next() {
+		var row ActiveOrgStale
+		if err := rows.Scan(&row.UserID, &row.Email, &row.ActiveOrgID); err != nil {
+			return nil, err
+		}
+		out = append(out, row)
+	}
+	return out, rows.Err()
+}
+
+func (s *Store) listUsersWithoutMembership(ctx context.Context) ([]ActiveOrgNoMembership, error) {
 	rows, err := s.DB.QueryContext(ctx, `
 		SELECT u.id, u.email, u.active_org_id
 		FROM users u
@@ -103,7 +148,6 @@ func (s *Store) ListUsersWithoutMembership(ctx context.Context) ([]ActiveOrgNoMe
 		return nil, err
 	}
 	defer rows.Close()
-
 	var out []ActiveOrgNoMembership
 	for rows.Next() {
 		var row ActiveOrgNoMembership
@@ -115,43 +159,73 @@ func (s *Store) ListUsersWithoutMembership(ctx context.Context) ([]ActiveOrgNoMe
 	return out, rows.Err()
 }
 
-func (s *Store) SetUserActiveOrgID(ctx context.Context, userID, orgID string) error {
-	res, err := s.DB.ExecContext(ctx, `
-		UPDATE users SET active_org_id=$2
-		WHERE id=$1 AND EXISTS(SELECT 1 FROM memberships WHERE org_id=$2 AND user_id=$1)`,
-		userID, orgID)
+func applyRepairActiveOrg(ctx context.Context, s *Store, lost []ActiveOrgLostPersonal, stale []ActiveOrgStale) (restored, cleared int, err error) {
+	tx, err := s.DB.BeginTx(ctx, nil)
 	if err != nil {
-		return err
+		return 0, 0, err
 	}
-	n, err := res.RowsAffected()
-	if err != nil {
-		return err
+	defer tx.Rollback()
+
+	for _, row := range lost {
+		if _, err := createOwnedFreeOrg(ctx, tx, row.UserID, row.Name); err != nil {
+			return restored, cleared, fmt.Errorf("restore personal org user=%s: %w", row.UserID, err)
+		}
+		restored++
 	}
-	if n == 0 {
-		return fmt.Errorf("no membership for user=%s org=%s", userID, orgID)
+	for _, row := range stale {
+		res, err := tx.ExecContext(ctx, `
+			UPDATE users SET active_org_id = NULL
+			WHERE id = $1 AND active_org_id = $2`, row.UserID, row.ActiveOrgID)
+		if err != nil {
+			return restored, cleared, fmt.Errorf("clear stale active_org user=%s: %w", row.UserID, err)
+		}
+		n, _ := res.RowsAffected()
+		if n == 1 {
+			cleared++
+		}
 	}
-	return nil
+	if err := tx.Commit(); err != nil {
+		return restored, cleared, err
+	}
+	return restored, cleared, nil
 }
 
-// Run lists orphans and users without memberships. With Apply it writes active_org_id.
+// Run inspects lost personal workspaces, stale active_org_id values, and users without memberships.
 func (r RepairActiveOrg) Run(ctx context.Context) (RepairActiveOrgResult, error) {
-	orphans, err := r.Store.ListActiveOrgOrphans(ctx)
+	ok, err := ActiveOrgMigrationOK(ctx, r.Store.DB)
 	if err != nil {
 		return RepairActiveOrgResult{}, err
 	}
-	noMembership, err := r.Store.ListUsersWithoutMembership(ctx)
+	if !ok {
+		return RepairActiveOrgResult{}, fmt.Errorf("%s", migration027Needed)
+	}
+
+	lost, err := r.Store.listLostPersonalWorkspaces(ctx)
+	if err != nil {
+		return RepairActiveOrgResult{}, err
+	}
+	stale, err := r.Store.listStaleActiveOrgs(ctx)
+	if err != nil {
+		return RepairActiveOrgResult{}, err
+	}
+	noMembership, err := r.Store.listUsersWithoutMembership(ctx)
 	if err != nil {
 		return RepairActiveOrgResult{}, err
 	}
 
 	result := RepairActiveOrgResult{
-		Orphans:            len(orphans),
+		LostPersonalListed: len(lost),
+		StaleActiveListed:  len(stale),
 		ListedNoMembership: len(noMembership),
 	}
 
-	for _, row := range orphans {
-		r.logf("orphan user=%s email=%q active_org_id=%s -> %s (%q)\n",
-			row.UserID, row.Email, nullOrg(row.ActiveOrgID), row.ChosenOrgID, row.ChosenOrgName)
+	for _, row := range lost {
+		r.logf("lost-personal-workspace user=%s email=%q active_org_id=%s (would create Free org)\n",
+			row.UserID, row.Email, nullOrg(row.ActiveOrgID))
+	}
+	for _, row := range stale {
+		r.logf("stale active_org user=%s email=%q active_org_id=%s -> NULL\n",
+			row.UserID, row.Email, row.ActiveOrgID)
 	}
 	for _, row := range noMembership {
 		r.logf("no-membership user=%s email=%q active_org_id=%s\n",
@@ -159,20 +233,24 @@ func (r RepairActiveOrg) Run(ctx context.Context) (RepairActiveOrgResult, error)
 	}
 
 	if !r.Apply {
-		r.logf("dry-run: %d orphan(s), %d user(s) with no membership (pass --apply to write)\n",
-			result.Orphans, result.ListedNoMembership)
+		r.logf("dry-run: lost_personal=%d stale_active=%d no_membership=%d (pass --apply to write)\n",
+			result.LostPersonalListed, result.StaleActiveListed, result.ListedNoMembership)
 		return result, nil
 	}
 
-	for _, row := range orphans {
-		if err := r.Store.SetUserActiveOrgID(ctx, row.UserID, row.ChosenOrgID); err != nil {
-			return result, fmt.Errorf("repair user=%s: %w", row.UserID, err)
-		}
-		result.Repaired++
-		r.logf("repaired user=%s -> %s\n", row.UserID, row.ChosenOrgID)
+	result.RestoredPersonal, result.ClearedStaleActive, err = applyRepairActiveOrg(ctx, r.Store, lost, stale)
+	if err != nil {
+		return result, err
 	}
 
-	r.logf("done: orphans=%d repaired=%d listed_no_membership=%d\n",
-		result.Orphans, result.Repaired, result.ListedNoMembership)
+	for _, row := range lost {
+		r.logf("restored personal org for user=%s\n", row.UserID)
+	}
+	for _, row := range stale {
+		r.logf("cleared stale active_org for user=%s\n", row.UserID)
+	}
+
+	r.logf("done: restored_personal=%d cleared_stale=%d listed_no_membership=%d\n",
+		result.RestoredPersonal, result.ClearedStaleActive, result.ListedNoMembership)
 	return result, nil
 }

@@ -5,7 +5,6 @@ import (
 	"flag"
 	"fmt"
 	"log"
-	"os"
 	"path/filepath"
 
 	"github.com/closeloop/api/internal/application"
@@ -15,7 +14,7 @@ import (
 )
 
 func main() {
-	apply := flag.Bool("apply", false, "write active_org_id for orphan users (default is dry-run)")
+	apply := flag.Bool("apply", false, "restore lost personal orgs and clear stale active_org_id (default is dry-run)")
 	flag.Parse()
 
 	_ = godotenv.Load()
@@ -23,19 +22,14 @@ func main() {
 	_ = godotenv.Load(filepath.Join("..", ".env"))
 
 	cfg := config.Load()
+	host, dbname := application.DatabaseTarget(cfg.DatabaseURL)
+	fmt.Printf("repair-active-org: database host=%s dbname=%s\n", host, dbname)
+
 	sqlDB, err := db.Open(cfg.DatabaseURL)
 	if err != nil {
 		log.Fatal(err)
 	}
 	defer sqlDB.Close()
-
-	migrations := filepath.Join("db", "migrations")
-	if _, err := os.Stat(migrations); err != nil {
-		migrations = filepath.Join("backend", "db", "migrations")
-	}
-	if err := db.Migrate(sqlDB, migrations); err != nil {
-		log.Fatal(err)
-	}
 
 	runner := application.RepairActiveOrg{
 		Store:  &application.Store{DB: sqlDB},
@@ -47,7 +41,7 @@ func main() {
 		log.Fatal(err)
 	}
 	if *apply {
-		log.Printf("repair-active-org: orphans=%d repaired=%d listed_no_membership=%d",
-			result.Orphans, result.Repaired, result.ListedNoMembership)
+		log.Printf("repair-active-org: restored_personal=%d cleared_stale=%d listed_no_membership=%d",
+			result.RestoredPersonal, result.ClearedStaleActive, result.ListedNoMembership)
 	}
 }
