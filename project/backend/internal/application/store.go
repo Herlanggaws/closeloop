@@ -16,18 +16,44 @@ import (
 )
 
 var (
-	ErrNotFound       = errors.New("not found")
-	ErrUnauthorized   = errors.New("unauthorized")
-	ErrForbidden      = errors.New("forbidden")
-	ErrConflict       = errors.New("conflict")
-	ErrPlanRequired   = errors.New("plan required")
-	ErrSeatLimit      = errors.New("seat limit reached")
-	ErrInvalidInput   = errors.New("invalid input")
-	ErrGone           = errors.New("gone")
+	ErrNotFound     = errors.New("not found")
+	ErrUnauthorized = errors.New("unauthorized")
+	ErrForbidden    = errors.New("forbidden")
+	ErrConflict     = errors.New("conflict")
+	ErrPlanRequired = errors.New("plan required")
+	ErrSeatLimit    = errors.New("seat limit reached")
+	ErrInvalidInput = errors.New("invalid input")
+	ErrGone         = errors.New("gone")
 )
 
 type Store struct {
 	DB *sql.DB
+}
+
+// sqlExec is satisfied by *sql.DB and *sql.Tx for shared write helpers.
+type sqlExec interface {
+	QueryRowContext(context.Context, string, ...any) *sql.Row
+	ExecContext(context.Context, string, ...any) (sql.Result, error)
+}
+
+// createOwnedFreeOrg inserts a Free workspace and owner membership (same as signup).
+func createOwnedFreeOrg(ctx context.Context, q sqlExec, userID, name string) (Org, error) {
+	if strings.TrimSpace(name) == "" {
+		name = "User"
+	}
+	var org Org
+	err := q.QueryRowContext(ctx, `
+		INSERT INTO organizations(name, plan) VALUES ($1,'free')
+		RETURNING id, name, plan`, name+"'s org").
+		Scan(&org.ID, &org.Name, &org.Plan)
+	if err != nil {
+		return Org{}, err
+	}
+	if _, err := q.ExecContext(ctx, `
+		INSERT INTO memberships(org_id, user_id, role) VALUES ($1,$2,'owner')`, org.ID, userID); err != nil {
+		return Org{}, err
+	}
+	return org, nil
 }
 
 type User struct {
@@ -162,15 +188,8 @@ func (s *Store) Register(ctx context.Context, email, password, name string) (Use
 		}
 		return User{}, Org{}, err
 	}
-	var org Org
-	err = tx.QueryRowContext(ctx, `
-		INSERT INTO organizations(name, plan) VALUES ($1,'free')
-		RETURNING id, name, plan`, name+"'s org").
-		Scan(&org.ID, &org.Name, &org.Plan)
+	org, err := createOwnedFreeOrg(ctx, tx, user.ID, name)
 	if err != nil {
-		return User{}, Org{}, err
-	}
-	if _, err := tx.ExecContext(ctx, `INSERT INTO memberships(org_id, user_id, role) VALUES ($1,$2,'owner')`, org.ID, user.ID); err != nil {
 		return User{}, Org{}, err
 	}
 	if err := tx.Commit(); err != nil {
@@ -251,16 +270,8 @@ func (s *Store) UpsertGoogleUser(ctx context.Context, email, name, googleSub, av
 		return User{}, Org{}, false, err
 	}
 
-	var org Org
-	err = tx.QueryRowContext(ctx, `
-		INSERT INTO organizations(name, plan) VALUES ($1,'free')
-		RETURNING id, name, plan`, name+"'s org").
-		Scan(&org.ID, &org.Name, &org.Plan)
+	org, err := createOwnedFreeOrg(ctx, tx, user.ID, name)
 	if err != nil {
-		return User{}, Org{}, false, err
-	}
-
-	if _, err := tx.ExecContext(ctx, `INSERT INTO memberships(org_id, user_id, role) VALUES ($1,$2,'owner')`, org.ID, user.ID); err != nil {
 		return User{}, Org{}, false, err
 	}
 
@@ -1063,7 +1074,7 @@ func (s *Store) ListExpiredReplays(ctx context.Context, limit int) ([]ExpiredRep
 			return nil, err
 		}
 		days := ReplayRetentionDays(plan)
-		if days <= 0 || !uploadedAt.Add(time.Duration(days) * 24 * time.Hour).After(now) {
+		if days <= 0 || !uploadedAt.Add(time.Duration(days)*24*time.Hour).After(now) {
 			out = append(out, ExpiredReplay{ID: id, StorageKey: key})
 		}
 	}
@@ -2259,13 +2270,13 @@ func (s *Store) OrgUsage(ctx context.Context, orgID string) (OrgUsage, error) {
 	}
 
 	return OrgUsage{
-		Plan:          plan,
-		Subscribed:      live.Plan != "",
-		BillingInterval: live.Interval,
-		BillingEndsAt:   live.EndsAt,
-		Projects:      UsageCounter{Used: projectsUsed, Limit: limits.MaxProjects},
-		Reports:       UsageCounter{Used: reportsUsed, Limit: limits.ReportsPerMonth},
-		Seats:         UsageCounter{Used: seatsUsed, Limit: limits.MaxSeats},
+		Plan:                 plan,
+		Subscribed:           live.Plan != "",
+		BillingInterval:      live.Interval,
+		BillingEndsAt:        live.EndsAt,
+		Projects:             UsageCounter{Used: projectsUsed, Limit: limits.MaxProjects},
+		Reports:              UsageCounter{Used: reportsUsed, Limit: limits.ReportsPerMonth},
+		Seats:                UsageCounter{Used: seatsUsed, Limit: limits.MaxSeats},
 		AutoPRCredits:        credits,
 		AutoPRCreditsGranted: granted,
 		PeriodStart:          periodStart,
