@@ -161,6 +161,6 @@ Desain dibaca lewat Pencil MCP dari `closeloop.pen` (cara pakai di [Closeloop Us
 | US-62 Notifikasi di Free | S-21 `QkmxJ`, S-23 `cXJSw`, varian badge di S-31 `s67yG` | |
 | US-64 Slack dan GitHub Issues butuh Indie | S-13 v2 Free plan limits `dmcSk`, checklist S-06 empty `PN6mj` | |
 | Linear dan Jira butuh Studio | S-13 `wAub0`, S-13 v2 `ho9Yy` | Label Studio + "Upgrade to Studio" |
-| US-65, US-66 Badge (menunggu keputusan) | S-31 `s67yG` | Launcher, form, sent, banner, email; tautan dengan UTM. Domain di desain belum konsisten (`saidloop.com` vs `saidloop.dev`) |
+| US-65, US-66 Badge (menunggu keputusan) | S-31 `s67yG` | Launcher, form, sent, banner, email; tautan dengan UTM. Domain: `saidloop.com` |
 | US-67 Seat Indie (menunggu keputusan) | S-14 v2 `APr9x`, baris Seats di S-15 `jRMCb` | Abaikan project switcher "Pixel Studio · Studio" di S-14 v2 |
 | US-68, US-69 Kartu plan | S-15 Change plan di `jRMCb`, S-01 Pricing `BPPVw` | Baris sekunder "1 project · 50 reports / mo · 3 repos / project · 1 seat" |

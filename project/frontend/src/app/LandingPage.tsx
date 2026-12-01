@@ -2871,7 +2871,7 @@ export function LandingPageDesign({ onJoinWaitlist }: Props) {
               >
                 claude mcp add saidloop \
                 <br />
-                &nbsp;&nbsp;--transport http https://mcp.saidloop.com \
+                &nbsp;&nbsp;--transport http https://api.saidloop.com/mcp \
                 <br />
                 &nbsp;&nbsp;--header "Authorization: Bearer cl_live_••••••••3f9a"
               </div>

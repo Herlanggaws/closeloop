@@ -110,7 +110,7 @@ func newReportHarness(t *testing.T) *reportHarness {
 		APIURL:      "http://report.test",
 		WebURL:      "http://web.test",
 		APIAddr:     ":0",
-		EmailFrom:   "Saidloop <test@saidloop.dev>",
+		EmailFrom:   "Saidloop <test@saidloop.com>",
 		// Existing Auto PR tests exercise the flow; TestAutopr_DisabledByDefault flips it off.
 		AutoPREnabled: true,
 	}

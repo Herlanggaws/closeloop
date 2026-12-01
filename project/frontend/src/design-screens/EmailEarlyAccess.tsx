@@ -17,7 +17,7 @@ export function EmailEarlyAccess() {
               You&apos;re in: Saidloop Indie free for 3 months
             </div>
             <div className="box-border text-left font-ds-ui text-[12px] font-normal whitespace-nowrap text-[#A3A3A3]">
-              Saidloop &lt;updates@saidloop.dev&gt;
+              Saidloop &lt;updates@saidloop.com&gt;
             </div>
           </div>
           <div
