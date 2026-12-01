@@ -3,6 +3,7 @@ package config
 import (
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 
 	"github.com/closeloop/api/internal/infrastructure/polar"
@@ -37,6 +38,13 @@ type Config struct {
 	AutoPREnabled bool
 	// AdminExemptOrgIDs are workspace IDs skipped by require-manual-subscribe (internal/test orgs).
 	AdminExemptOrgIDs []string
+	// Observability: each is off when its key/DSN is empty.
+	SentryDSN              string
+	SentryEnvironment      string
+	SentryRelease          string
+	SentryTracesSampleRate float64
+	PostHogKey             string
+	PostHogHost            string
 }
 
 func Load() Config {
@@ -70,6 +78,12 @@ func Load() Config {
 		PolarAccessToken:        trimmedEnv("POLAR_ACCESS_TOKEN"),
 		PolarWebhookSecret:      trimmedEnv("POLAR_WEBHOOK_SECRET"),
 		PolarAPIBase:            polar.BaseURL(os.Getenv("POLAR_SERVER")),
+		SentryDSN:               trimmedEnv("SENTRY_DSN"),
+		SentryEnvironment:       env("SENTRY_ENVIRONMENT", "development"),
+		SentryRelease:           trimmedEnv("SENTRY_RELEASE"),
+		SentryTracesSampleRate:  floatEnv("SENTRY_TRACES_SAMPLE_RATE", 0),
+		PostHogKey:              trimmedEnv("POSTHOG_KEY"),
+		PostHogHost:             env("POSTHOG_HOST", "https://us.i.posthog.com"),
 		PolarProducts: polar.Products{
 			IndieMonthly:  trimmedEnv("POLAR_PRODUCT_INDIE_MONTHLY"),
 			IndieYearly:   trimmedEnv("POLAR_PRODUCT_INDIE_YEARLY"),
@@ -100,4 +114,13 @@ func env(key, fallback string) string {
 		return v
 	}
 	return fallback
+}
+
+// floatEnv reads a 0..1 rate; anything unparsable or out of range falls back.
+func floatEnv(key string, fallback float64) float64 {
+	v, err := strconv.ParseFloat(trimmedEnv(key), 64)
+	if err != nil || v < 0 || v > 1 {
+		return fallback
+	}
+	return v
 }

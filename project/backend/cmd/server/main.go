@@ -17,6 +17,7 @@ import (
 	"github.com/closeloop/api/internal/infrastructure/db"
 	"github.com/closeloop/api/internal/infrastructure/email"
 	"github.com/closeloop/api/internal/infrastructure/githubapp"
+	"github.com/closeloop/api/internal/infrastructure/observability"
 	"github.com/closeloop/api/internal/infrastructure/storage"
 	httpapi "github.com/closeloop/api/internal/interfaces/http"
 	"github.com/joho/godotenv"
@@ -31,6 +32,13 @@ func main() {
 	_ = godotenv.Load(filepath.Join("..", ".env"))
 
 	cfg := config.Load()
+	flushSentry, _ := observability.InitSentry(observability.SentryConfig{
+		DSN:              cfg.SentryDSN,
+		Environment:      cfg.SentryEnvironment,
+		Release:          cfg.SentryRelease,
+		TracesSampleRate: cfg.SentryTracesSampleRate,
+	})
+	defer flushSentry()
 	sqlDB, err := db.Open(cfg.DatabaseURL)
 	if err != nil {
 		log.Fatal(err)
