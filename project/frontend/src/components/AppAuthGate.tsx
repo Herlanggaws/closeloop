@@ -3,7 +3,7 @@
 import { ReactNode, useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { api, clearProjectSelection, clearSession } from "@/lib/api";
-import { loginPathWithNext } from "@/lib/auth-redirect";
+import { loginPathWithNext, onboardingPathWithNext } from "@/lib/auth-redirect";
 
 type ProjectRow = { id?: string; ID?: string };
 
@@ -50,12 +50,7 @@ export function AppAuthGate({ children }: { children: ReactNode }) {
           clearProjectSelection();
           setReady(true);
           if (!onOnboarding) {
-            const next = currentAppPath();
-            const dest =
-              next.startsWith("/app/onboarding") || next === "/app/onboarding"
-                ? "/app/onboarding"
-                : `/app/onboarding?next=${encodeURIComponent(next)}`;
-            router.replace(dest);
+            router.replace(onboardingPathWithNext(currentAppPath()));
           }
           return;
         }

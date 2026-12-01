@@ -31,3 +31,27 @@ export function authAltHref(base: "/login" | "/signup", next: string | null | un
   if (!next || safePostAuthPath(next) !== next) return base;
   return `${base}?next=${encodeURIComponent(next)}`;
 }
+
+const ONBOARDING_PATH = "/app/onboarding";
+const DEFAULT_POST_ONBOARDING_PATH = "/app/onboarding/install";
+
+function isOnboardingPath(path: string): boolean {
+  return path === ONBOARDING_PATH || path.startsWith(`${ONBOARDING_PATH}/`) || path.startsWith(`${ONBOARDING_PATH}?`);
+}
+
+/**
+ * Where to send a signed-in user with no project. Keeps the page they asked for
+ * (e.g. /app/settings/billing?code=EARLY50) as ?next= so onboarding can return there.
+ */
+export function onboardingPathWithNext(pathWithQuery: string | null | undefined): string {
+  if (!pathWithQuery || safePostAuthPath(pathWithQuery) !== pathWithQuery) return ONBOARDING_PATH;
+  if (isOnboardingPath(pathWithQuery)) return ONBOARDING_PATH;
+  return `${ONBOARDING_PATH}?next=${encodeURIComponent(pathWithQuery)}`;
+}
+
+/** Where to go after the first project is created: back to ?next= if safe, else widget install. */
+export function postOnboardingDestination(next: string | null | undefined): string {
+  if (!next || safePostAuthPath(next) !== next) return DEFAULT_POST_ONBOARDING_PATH;
+  if (isOnboardingPath(next)) return DEFAULT_POST_ONBOARDING_PATH;
+  return next;
+}

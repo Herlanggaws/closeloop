@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { AppSidebar } from "@/components/AppSidebar";
 import { api } from "@/lib/api";
+import { onboardingPathWithNext } from "@/lib/auth-redirect";
 import {
   currentPriceLabel,
   endsOnLabel,
@@ -85,7 +86,9 @@ export function Billing() {
   useEffect(() => {
     const projectId = localStorage.getItem("closeloop_project");
     if (!projectId) {
-      router.replace("/app/onboarding");
+      router.replace(
+        onboardingPathWithNext(`${window.location.pathname}${window.location.search}`),
+      );
       return;
     }
 
@@ -370,7 +373,7 @@ export function Billing() {
                     role="status"
                     className="mt-3 inline-flex w-fit rounded-full bg-[#ECFDF5] px-2.5 py-1 font-ds-ui text-[12px] font-medium text-[#047857]"
                   >
-                    Early access code applied at checkout
+                    Early access code applied on Indie monthly
                   </p>
                 )}
                 {!subscribed && (
