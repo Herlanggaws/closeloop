@@ -271,6 +271,9 @@ Status Nov 22: D-10, D-20 dan D-21 done di kode. Go-live billing masih open (M5)
 - [x] Flutter: `saidloop_flutter` 0.1.0 di pub.dev udah di-un-retract lagi (26 Nov), `^0.1.0` resolve
 - [ ] Tambah frame Mobile SDK ke S-13 di `closeloop.pen`
 - [x] "3 months free for early access" → diskon EARLY50 di payment dashboard + checkout wiring (30 Nov). Sisa ops: kirim email invite ke waitlist (`--send`)
+- [x] D-26 Sentry + PostHog (1 Des). Sentry: project `saidloop-api` (Go: panic + respon 5xx per route) dan `saidloop-web` (Next.js browser/server/edge + `global-error`) di org `xerv-project`. PostHog: org baru "Saidloop" (free plan cuma 1 project/org, org Xerv dipake Bear Budget), project id 780183. Frontend: pageview, `checkout_started`, `project_created`, identify pakai user id + org id + plan (tanpa email/nama), replay mask semua input + semua teks di `/app` dan `/invite`, posthog-js di-lazy-load. Backend: `user_signed_up` (password/google/one-tap) + `org_plan_changed` dari webhook billing. Semua mati kalau env kosong. Privacy page nyebut Sentry + PostHog. Test: `observability_test.go`, `analytics.test.ts`, `sentry-options.test.ts`
+- [ ] Nyalain Sentry + PostHog di prod: repo variables `NEXT_PUBLIC_SENTRY_DSN` + `NEXT_PUBLIC_POSTHOG_KEY` (build frontend), dan `SENTRY_DSN`, `SENTRY_ENVIRONMENT=production`, `POSTHOG_KEY` di `project/backend/.env` VM
+- [ ] Upload source map ke Sentry: bikin `SENTRY_AUTH_TOKEN` dan oper ke build frontend (sekarang stack trace masih minified)
 
 ---
 
