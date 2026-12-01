@@ -82,7 +82,12 @@ function redirectToLogin() {
   clearSession();
   if (typeof window === "undefined") return;
   if (window.location.pathname.startsWith("/login")) return;
-  window.location.replace("/login");
+  const path = `${window.location.pathname}${window.location.search}`;
+  const next =
+    path.startsWith("/") && !path.startsWith("//") && !path.includes("://") && !path.includes("\\")
+      ? `?next=${encodeURIComponent(path)}`
+      : "";
+  window.location.replace(`/login${next}`);
 }
 
 function isAuthPath(path: string) {

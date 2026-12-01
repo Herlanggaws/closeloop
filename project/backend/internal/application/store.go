@@ -2489,6 +2489,57 @@ func (s *Store) GetWaitlist(ctx context.Context, email string) (normalized strin
 	return normalized, createdAt, nil
 }
 
+// ListWaitlistPendingEarlyAccess returns waitlist emails that have never received the invite,
+// oldest first. limit <= 0 means no limit.
+func (s *Store) ListWaitlistPendingEarlyAccess(ctx context.Context, limit int) ([]string, error) {
+	q := `
+		SELECT email FROM waitlist
+		WHERE early_access_invited_at IS NULL
+		ORDER BY created_at ASC`
+	var rows *sql.Rows
+	var err error
+	if limit > 0 {
+		rows, err = s.DB.QueryContext(ctx, q+` LIMIT $1`, limit)
+	} else {
+		rows, err = s.DB.QueryContext(ctx, q)
+	}
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var emails []string
+	for rows.Next() {
+		var email string
+		if err := rows.Scan(&email); err != nil {
+			return nil, err
+		}
+		emails = append(emails, email)
+	}
+	return emails, rows.Err()
+}
+
+func (s *Store) MarkWaitlistEarlyAccessInvited(ctx context.Context, email string) error {
+	email, err := normalizeWaitlistEmail(email)
+	if err != nil {
+		return err
+	}
+	res, err := s.DB.ExecContext(ctx, `
+		UPDATE waitlist
+		SET early_access_invited_at = now()
+		WHERE email = $1 AND early_access_invited_at IS NULL`, email)
+	if err != nil {
+		return err
+	}
+	n, err := res.RowsAffected()
+	if err != nil {
+		return err
+	}
+	if n == 0 {
+		return ErrNotFound
+	}
+	return nil
+}
+
 func nullStr(s string) any {
 	if s == "" {
 		return nil

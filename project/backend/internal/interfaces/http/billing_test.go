@@ -22,8 +22,10 @@ func (h *reportHarness) configureBilling(status int, response string) *[]billing
 	calls := &[]billingCall{}
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		call := billingCall{path: r.URL.Path, auth: r.Header.Get("Authorization")}
-		if err := json.NewDecoder(r.Body).Decode(&call.body); err != nil {
-			h.t.Errorf("fake billing API: %v", err)
+		if r.Method != http.MethodGet && r.Body != nil {
+			if err := json.NewDecoder(r.Body).Decode(&call.body); err != nil {
+				h.t.Errorf("fake billing API: %v", err)
+			}
 		}
 		*calls = append(*calls, call)
 		w.Header().Set("Content-Type", "application/json")
@@ -68,7 +70,8 @@ func TestBilling_CheckoutEveryPlanAndInterval(t *testing.T) {
 		}
 		if got.body["customer_email"] != seed.Email || got.body["external_customer_id"] != seed.OrgID ||
 			got.body["metadata"].(map[string]any)["org_id"] != seed.OrgID ||
-			got.body["success_url"] != "http://web.test/app/settings/billing?checkout=success" {
+			got.body["success_url"] != "http://web.test/app/settings/billing?checkout=success" ||
+			got.body["allow_discount_codes"] != true {
 			t.Fatalf("payload = %v", got.body)
 		}
 	}
@@ -226,5 +229,132 @@ func TestBilling_ManualUpgradeClosedWhenConfigured(t *testing.T) {
 	paid := h.seedUserProject("studio")
 	if code, body := h.do(http.MethodPatch, "/api/org/plan", map[string]any{"plan": "free"}, h.authHeaders(paid.AccessToken)); code != 200 {
 		t.Fatalf("manual plan to free = %d %v", code, body)
+	}
+}
+
+func TestBilling_CheckoutAppliesResolvableDiscountCode(t *testing.T) {
+	h := newReportHarness(t)
+	var checkoutBodies []map[string]any
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		if strings.HasPrefix(r.URL.Path, "/v1/discounts") {
+			w.WriteHeader(200)
+			_, _ = fmt.Fprint(w, `{"items":[{"id":"disc-early","code":"EARLY50","max_redemptions":50,"redemptions_count":1}]}`)
+			return
+		}
+		var body map[string]any
+		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+			t.Errorf("decode: %v", err)
+		}
+		checkoutBodies = append(checkoutBodies, body)
+		w.WriteHeader(201)
+		_, _ = fmt.Fprint(w, `{"url":"https://checkout.test/session"}`)
+	}))
+	defer srv.Close()
+	h.server.Cfg.PolarAPIBase = srv.URL
+	h.server.Cfg.PolarAccessToken = "test-token"
+	h.server.Cfg.PolarWebhookSecret = "test-webhook-secret"
+	h.server.Cfg.PolarProducts = polar.Products{
+		IndieMonthly: "prod-im", IndieYearly: "prod-iy", StudioMonthly: "prod-sm", StudioYearly: "prod-sy",
+	}
+
+	seed := h.seedUserProject("free")
+	code, body := h.do(http.MethodPost, "/api/billing/checkout",
+		map[string]any{"plan": "indie", "interval": "month", "code": "EARLY50"}, h.authHeaders(seed.AccessToken))
+	if code != 200 || body["url"] != "https://checkout.test/session" {
+		t.Fatalf("checkout = %d %v", code, body)
+	}
+	if len(checkoutBodies) != 1 || checkoutBodies[0]["discount_id"] != "disc-early" ||
+		checkoutBodies[0]["allow_discount_codes"] != true {
+		t.Fatalf("checkout payload = %v", checkoutBodies)
+	}
+}
+
+func TestBilling_CheckoutIgnoresUnknownOrExhaustedDiscount(t *testing.T) {
+	h := newReportHarness(t)
+	var checkoutBodies []map[string]any
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		if strings.HasPrefix(r.URL.Path, "/v1/discounts") {
+			w.WriteHeader(200)
+			_, _ = fmt.Fprint(w, `{"items":[{"id":"disc-full","code":"FULL50","max_redemptions":50,"redemptions_count":50}]}`)
+			return
+		}
+		var body map[string]any
+		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+			t.Errorf("decode: %v", err)
+		}
+		checkoutBodies = append(checkoutBodies, body)
+		w.WriteHeader(201)
+		_, _ = fmt.Fprint(w, `{"url":"https://checkout.test/session"}`)
+	}))
+	defer srv.Close()
+	h.server.Cfg.PolarAPIBase = srv.URL
+	h.server.Cfg.PolarAccessToken = "test-token"
+	h.server.Cfg.PolarWebhookSecret = "test-webhook-secret"
+	h.server.Cfg.PolarProducts = polar.Products{
+		IndieMonthly: "prod-im", IndieYearly: "prod-iy", StudioMonthly: "prod-sm", StudioYearly: "prod-sy",
+	}
+
+	seed := h.seedUserProject("free")
+	auth := h.authHeaders(seed.AccessToken)
+	for _, codeVal := range []string{"NOPE", "FULL50", "bad-code!", ""} {
+		checkoutBodies = nil
+		status, body := h.do(http.MethodPost, "/api/billing/checkout",
+			map[string]any{"plan": "indie", "interval": "month", "code": codeVal}, auth)
+		if status != 200 || body["url"] != "https://checkout.test/session" {
+			t.Fatalf("code %q = %d %v", codeVal, status, body)
+		}
+		if len(checkoutBodies) != 1 {
+			t.Fatalf("code %q calls = %d", codeVal, len(checkoutBodies))
+		}
+		if _, ok := checkoutBodies[0]["discount_id"]; ok {
+			t.Fatalf("code %q must not set discount_id: %v", codeVal, checkoutBodies[0])
+		}
+		if checkoutBodies[0]["allow_discount_codes"] != true {
+			t.Fatalf("code %q missing allow_discount_codes: %v", codeVal, checkoutBodies[0])
+		}
+	}
+}
+
+func TestBilling_CheckoutDropsRefusedDiscount(t *testing.T) {
+	h := newReportHarness(t)
+	var checkoutBodies []map[string]any
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		if strings.HasPrefix(r.URL.Path, "/v1/discounts") {
+			w.WriteHeader(200)
+			_, _ = fmt.Fprint(w, `{"items":[{"id":"disc-early","code":"EARLY50","redemptions_count":0}]}`)
+			return
+		}
+		var body map[string]any
+		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+			t.Errorf("decode: %v", err)
+		}
+		checkoutBodies = append(checkoutBodies, body)
+		if body["discount_id"] != nil {
+			w.WriteHeader(422)
+			_, _ = fmt.Fprint(w, `{"error":"RequestValidationError","detail":[{"loc":["body","discount_id"],"msg":"exhausted"}]}`)
+			return
+		}
+		w.WriteHeader(201)
+		_, _ = fmt.Fprint(w, `{"url":"https://checkout.test/session"}`)
+	}))
+	defer srv.Close()
+	h.server.Cfg.PolarAPIBase = srv.URL
+	h.server.Cfg.PolarAccessToken = "test-token"
+	h.server.Cfg.PolarWebhookSecret = "test-webhook-secret"
+	h.server.Cfg.PolarProducts = polar.Products{
+		IndieMonthly: "prod-im", IndieYearly: "prod-iy", StudioMonthly: "prod-sm", StudioYearly: "prod-sy",
+	}
+
+	seed := h.seedUserProject("free")
+	status, body := h.do(http.MethodPost, "/api/billing/checkout",
+		map[string]any{"plan": "indie", "interval": "month", "code": "EARLY50"}, h.authHeaders(seed.AccessToken))
+	if status != 200 || body["url"] != "https://checkout.test/session" {
+		t.Fatalf("checkout = %d %v", status, body)
+	}
+	if len(checkoutBodies) != 2 || checkoutBodies[0]["discount_id"] == nil || checkoutBodies[1]["discount_id"] != nil {
+		t.Fatalf("expected discount then retry without: %v", checkoutBodies)
 	}
 }
