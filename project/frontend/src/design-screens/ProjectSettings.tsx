@@ -647,7 +647,7 @@ export function ProjectSettings() {
               >
                 <ToggleRow
                   title="Email reporters who left an address"
-                  description="Sent from updates@closeloop.dev with your project name"
+                  description="Sent from updates@saidloop.com with your project name"
                   checked={notifyEnabled}
                   disabled={savingNotify || !project}
                   onToggle={toggleNotify}

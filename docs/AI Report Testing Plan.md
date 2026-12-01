@@ -223,7 +223,7 @@ Format ID: `R-<area>-<nn>`. Tiap case punya **Given / When / Then**, **assert AP
 
 Ini mirror **SC-2** yang sudah shipped; jadi golden path automation:
 
-1. Register/login (atau reuse seed `demo@closeloop.dev`).
+1. Register/login (atau reuse seed `demo@saidloop.com`).
 2. Create project → simpan `public_key`, `project_id`, MCP token (write).
 3. Ingest bug report (+ identify reporter).
 4. Assert inbox list + detail.

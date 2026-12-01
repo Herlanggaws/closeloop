@@ -25,14 +25,14 @@ func TestRenderVoteVerifyHTML(t *testing.T) {
 	body := RenderVoteVerifyHTML(VoteVerifyMail{
 		ProjectName: "Bear Budget",
 		IdeaTitle:   "Export budgets to Google Sheets",
-		ConfirmURL:  "https://saidloop.dev/vote/confirm?t=abc",
+		ConfirmURL:  "https://saidloop.com/vote/confirm?t=abc",
 	})
 	for _, needle := range []string{
 		html.EscapeString("Confirm your vote on Bear Budget's board"),
 		"Confirm your vote",
 		"Export budgets to Google Sheets",
 		"Confirm my vote",
-		"https://saidloop.dev/vote/confirm?t=abc",
+		"https://saidloop.com/vote/confirm?t=abc",
 		"expires in 24 hours",
 		"Bear Budget",
 	} {
