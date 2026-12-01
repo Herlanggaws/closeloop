@@ -71,3 +71,21 @@ func TestScrubEventKeepsOnlyUserID(t *testing.T) {
 		t.Fatalf("request not scrubbed: %+v", out.Request)
 	}
 }
+
+func TestDataCollectionIsOff(t *testing.T) {
+	dc := dataCollection()
+	if !dc.UserInfo.IsSet || dc.UserInfo.Value {
+		t.Fatal("auto user info must be off")
+	}
+	if dc.HTTPBodies == nil || len(dc.HTTPBodies) != 0 {
+		t.Fatal("bodies must be an empty, non-nil list (nil means collect all)")
+	}
+	for name, b := range map[string]*sentry.KeyValueCollectionBehavior{
+		"cookies": dc.Cookies, "query": dc.QueryParams,
+		"req headers": dc.HTTPHeaders.Request, "resp headers": dc.HTTPHeaders.Response,
+	} {
+		if b == nil || b.Mode != sentry.CollectionOff {
+			t.Fatalf("%s must be off", name)
+		}
+	}
+}

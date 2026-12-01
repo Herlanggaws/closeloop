@@ -36,9 +36,8 @@ func InitSentry(cfg SentryConfig) (func(), bool) {
 		Release:          cfg.Release,
 		EnableTracing:    cfg.TracesSampleRate > 0,
 		TracesSampleRate: cfg.TracesSampleRate,
-		// No IPs, cookies or auth headers: we only attach the user id.
-		SendDefaultPII: false,
-		BeforeSend:     scrubEvent,
+		DataCollection:   dataCollection(),
+		BeforeSend:       scrubEvent,
 	})
 	if err != nil {
 		slog.Error("sentry init failed", "err", err)
@@ -47,6 +46,19 @@ func InitSentry(cfg SentryConfig) (func(), bool) {
 	sentryOn = true
 	slog.Info("sentry enabled", "environment", cfg.Environment)
 	return func() { sentry.Flush(2 * time.Second) }, true
+}
+
+// dataCollection turns off everything the SDK would collect on its own: no auto
+// user info (IP), cookies, headers, bodies or query params. We only attach the user id.
+func dataCollection() *sentry.DataCollection {
+	off := &sentry.KeyValueCollectionBehavior{Mode: sentry.CollectionOff}
+	return &sentry.DataCollection{
+		UserInfo:    sentry.Option[bool]{Value: false, IsSet: true},
+		Cookies:     off,
+		HTTPHeaders: &sentry.HeaderCollectionConfig{Request: off, Response: off},
+		HTTPBodies:  []sentry.BodyType{},
+		QueryParams: off,
+	}
 }
 
 // scrubEvent drops request bodies and query strings, which can carry emails or tokens.
