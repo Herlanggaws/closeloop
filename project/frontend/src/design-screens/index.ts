@@ -29,3 +29,4 @@ export { BoardRoadmap } from "./BoardRoadmap";
 export { EmailVote } from "./EmailVote";
 export { JoinWaitlist } from "./JoinWaitlist";
 export { EmailWaitlist } from "./EmailWaitlist";
+export { EmailEarlyAccess } from "./EmailEarlyAccess";

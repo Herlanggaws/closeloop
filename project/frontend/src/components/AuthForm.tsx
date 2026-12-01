@@ -4,27 +4,27 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { FormEvent, useEffect, useState } from "react";
 import { API_URL, api, setAccessToken } from "@/lib/api";
-import { safePostAuthPath } from "@/lib/auth-redirect";
+import { authAltHref, postAuthDestination, safePostAuthPath } from "@/lib/auth-redirect";
 import { CloseloopLogo } from "@/components/CloseloopLogo";
 
 type AuthMode = "login" | "signup";
 
 const COPY: Record<
   AuthMode,
-  { title: string; subtitle: string; submit: string; alt: { text: string; href: string; link: string }; showHelp: boolean }
+  { title: string; subtitle: string; submit: string; alt: { text: string; base: "/login" | "/signup"; link: string }; showHelp: boolean }
 > = {
   signup: {
     title: "Create your account",
     subtitle: "Free plan: 1 project, 50 reports a month. No card needed.",
     submit: "Create account",
-    alt: { text: "Have an account?", href: "/login", link: "Log in" },
+    alt: { text: "Have an account?", base: "/login", link: "Log in" },
     showHelp: true,
   },
   login: {
     title: "Welcome back",
     subtitle: "Log in to triage reports and close the loop with your agents.",
     submit: "Log in",
-    alt: { text: "No account?", href: "/signup", link: "Sign up" },
+    alt: { text: "No account?", base: "/signup", link: "Sign up" },
     showHelp: false,
   },
 };
@@ -132,11 +132,13 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
     }
   }, [searchParams]);
 
+  const nextParam = searchParams?.get("next");
+
   useEffect(() => {
     if (!localStorage.getItem("closeloop_access")) return;
     setHasSession(true);
-    router.replace(safePostAuthPath(searchParams?.get("next")));
-  }, [router, searchParams]);
+    router.replace(postAuthDestination(nextParam, mode));
+  }, [router, nextParam, mode]);
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
@@ -153,14 +155,14 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
           body: JSON.stringify({ name, email, password }),
         });
         setAccessToken(res.access_token);
-        router.push("/app/onboarding");
+        router.push(postAuthDestination(nextParam, "signup"));
       } else {
         const res = await api<{ access_token: string }>("/api/auth/login", {
           method: "POST",
           body: JSON.stringify({ email, password }),
         });
         setAccessToken(res.access_token);
-        router.push(safePostAuthPath(searchParams?.get("next")));
+        router.push(postAuthDestination(nextParam, "login"));
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong");
@@ -202,7 +204,9 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
           data-pencil-name="Google"
           className={secondaryBtn}
           onClick={() => {
-            window.location.href = `${API_URL}/api/auth/google`;
+            const next = nextParam && safePostAuthPath(nextParam) === nextParam ? nextParam : "";
+            const qs = next ? `?next=${encodeURIComponent(next)}` : "";
+            window.location.href = `${API_URL}/api/auth/google${qs}`;
           }}
         >
           <ChromeIcon />
@@ -261,7 +265,7 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
           <p className="font-ds-ui m-0 text-[13px] text-[var(--text-secondary)]">
             {copy.alt.text}{" "}
             <Link
-              href={copy.alt.href}
+              href={authAltHref(copy.alt.base, nextParam)}
               className="font-medium text-[var(--text-primary)] no-underline transition-opacity duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] hover:opacity-70"
             >
               {copy.alt.link}

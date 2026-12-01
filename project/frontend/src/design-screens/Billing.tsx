@@ -4,7 +4,9 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { AppSidebar } from "@/components/AppSidebar";
+import { track } from "@/lib/analytics";
 import { api } from "@/lib/api";
+import { onboardingPathWithNext } from "@/lib/auth-redirect";
 import {
   currentPriceLabel,
   endsOnLabel,
@@ -14,6 +16,7 @@ import {
   type BillingInterval,
   type PlanAction,
 } from "@/lib/billing";
+import { parseDiscountCodeParam, showEarlyAccessCheckoutBadge } from "@/lib/discount-code";
 import { AUTO_PR_VISIBLE, planInfo, visiblePlans, type PlanId } from "@/lib/plans";
 import {
   formatOf,
@@ -42,9 +45,12 @@ export function Billing() {
   const [interval, setBillingInterval] = useState<BillingInterval>("month");
   const [checkoutDone, setCheckoutDone] = useState(false);
   const [confirmationLate, setConfirmationLate] = useState(false);
+  const [discountCode, setDiscountCode] = useState<string | null>(null);
 
   useEffect(() => {
-    setCheckoutDone(new URLSearchParams(window.location.search).get("checkout") === "success");
+    const params = new URLSearchParams(window.location.search);
+    setCheckoutDone(params.get("checkout") === "success");
+    setDiscountCode(parseDiscountCodeParam(params.get("code")));
     // Back from checkout can restore this page from the back/forward cache mid-request.
     const restore = () => setSaving(false);
     window.addEventListener("pageshow", restore);
@@ -81,7 +87,9 @@ export function Billing() {
   useEffect(() => {
     const projectId = localStorage.getItem("closeloop_project");
     if (!projectId) {
-      router.replace("/app/onboarding");
+      router.replace(
+        onboardingPathWithNext(`${window.location.pathname}${window.location.search}`),
+      );
       return;
     }
 
@@ -126,8 +134,16 @@ export function Billing() {
   }
 
   function selectPlan(target: PlanId, action: PlanAction) {
-    if (action === "checkout") void openBilling("checkout", { plan: target, interval });
-    else if (action === "portal") void openBilling("portal");
+    if (action === "checkout") {
+      const body: { plan: PlanId; interval: BillingInterval; code?: string } = {
+        plan: target,
+        interval,
+      };
+      // Early-access discount is Indie monthly only.
+      if (discountCode && target === "indie" && interval === "month") body.code = discountCode;
+      track("checkout_started", { plan: target, interval, with_code: Boolean(body.code) });
+      void openBilling("checkout", body);
+    } else if (action === "portal") void openBilling("portal");
     else if (action === "manual") void changePlan(target);
   }
 
@@ -232,9 +248,9 @@ export function Billing() {
                 <div className="flex flex-col gap-4 rounded-2xl bg-[#0A0A0A] p-6 text-white">
                   <div className="flex items-center justify-between">
                     <span className="font-ds-ui text-xs text-white/70">Current plan</span>
-                    {!usage?.subscribed && (
-                      <span className="rounded-full bg-[#22C55E26] px-2 py-0.5 font-ds-ui text-[11px] font-medium text-[#22C55E]">
-                        Manual until Subscribed
+                    {!subscribed && plan !== "free" && (
+                      <span className="rounded-full bg-[#FFFFFF1F] px-2 py-0.5 font-ds-ui text-[11px] font-medium text-white/80">
+                        Not billed
                       </span>
                     )}
                   </div>
@@ -354,9 +370,19 @@ export function Billing() {
                     Every limit below is enforced in the product, not just listed.
                   </span>
                 </div>
-                {!usage?.subscribed && (
+                {showEarlyAccessCheckoutBadge(discountCode, interval) && (
+                  <p
+                    role="status"
+                    className="mt-3 inline-flex w-fit rounded-full bg-[#ECFDF5] px-2.5 py-1 font-ds-ui text-[12px] font-medium text-[#047857]"
+                  >
+                    Early access code applied on Indie monthly
+                  </p>
+                )}
+                {!subscribed && (
                   <p className="mt-1 font-ds-ui text-[13px] text-[#737373]">
-                    Plans are switched manually until you&apos;re subscribed.
+                    {plan === "free"
+                      ? "Upgrading opens a secure checkout. Cancel anytime from this page."
+                      : `Your ${planLabel(plan)} plan was set up without a subscription, so nothing is billed.`}
                   </p>
                 )}
                 {!isOwner && (

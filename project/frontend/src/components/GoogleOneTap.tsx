@@ -1,6 +1,7 @@
 "use client";
 
 import Script from "next/script";
+import { postAuthDestination } from "@/lib/auth-redirect";
 import { useEffect, useState } from "react";
 import { API_URL, setAccessToken } from "@/lib/api";
 
@@ -76,7 +77,9 @@ export function GoogleOneTap() {
               return;
             }
             setAccessToken(data.access_token);
-            window.location.href = data.is_new ? "/app/onboarding" : "/app/inbox";
+            // Keep ?next= (e.g. billing?code=EARLY50) when One Tap fires on /login or /signup.
+            const next = new URLSearchParams(window.location.search).get("next");
+            window.location.href = postAuthDestination(next, data.is_new ? "signup" : "login");
           } catch (err) {
             console.error("One Tap network error:", err);
           }

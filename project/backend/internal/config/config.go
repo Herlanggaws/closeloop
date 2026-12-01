@@ -3,6 +3,7 @@ package config
 import (
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 
 	"github.com/closeloop/api/internal/infrastructure/polar"
@@ -35,6 +36,15 @@ type Config struct {
 	// AutoPREnabled turns the Auto PR runner on (AUTOPR_ENABLED=true). Off by default:
 	// the runner only commits a placeholder note today, so it stays hidden until it writes real fixes.
 	AutoPREnabled bool
+	// AdminExemptOrgIDs are workspace IDs skipped by require-manual-subscribe (internal/test orgs).
+	AdminExemptOrgIDs []string
+	// Observability: each is off when its key/DSN is empty.
+	SentryDSN              string
+	SentryEnvironment      string
+	SentryRelease          string
+	SentryTracesSampleRate float64
+	PostHogKey             string
+	PostHogHost            string
 }
 
 func Load() Config {
@@ -68,13 +78,31 @@ func Load() Config {
 		PolarAccessToken:        trimmedEnv("POLAR_ACCESS_TOKEN"),
 		PolarWebhookSecret:      trimmedEnv("POLAR_WEBHOOK_SECRET"),
 		PolarAPIBase:            polar.BaseURL(os.Getenv("POLAR_SERVER")),
+		SentryDSN:               trimmedEnv("SENTRY_DSN"),
+		SentryEnvironment:       env("SENTRY_ENVIRONMENT", "development"),
+		SentryRelease:           trimmedEnv("SENTRY_RELEASE"),
+		SentryTracesSampleRate:  floatEnv("SENTRY_TRACES_SAMPLE_RATE", 0),
+		PostHogKey:              trimmedEnv("POSTHOG_KEY"),
+		PostHogHost:             env("POSTHOG_HOST", "https://us.i.posthog.com"),
 		PolarProducts: polar.Products{
 			IndieMonthly:  trimmedEnv("POLAR_PRODUCT_INDIE_MONTHLY"),
 			IndieYearly:   trimmedEnv("POLAR_PRODUCT_INDIE_YEARLY"),
 			StudioMonthly: trimmedEnv("POLAR_PRODUCT_STUDIO_MONTHLY"),
 			StudioYearly:  trimmedEnv("POLAR_PRODUCT_STUDIO_YEARLY"),
 		},
+		AdminExemptOrgIDs: splitCSV(os.Getenv("ADMIN_EXEMPT_ORG_IDS")),
 	}
+}
+
+func splitCSV(raw string) []string {
+	parts := strings.Split(raw, ",")
+	out := make([]string, 0, len(parts))
+	for _, p := range parts {
+		if id := strings.TrimSpace(p); id != "" {
+			out = append(out, id)
+		}
+	}
+	return out
 }
 
 func trimmedEnv(key string) string {
@@ -86,4 +114,13 @@ func env(key, fallback string) string {
 		return v
 	}
 	return fallback
+}
+
+// floatEnv reads a 0..1 rate; anything unparsable or out of range falls back.
+func floatEnv(key string, fallback float64) float64 {
+	v, err := strconv.ParseFloat(trimmedEnv(key), 64)
+	if err != nil || v < 0 || v > 1 {
+		return fallback
+	}
+	return v
 }

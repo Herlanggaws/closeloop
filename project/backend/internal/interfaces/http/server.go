@@ -16,6 +16,7 @@ import (
 	"github.com/closeloop/api/internal/config"
 	"github.com/closeloop/api/internal/infrastructure/auth"
 	"github.com/closeloop/api/internal/infrastructure/email"
+	"github.com/closeloop/api/internal/infrastructure/observability"
 	"github.com/closeloop/api/internal/infrastructure/storage"
 	"github.com/gin-gonic/gin"
 )
@@ -26,14 +27,29 @@ type Server struct {
 	Files              *storage.FSStore
 	Mailer             application.MailSender
 	GitHubIssueCreator application.GitHubIssueCreator
+	// Analytics receives server-side product events; nil means off.
+	Analytics observability.Analytics
 }
 
 func New(cfg config.Config, store *application.Store, files *storage.FSStore, mailer application.MailSender) *Server {
-	return &Server{Cfg: cfg, Store: store, Files: files, Mailer: mailer}
+	srv := &Server{Cfg: cfg, Store: store, Files: files, Mailer: mailer}
+	if ph := observability.NewPostHog(cfg.PostHogKey, cfg.PostHogHost); ph != nil {
+		srv.Analytics = ph
+	}
+	return srv
+}
+
+// track sends a product event when analytics is configured. Never pass emails or names.
+func (s *Server) track(distinctID, event string, props map[string]any) {
+	if s.Analytics == nil {
+		return
+	}
+	s.Analytics.Capture(distinctID, event, props)
 }
 
 func (s *Server) Router() *gin.Engine {
 	r := gin.Default()
+	r.Use(observability.GinMiddleware()...)
 	r.Use(cors(s.Cfg.WebURL))
 
 	r.GET("/healthz", func(c *gin.Context) { c.JSON(200, gin.H{"ok": true}) })
@@ -247,6 +263,7 @@ func (s *Server) authRequired() gin.HandlerFunc {
 		}
 		c.Set("userID", claims.UserID)
 		c.Set("email", claims.Email)
+		observability.SetUser(c, claims.UserID)
 		c.Next()
 	}
 }
@@ -350,6 +367,7 @@ func (s *Server) register(c *gin.Context) {
 		mapErr(c, err)
 		return
 	}
+	s.track(user.ID, "user_signed_up", map[string]any{"method": "password"})
 	s.issueSession(c, user)
 }
 
@@ -368,6 +386,17 @@ func (s *Server) login(c *gin.Context) {
 		return
 	}
 	s.issueSession(c, user)
+}
+
+func safeOAuthNext(raw string) string {
+	raw = strings.TrimSpace(raw)
+	if raw == "" || !strings.HasPrefix(raw, "/") || strings.HasPrefix(raw, "//") {
+		return ""
+	}
+	if strings.Contains(raw, "://") || strings.Contains(raw, `\`) {
+		return ""
+	}
+	return raw
 }
 
 func (s *Server) googleLogin(c *gin.Context) {
@@ -390,6 +419,17 @@ func (s *Server) googleLogin(c *gin.Context) {
 		Secure:   false,
 		SameSite: http.SameSiteLaxMode,
 	})
+	if next := safeOAuthNext(c.Query("next")); next != "" {
+		http.SetCookie(c.Writer, &http.Cookie{
+			Name:     "oauth_next",
+			Value:    next,
+			Path:     "/",
+			MaxAge:   300,
+			HttpOnly: true,
+			Secure:   false,
+			SameSite: http.SameSiteLaxMode,
+		})
+	}
 
 	redirectURI := s.Cfg.APIURL + "/api/auth/google/callback"
 	u, _ := url.Parse("https://accounts.google.com/o/oauth2/v2/auth")
@@ -428,6 +468,19 @@ func (s *Server) googleCallback(c *gin.Context) {
 	}
 	http.SetCookie(c.Writer, &http.Cookie{
 		Name:     "oauth_state",
+		Value:    "",
+		Path:     "/",
+		MaxAge:   -1,
+		HttpOnly: true,
+		Secure:   false,
+		SameSite: http.SameSiteLaxMode,
+	})
+	nextPath := ""
+	if nextCookie, err := c.Cookie("oauth_next"); err == nil {
+		nextPath = safeOAuthNext(nextCookie)
+	}
+	http.SetCookie(c.Writer, &http.Cookie{
+		Name:     "oauth_next",
 		Value:    "",
 		Path:     "/",
 		MaxAge:   -1,
@@ -518,6 +571,9 @@ func (s *Server) googleCallback(c *gin.Context) {
 		fail("Database error saving user")
 		return
 	}
+	if isNew {
+		s.track(user.ID, "user_signed_up", map[string]any{"method": "google"})
+	}
 
 	access, err := auth.IssueAccess(s.Cfg.JWTSecret, user.ID, user.Email, 15*time.Minute)
 	if err != nil {
@@ -549,6 +605,9 @@ func (s *Server) googleCallback(c *gin.Context) {
 		isNewParam = "1"
 	}
 	targetURL := fmt.Sprintf("%s/auth/callback?access_token=%s&new=%s", s.Cfg.WebURL, url.QueryEscape(access), isNewParam)
+	if nextPath != "" {
+		targetURL += "&next=" + url.QueryEscape(nextPath)
+	}
 	c.Redirect(http.StatusTemporaryRedirect, targetURL)
 }
 
@@ -616,6 +675,9 @@ func (s *Server) googleOneTap(c *gin.Context) {
 	if err != nil {
 		mapErr(c, err)
 		return
+	}
+	if isNew {
+		s.track(user.ID, "user_signed_up", map[string]any{"method": "google_one_tap"})
 	}
 
 	access, err := auth.IssueAccess(s.Cfg.JWTSecret, user.ID, user.Email, 15*time.Minute)

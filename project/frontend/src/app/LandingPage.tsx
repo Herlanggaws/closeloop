@@ -129,7 +129,7 @@ const PRICING_CARD_COPY: Record<
   indie: {
     period: "/ month",
     cta: "Join the waitlist",
-    badge: "3 months free for early access",
+    badge: "First 50 waitlist builders get Indie free for 3 months. Check your invite email for your code.",
     dark: true,
   },
   studio: { period: "/ month", cta: "Join the waitlist" },
@@ -294,7 +294,7 @@ export function LandingPageDesign({ onJoinWaitlist }: Props) {
           data-pencil-name="Text"
           className="text-[12px] sm:text-[13px] box-border text-[#FFFFFF] font-ds-ui font-normal text-center sm:text-left [white-space:normal] sm:[white-space:nowrap]"
         >
-          Early access: the first 50 builders get Indie free for 3 months
+          First 50 waitlist builders get Indie free for 3 months. Check your invite email for your code.
         </div>
         <svg
           data-pencil-name="Arrow"
@@ -3632,7 +3632,7 @@ export function LandingPageDesign({ onJoinWaitlist }: Props) {
             data-pencil-name="Desc"
             className="text-[15px] sm:text-[16px] box-border text-[#FFFFFFB3] font-ds-ui font-normal text-center [white-space:normal] max-w-[28rem]"
           >
-            Join the waitlist. The first 50 builders get Indie free for 3 months.
+            First 50 waitlist builders get Indie free for 3 months. Check your invite email for your code.
           </div>
           <WaitlistForm variant="footer" />
         </div>

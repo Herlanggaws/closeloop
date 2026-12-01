@@ -77,6 +77,11 @@ func (s *Server) billingWebhook(c *gin.Context) {
 		s.writeAudit(c, result.OrgID, "system:billing", "org.plan_changed", result.OrgID, map[string]any{
 			"from": result.PreviousPlan, "to": result.Plan, "via": event.Type,
 		})
+		// Org-level event: no person profile, keyed by org id.
+		s.track("org:"+result.OrgID, "org_plan_changed", map[string]any{
+			"org_id": result.OrgID, "from_plan": result.PreviousPlan, "to_plan": result.Plan,
+			"via": event.Type, "interval": interval, "$process_person_profile": false,
+		})
 	}
 	c.JSON(202, gin.H{"ok": true})
 }

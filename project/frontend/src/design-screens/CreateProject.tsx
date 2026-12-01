@@ -4,7 +4,9 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { CloseloopLogo } from "@/components/CloseloopLogo";
 import { Tour } from "@/components/coach/Tour";
+import { track } from "@/lib/analytics";
 import { api, ApiRequestError, logout } from "@/lib/api";
+import { postOnboardingDestination } from "@/lib/auth-redirect";
 import {
   canCreateProject,
   formatLimit,
@@ -80,10 +82,13 @@ export function CreateProject() {
         method: "POST",
         body: JSON.stringify({ name: name.trim(), platforms: selected }),
       });
+      track("project_created", { platforms: selected.join(",") });
       localStorage.setItem("closeloop_project", res.project.id);
       localStorage.setItem("closeloop_public_key", res.public_key);
       localStorage.setItem("closeloop_platforms", JSON.stringify(selected));
-      router.push("/app/onboarding/install");
+      // Return to the page that sent the user here (e.g. billing?code=EARLY50), else install.
+      const next = new URLSearchParams(window.location.search).get("next");
+      router.push(postOnboardingDestination(next));
     } catch (err) {
       if (err instanceof ApiRequestError && err.code === "PLAN_REQUIRED") {
         setAtCap(true);

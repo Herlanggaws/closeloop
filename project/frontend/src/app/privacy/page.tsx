@@ -85,8 +85,10 @@ export default function PrivacyPage() {
 
         <h2>Sharing</h2>
         <p>
-          We use subprocessors for hosting, email, analytics (if enabled), and billing (Polar). We
-          do not sell personal data. We may disclose information if required by law or to protect
+          We use subprocessors for hosting, email, error monitoring (Sentry), product analytics and
+          session replay on saidloop.com (PostHog), and billing (Polar). Analytics and error reports
+          are tied to your account ID, not your name or email, and replays mask what you type and
+          the report content shown in the app. We do not sell personal data. We may disclose information if required by law or to protect
           the service and users.
         </p>
 

@@ -1,3 +1,5 @@
+import { identifyFromMe, resetAnalytics } from "./analytics";
+
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080";
 
 export type ApiError = { error: { code: string; message: string } };
@@ -28,6 +30,7 @@ export function clearSession() {
   localStorage.removeItem("closeloop_project");
   localStorage.removeItem("closeloop_public_key");
   localStorage.removeItem("closeloop_platforms");
+  resetAnalytics();
 }
 
 export function clearProjectSelection() {
@@ -82,7 +85,12 @@ function redirectToLogin() {
   clearSession();
   if (typeof window === "undefined") return;
   if (window.location.pathname.startsWith("/login")) return;
-  window.location.replace("/login");
+  const path = `${window.location.pathname}${window.location.search}`;
+  const next =
+    path.startsWith("/") && !path.startsWith("//") && !path.includes("://") && !path.includes("\\")
+      ? `?next=${encodeURIComponent(path)}`
+      : "";
+  window.location.replace(`/login${next}`);
 }
 
 function isAuthPath(path: string) {
@@ -133,6 +141,7 @@ export async function api<T>(
       res.status,
     );
   }
+  if (path === "/api/me") identifyFromMe(data as Parameters<typeof identifyFromMe>[0]);
   return data as T;
 }
 

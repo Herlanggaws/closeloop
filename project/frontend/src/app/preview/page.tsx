@@ -101,6 +101,10 @@ const links = [
     "title": "Email · Waitlist"
   },
   {
+    "href": "/preview/email/early-access",
+    "title": "Email · Early access"
+  },
+  {
     "href": "/preview/waitlist",
     "title": "Join Waitlist · S-28a–d"
   },

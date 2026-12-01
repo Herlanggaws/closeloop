@@ -2336,6 +2336,41 @@ func (s *Store) UpdateOrgPlan(ctx context.Context, orgID, plan, role string) (Or
 	return org, nil
 }
 
+// ForceOrgPlan sets an org plan without a membership role check (admin CLIs).
+func (s *Store) ForceOrgPlan(ctx context.Context, orgID, plan string) (Org, error) {
+	plan = strings.ToLower(strings.TrimSpace(plan))
+	if !ValidPlan(plan) {
+		return Org{}, ErrInvalidInput
+	}
+	tx, err := s.DB.BeginTx(ctx, nil)
+	if err != nil {
+		return Org{}, err
+	}
+	defer func() { _ = tx.Rollback() }()
+
+	var prevPlan string
+	var prevCredits int
+	if err := tx.QueryRowContext(ctx, `SELECT plan, auto_pr_credits FROM organizations WHERE id=$1`, orgID).
+		Scan(&prevPlan, &prevCredits); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return Org{}, ErrNotFound
+		}
+		return Org{}, err
+	}
+	if err := setOrgPlan(ctx, tx, orgID, plan, prevPlan, prevCredits); err != nil {
+		return Org{}, err
+	}
+	var org Org
+	if err := tx.QueryRowContext(ctx, `SELECT id, name, plan FROM organizations WHERE id=$1`, orgID).
+		Scan(&org.ID, &org.Name, &org.Plan); err != nil {
+		return Org{}, err
+	}
+	if err := tx.Commit(); err != nil {
+		return Org{}, err
+	}
+	return org, nil
+}
+
 // setOrgPlan is what every plan change does, manual or from billing.
 func setOrgPlan(ctx context.Context, tx *sql.Tx, orgID, plan, prevPlan string, prevCredits int) error {
 	if _, err := tx.ExecContext(ctx, `UPDATE organizations SET plan=$2 WHERE id=$1`, orgID, plan); err != nil {
@@ -2452,6 +2487,57 @@ func (s *Store) GetWaitlist(ctx context.Context, email string) (normalized strin
 		return "", time.Time{}, err
 	}
 	return normalized, createdAt, nil
+}
+
+// ListWaitlistPendingEarlyAccess returns waitlist emails that have never received the invite,
+// oldest first. limit <= 0 means no limit.
+func (s *Store) ListWaitlistPendingEarlyAccess(ctx context.Context, limit int) ([]string, error) {
+	q := `
+		SELECT email FROM waitlist
+		WHERE early_access_invited_at IS NULL
+		ORDER BY created_at ASC`
+	var rows *sql.Rows
+	var err error
+	if limit > 0 {
+		rows, err = s.DB.QueryContext(ctx, q+` LIMIT $1`, limit)
+	} else {
+		rows, err = s.DB.QueryContext(ctx, q)
+	}
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var emails []string
+	for rows.Next() {
+		var email string
+		if err := rows.Scan(&email); err != nil {
+			return nil, err
+		}
+		emails = append(emails, email)
+	}
+	return emails, rows.Err()
+}
+
+func (s *Store) MarkWaitlistEarlyAccessInvited(ctx context.Context, email string) error {
+	email, err := normalizeWaitlistEmail(email)
+	if err != nil {
+		return err
+	}
+	res, err := s.DB.ExecContext(ctx, `
+		UPDATE waitlist
+		SET early_access_invited_at = now()
+		WHERE email = $1 AND early_access_invited_at IS NULL`, email)
+	if err != nil {
+		return err
+	}
+	n, err := res.RowsAffected()
+	if err != nil {
+		return err
+	}
+	if n == 0 {
+		return ErrNotFound
+	}
+	return nil
 }
 
 func nullStr(s string) any {
