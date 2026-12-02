@@ -54,7 +54,7 @@ const NOTIFY_CATALOG: CatalogItem[] = [
   {
     id: "github_issues",
     name: "GitHub Issues",
-    description: "Create issues and close tickets when they close",
+    description: "Create issues from tickets · auto-close coming soon",
     icon: "GH",
     iconBg: "#171717",
     action: "configure",
@@ -63,7 +63,7 @@ const NOTIFY_CATALOG: CatalogItem[] = [
   {
     id: "linear",
     name: "Linear",
-    description: "Create Linear issues with two-way status sync",
+    description: "Create issues, close tickets on Done · two-way sync coming soon",
     icon: "Li",
     iconBg: "#5E6AD2",
     action: "configure",
@@ -73,7 +73,7 @@ const NOTIFY_CATALOG: CatalogItem[] = [
   {
     id: "jira",
     name: "Jira",
-    description: "Create issues in Jira Cloud + status webhook",
+    description: "Create Jira Cloud issues, close tickets on Done",
     icon: "Ji",
     iconBg: "#2684FF",
     action: "configure",
@@ -126,7 +126,7 @@ const DEBUG_CATALOG: CatalogItem[] = [
   {
     id: "webhooks",
     name: "Webhooks",
-    description: "POST every report event to your endpoint",
+    description: "POST new reports and status changes to your endpoint",
     icon: "Wh",
     iconBg: "#EA6C0C",
     action: "configure",

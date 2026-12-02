@@ -6,6 +6,11 @@ export type ChangelogEntry = {
 
 export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
   {
+    date: "2026-12-02",
+    title: "Clearer integration descriptions",
+    body: "Integration cards now say exactly what each one does today. Sentry links a report to the error the user just hit. GitHub Issues auto-close and Linear two-way sync are marked coming soon.",
+  },
+  {
     date: "2026-12-01",
     title: "Error monitoring and product analytics",
     body: "Saidloop now reports crashes to Sentry and measures product usage with PostHog, so we can fix bugs faster. Both use your account ID only, and session replays mask typed input and report content. The privacy policy lists them.",
