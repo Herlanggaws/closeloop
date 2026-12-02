@@ -37,15 +37,13 @@ ARG SENTRY_PROJECT=saidloop-web
 ENV SENTRY_ORG=${SENTRY_ORG}
 ENV SENTRY_PROJECT=${SENTRY_PROJECT}
 ENV NEXT_TELEMETRY_DISABLED=1
-RUN --mount=type=secret,id=SENTRY_AUTH_TOKEN \
-    token="$$(cat /run/secrets/SENTRY_AUTH_TOKEN)" && \
-    if [ -z "$$token" ]; then \
+RUN --mount=type=secret,id=SENTRY_AUTH_TOKEN,env=SENTRY_AUTH_TOKEN \
+    if [ -z "$$SENTRY_AUTH_TOKEN" ]; then \
       echo "SENTRY_AUTH_TOKEN is empty. Set the GitHub Actions secret SENTRY_AUTH_TOKEN." >&2; \
       exit 1; \
     fi && \
-    echo "SENTRY_AUTH_TOKEN=set" && \
-    SENTRY_AUTH_TOKEN="$$token" CI="$${CI:-true}" pnpm build && \
-    find .next/static -name '*.map' -delete
+    CI=true pnpm build && \
+    find .next/static -name '*.map' -type f -delete
 
 FROM base AS runner
 ARG NEXT_PUBLIC_SENTRY_DSN=
