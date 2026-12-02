@@ -1,0 +1,99 @@
+name: Sentry enrich E-0 read-only probe
+
+# One-shot, read-only prod Postgres probe for Match A/B coverage.
+# Does not migrate, write, or deploy. Remove after E-0 lands.
+
+on:
+  workflow_dispatch:
+
+jobs:
+  probe:
+    name: Read-only reports coverage query
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Query prod Postgres (SELECT only)
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          username: ${{ secrets.SSH_USER }}
+          password: ${{ secrets.SSH_PASSWORD }}
+          port: ${{ secrets.SSH_PORT || 22 }}
+          timeout: 60s
+          command_timeout: 5m
+          script_stop: true
+          script: |
+            set -euo pipefail
+            cd /home/xerv/closeloop
+            # Use the db container's own POSTGRES_* env (set at compose up). SELECT only.
+            docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -v ON_ERROR_STOP=1' <<'SQL'
+            \pset format aligned
+            \pset footer off
+            SELECT now() AS queried_at, current_user, current_database();
+
+            -- Coverage last 30 days: sentry_event_id in context + identify user_id
+            WITH recent AS (
+              SELECT
+                r.id,
+                r.platform,
+                CASE
+                  WHEN r.platform = 'web' THEN 'web'
+                  WHEN r.platform IN ('android', 'ios', 'flutter', 'react-native') THEN 'mobile'
+                  ELSE 'other'
+                END AS platform_group,
+                (NULLIF(btrim(r.context->>'sentry_event_id'), '') IS NOT NULL) AS has_sentry_event_id,
+                (rep.external_user_id IS NOT NULL AND btrim(rep.external_user_id) <> '') AS has_user_id
+              FROM reports r
+              LEFT JOIN reporters rep ON rep.id = r.reporter_id
+              WHERE r.created_at >= now() - interval '30 days'
+            )
+            SELECT
+              platform_group,
+              COUNT(*) AS reports,
+              COUNT(*) FILTER (WHERE has_sentry_event_id) AS with_sentry_event_id,
+              ROUND(100.0 * COUNT(*) FILTER (WHERE has_sentry_event_id) / NULLIF(COUNT(*), 0), 2) AS pct_sentry_event_id,
+              COUNT(*) FILTER (WHERE has_user_id) AS with_user_id,
+              ROUND(100.0 * COUNT(*) FILTER (WHERE has_user_id) / NULLIF(COUNT(*), 0), 2) AS pct_user_id,
+              COUNT(*) FILTER (WHERE has_sentry_event_id AND has_user_id) AS with_both,
+              COUNT(*) FILTER (WHERE NOT has_sentry_event_id AND has_user_id) AS user_id_only
+            FROM recent
+            GROUP BY ROLLUP (platform_group)
+            ORDER BY
+              CASE platform_group
+                WHEN 'web' THEN 1
+                WHEN 'mobile' THEN 2
+                WHEN 'other' THEN 3
+                ELSE 4
+              END;
+
+            -- Raw platform breakdown (sanity)
+            SELECT
+              platform,
+              COUNT(*) AS reports,
+              COUNT(*) FILTER (WHERE NULLIF(btrim(context->>'sentry_event_id'), '') IS NOT NULL) AS with_sentry_event_id,
+              COUNT(*) FILTER (
+                WHERE EXISTS (
+                  SELECT 1 FROM reporters rep
+                  WHERE rep.id = reports.reporter_id
+                    AND rep.external_user_id IS NOT NULL
+                    AND btrim(rep.external_user_id) <> ''
+                )
+              ) AS with_user_id
+            FROM reports
+            WHERE created_at >= now() - interval '30 days'
+            GROUP BY platform
+            ORDER BY reports DESC;
+
+            -- Sample non-PII: event_id length + whether user_id present (no values)
+            SELECT
+              platform,
+              length(context->>'sentry_event_id') AS sentry_event_id_len,
+              (rep.external_user_id IS NOT NULL AND btrim(rep.external_user_id) <> '') AS has_user_id,
+              r.created_at
+            FROM reports r
+            LEFT JOIN reporters rep ON rep.id = r.reporter_id
+            WHERE r.created_at >= now() - interval '30 days'
+              AND NULLIF(btrim(r.context->>'sentry_event_id'), '') IS NOT NULL
+            ORDER BY r.created_at DESC
+            LIMIT 5;
+            SQL
