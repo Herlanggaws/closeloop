@@ -41,7 +41,7 @@ function customApi(api: string | undefined): string | null {
   return trimmed;
 }
 
-const IOS_POD = `pod 'Saidloop', :git => 'https://github.com/XERV-Project/saidloop-ios.git', :tag => '0.1.0'`;
+const IOS_POD = `pod 'Saidloop', :git => 'https://github.com/XERV-Project/saidloop-ios.git', :tag => '0.1.1'`;
 
 function iosGuide(key: string, api: string | null): MobileSdkGuide {
   const start = api
@@ -59,7 +59,7 @@ function iosGuide(key: string, api: string | null): MobileSdkGuide {
         description:
           "In Xcode: File → Add Package Dependencies, paste the URL and add the Saidloop product. CocoaPods works too: add the pod, then run pod install.",
         fileLabel: "Swift Package Manager",
-        code: `https://github.com/XERV-Project/saidloop-ios  (from 0.1.0)
+        code: `https://github.com/XERV-Project/saidloop-ios  (from 0.1.1)
 
 # Or with CocoaPods, in your Podfile
 ${IOS_POD}`,

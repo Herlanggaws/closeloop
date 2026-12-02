@@ -28,7 +28,7 @@ describe("buildMobileSdkGuides", () => {
 
   it("uses the published coordinates", () => {
     assert.match(guide("ios").steps[0].code, /github\.com\/XERV-Project\/saidloop-ios/);
-    assert.match(guide("ios").steps[0].code, /:tag => '0\.1\.0'/);
+    assert.match(guide("ios").steps[0].code, /:tag => '0\.1\.1'/);
     assert.match(guide("android").steps[0].code, /implementation\("com\.saidloop:android:0\.1\.0"\)/);
     assert.match(guide("flutter").steps[0].code, /saidloop_flutter: \^0\.1\.0/);
   });
