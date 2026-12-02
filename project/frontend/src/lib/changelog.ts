@@ -7,6 +7,11 @@ export type ChangelogEntry = {
 export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
   {
     date: "2026-12-02",
+    title: "Sentry auth token and region in Integrations",
+    body: "Optional Sentry Internal Integration token and US, EU, or custom region settings let Saidloop validate your org on save and prepare stack-trace enrichment. Without a token, linking reports by event ID works as before.",
+  },
+  {
+    date: "2026-12-02",
     title: "Closing a GitHub issue marks the ticket fixed",
     body: "Close a GitHub issue opened from a ticket and Saidloop marks that ticket fixed and tells the reporter. Closing it as not planned leaves the ticket open. The integrations tour includes GitHub, and the GitHub Issues card no longer says auto-close is coming soon.",
   },
