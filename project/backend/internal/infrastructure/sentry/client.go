@@ -260,8 +260,8 @@ func (c *Client) SearchIssuesByUser(ctx context.Context, org, projectSlug, userI
 	org = strings.TrimSpace(org)
 	projectSlug = strings.TrimSpace(projectSlug)
 	userID = strings.TrimSpace(userID)
-	if org == "" || projectSlug == "" || userID == "" {
-		return nil, fmt.Errorf("org, project, and user id are required")
+	if org == "" || userID == "" {
+		return nil, fmt.Errorf("org and user id are required")
 	}
 	q := fmt.Sprintf(`user.id:"%s"`, userID)
 	u, err := url.Parse(c.baseURL + fmt.Sprintf("/api/0/organizations/%s/issues/", url.PathEscape(org)))
@@ -270,7 +270,9 @@ func (c *Client) SearchIssuesByUser(ctx context.Context, org, projectSlug, userI
 	}
 	params := u.Query()
 	params.Set("query", q)
-	params.Set("project", projectSlug)
+	if projectSlug != "" {
+		params.Set("project", projectSlug)
+	}
 	params.Set("start", start.UTC().Format(time.RFC3339))
 	params.Set("end", end.UTC().Format(time.RFC3339))
 	params.Set("limit", "3")
