@@ -38,9 +38,8 @@ ENV SENTRY_ORG=${SENTRY_ORG}
 ENV SENTRY_PROJECT=${SENTRY_PROJECT}
 ENV NEXT_TELEMETRY_DISABLED=1
 RUN --mount=type=secret,id=SENTRY_AUTH_TOKEN,env=SENTRY_AUTH_TOKEN \
-    if [ -z "$$SENTRY_AUTH_TOKEN" ]; then \
-      echo "SENTRY_AUTH_TOKEN is empty. Set the GitHub Actions secret SENTRY_AUTH_TOKEN." >&2; \
-      exit 1; \
+    if [ -z "$SENTRY_AUTH_TOKEN" ]; then \
+      echo "warning: SENTRY_AUTH_TOKEN not set, building without source map upload" >&2; \
     fi && \
     CI=true pnpm build && \
     find .next/static -name '*.map' -type f -delete
