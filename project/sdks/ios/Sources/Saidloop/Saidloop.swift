@@ -16,7 +16,7 @@ import UIKit
 /// ```
 @MainActor
 public enum Saidloop {
-    public static let defaultAPI = URL(string: "https://api.saidloop.com")!
+    public nonisolated static let defaultAPI = URL(string: "https://api.saidloop.com")!
 
     struct Config {
         var key: String
@@ -105,7 +105,7 @@ public enum Saidloop {
             "os": "iOS \(UIDevice.current.systemVersion)",
             "device": UIDevice.current.model,
             "screen": "\(Int(screen.width * scale)) × \(Int(screen.height * scale))",
-            "sdk": "ios/0.1.0",
+            "sdk": "ios/0.1.1",
         ]
         if let lastScreenName { ctx["screen_name"] = lastScreenName }
         return ctx
