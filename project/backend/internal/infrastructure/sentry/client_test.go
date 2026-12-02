@@ -253,6 +253,30 @@ func TestSearchIssuesByUser(t *testing.T) {
 	}
 }
 
+func TestSearchIssuesByUser_omitsProjectWhenEmpty(t *testing.T) {
+	c := newTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+		q := r.URL.Query()
+		if q.Get("project") != "" {
+			t.Fatalf("project param should be omitted, got %q", q.Get("project"))
+		}
+		if q.Get("query") != `user.id:"user-42"` {
+			t.Fatalf("query=%s", q.Get("query"))
+		}
+		_ = json.NewEncoder(w).Encode([]map[string]any{
+			{"id": "1", "shortId": "WEB-1", "title": "A", "lastSeen": "2026-01-01T00:00:00Z"},
+		})
+	})
+	start := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
+	end := time.Date(2026, 1, 2, 0, 0, 0, 0, time.UTC)
+	list, err := c.SearchIssuesByUser(context.Background(), "acme", "", "user-42", start, end)
+	if err != nil {
+		t.Fatalf("search: %v", err)
+	}
+	if len(list) != 1 {
+		t.Fatalf("want 1 issue, got %d", len(list))
+	}
+}
+
 func TestRateLimit429(t *testing.T) {
 	c := newTestClient(t, func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Retry-After", "30")
