@@ -21,17 +21,16 @@ jobs:
           port: ${{ secrets.SSH_PORT || 22 }}
           timeout: 60s
           command_timeout: 5m
-          script_stop: true
+          # heredoc + script_stop breaks; keep as one remote bash script
+          script_stop: false
           script: |
             set -euo pipefail
             cd /home/xerv/closeloop
-            # Use the db container's own POSTGRES_* env (set at compose up). SELECT only.
-            docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -v ON_ERROR_STOP=1' <<'SQL'
+            cat > /tmp/sentry-enrich-e0.sql <<'SQL'
             \pset format aligned
             \pset footer off
             SELECT now() AS queried_at, current_user, current_database();
 
-            -- Coverage last 30 days: sentry_event_id in context + identify user_id
             WITH recent AS (
               SELECT
                 r.id,
@@ -48,7 +47,7 @@ jobs:
               WHERE r.created_at >= now() - interval '30 days'
             )
             SELECT
-              platform_group,
+              COALESCE(platform_group, 'ALL') AS platform_group,
               COUNT(*) AS reports,
               COUNT(*) FILTER (WHERE has_sentry_event_id) AS with_sentry_event_id,
               ROUND(100.0 * COUNT(*) FILTER (WHERE has_sentry_event_id) / NULLIF(COUNT(*), 0), 2) AS pct_sentry_event_id,
@@ -59,14 +58,13 @@ jobs:
             FROM recent
             GROUP BY ROLLUP (platform_group)
             ORDER BY
-              CASE platform_group
+              CASE COALESCE(platform_group, 'ALL')
                 WHEN 'web' THEN 1
                 WHEN 'mobile' THEN 2
                 WHEN 'other' THEN 3
                 ELSE 4
               END;
 
-            -- Raw platform breakdown (sanity)
             SELECT
               platform,
               COUNT(*) AS reports,
@@ -84,7 +82,6 @@ jobs:
             GROUP BY platform
             ORDER BY reports DESC;
 
-            -- Sample non-PII: event_id length + whether user_id present (no values)
             SELECT
               platform,
               length(context->>'sentry_event_id') AS sentry_event_id_len,
@@ -97,3 +94,5 @@ jobs:
             ORDER BY r.created_at DESC
             LIMIT 5;
             SQL
+            docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -v ON_ERROR_STOP=1 -f -' < /tmp/sentry-enrich-e0.sql
+            rm -f /tmp/sentry-enrich-e0.sql
