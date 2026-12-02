@@ -2074,6 +2074,9 @@ func (s *Store) UpsertIntegration(ctx context.Context, projectID, provider strin
 			return Integration{}, ErrInvalidInput
 		}
 		cleaned = map[string]any{"api_key": apiKey, "team_id": teamID}
+		if secret := s.trackerWebhookSecretForSave(ctx, projectID, provider, config["webhook_secret"]); secret != "" {
+			cleaned["webhook_secret"] = secret
+		}
 	}
 	if provider == "jira" {
 		email, _ := cleaned["email"].(string)
@@ -2085,6 +2088,9 @@ func (s *Store) UpsertIntegration(ctx context.Context, projectID, provider strin
 		}
 		cleaned = map[string]any{
 			"email": email, "api_token": token, "site": site, "project_key": projectKey,
+		}
+		if secret := s.trackerWebhookSecretForSave(ctx, projectID, provider, config["webhook_secret"]); secret != "" {
+			cleaned["webhook_secret"] = secret
 		}
 	}
 	if provider == "gitlab" {

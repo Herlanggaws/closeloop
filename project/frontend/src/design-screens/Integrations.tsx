@@ -229,10 +229,12 @@ export function Integrations() {
   const [repoAddRequest, setRepoAddRequest] = useState(0);
   const [linearAPIKey, setLinearAPIKey] = useState("");
   const [linearTeamID, setLinearTeamID] = useState("");
+  const [linearWebhookSecret, setLinearWebhookSecret] = useState("");
   const [jiraEmail, setJiraEmail] = useState("");
   const [jiraToken, setJiraToken] = useState("");
   const [jiraSite, setJiraSite] = useState("");
   const [jiraProjectKey, setJiraProjectKey] = useState("");
+  const [jiraWebhookSecret, setJiraWebhookSecret] = useState("");
 
   useEffect(() => {
     const id = localStorage.getItem("closeloop_project");
@@ -305,6 +307,7 @@ export function Integrations() {
         if (linear) {
           setLinearAPIKey(linear.config.api_key || "");
           setLinearTeamID(linear.config.team_id || "");
+          setLinearWebhookSecret(linear.config.webhook_secret || "");
         }
         const jira = list.find((i) => i.provider === "jira");
         if (jira) {
@@ -312,6 +315,7 @@ export function Integrations() {
           setJiraToken(jira.config.api_token || "");
           setJiraSite(jira.config.site || "");
           setJiraProjectKey(jira.config.project_key || "");
+          setJiraWebhookSecret(jira.config.webhook_secret || "");
         }
 
         const params = new URLSearchParams(window.location.search);
@@ -542,11 +546,13 @@ export function Integrations() {
       } else if (provider === "linear") {
         setLinearAPIKey("");
         setLinearTeamID("");
+        setLinearWebhookSecret("");
       } else if (provider === "jira") {
         setJiraEmail("");
         setJiraToken("");
         setJiraSite("");
         setJiraProjectKey("");
+        setJiraWebhookSecret("");
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not disconnect");
@@ -898,11 +904,12 @@ export function Integrations() {
                               Linear
                             </h3>
                             <p className="mt-1 font-ds-ui text-[12.5px] text-[#737373]">
-                              Paste a personal API key and team id. Point Linear webhooks to{" "}
+                              Paste a personal API key and team id. To mark tickets fixed when
+                              an issue is Done, add a Linear webhook for Issues pointing to{" "}
                               <code className="font-ds-mono text-[11px]">
                                 {apiBase}/webhooks/linear
                               </code>{" "}
-                              for Done → fixed sync.
+                              and paste its signing secret below. Canceled issues are skipped.
                             </p>
                           </div>
                           <button
@@ -937,6 +944,12 @@ export function Integrations() {
                             onChange={setLinearTeamID}
                             placeholder="UUID from Linear team settings"
                           />
+                          <Field
+                            label="Webhook signing secret"
+                            value={linearWebhookSecret}
+                            onChange={setLinearWebhookSecret}
+                            placeholder="lin_wh_… from the Linear webhook page"
+                          />
                         </div>
                         <div className="mt-5 flex justify-end gap-2">
                           <button
@@ -955,6 +968,9 @@ export function Integrations() {
                               void saveAndClose("linear", {
                                 api_key: linearAPIKey.trim(),
                                 team_id: linearTeamID.trim(),
+                                ...(linearWebhookSecret.trim()
+                                  ? { webhook_secret: linearWebhookSecret.trim() }
+                                  : {}),
                               })
                             }
                             className="inline-flex h-9 cursor-pointer items-center rounded-md bg-[#171717] px-3 font-ds-sans text-[13px] font-medium text-white disabled:opacity-50"
@@ -976,10 +992,13 @@ export function Integrations() {
                               Jira Cloud
                             </h3>
                             <p className="mt-1 font-ds-ui text-[12.5px] text-[#737373]">
-                              Use an Atlassian API token. Webhook URL:{" "}
+                              Use an Atlassian API token. To mark tickets fixed on Done, add a
+                              Jira webhook for issue updates pointing to{" "}
                               <code className="font-ds-mono text-[11px]">
                                 {apiBase}/webhooks/jira
-                              </code>
+                              </code>{" "}
+                              with a secret, and paste the same secret below. Won&apos;t Do and
+                              Duplicate are skipped.
                             </p>
                           </div>
                           <button
@@ -1026,6 +1045,12 @@ export function Integrations() {
                             onChange={setJiraProjectKey}
                             placeholder="ENG"
                           />
+                          <Field
+                            label="Webhook secret"
+                            value={jiraWebhookSecret}
+                            onChange={setJiraWebhookSecret}
+                            placeholder="Same secret you set on the Jira webhook"
+                          />
                         </div>
                         <div className="mt-5 flex justify-end gap-2">
                           <button
@@ -1050,6 +1075,9 @@ export function Integrations() {
                                 api_token: jiraToken.trim(),
                                 site: jiraSite.trim(),
                                 project_key: jiraProjectKey.trim(),
+                                ...(jiraWebhookSecret.trim()
+                                  ? { webhook_secret: jiraWebhookSecret.trim() }
+                                  : {}),
                               })
                             }
                             className="inline-flex h-9 cursor-pointer items-center rounded-md bg-[#171717] px-3 font-ds-sans text-[13px] font-medium text-white disabled:opacity-50"
