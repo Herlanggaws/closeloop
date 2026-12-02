@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"slices"
+	"strconv"
 	"strings"
 )
 
@@ -52,6 +53,27 @@ func (s *Store) ExistingGitHubIssue(ctx context.Context, ticketID string) (Exter
 		}, true, nil
 	}
 	return ExternalIssue{}, false, nil
+}
+
+// FindTicketIDByGitHubIssue resolves the ticket linked to a GitHub issue.
+// Issue numbers repeat across repositories, so the match is repo plus number.
+func (s *Store) FindTicketIDByGitHubIssue(ctx context.Context, repo string, number int) (string, error) {
+	repo = strings.TrimSpace(repo)
+	if repo == "" || number <= 0 {
+		return "", ErrNotFound
+	}
+	var ticketID string
+	err := s.DB.QueryRowContext(ctx, `
+		SELECT ticket_id FROM ticket_events
+		WHERE kind = $1
+		  AND payload->>'repo' = $2
+		  AND payload->>'number' = $3
+		ORDER BY created_at DESC
+		LIMIT 1`, githubIssueCreatedKind, repo, strconv.Itoa(number)).Scan(&ticketID)
+	if err != nil {
+		return "", ErrNotFound
+	}
+	return ticketID, nil
 }
 
 func (s *Store) CreateGitHubIssueForTicket(

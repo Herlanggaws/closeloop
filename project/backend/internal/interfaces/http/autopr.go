@@ -181,6 +181,8 @@ func (s *Server) githubWebhook(c *gin.Context) {
 		s.handleGitHubInstallationEvent(c, body)
 	case "pull_request":
 		s.handleGitHubPullRequestEvent(c, body)
+	case "issues":
+		s.handleGitHubIssuesEvent(c, body)
 	default:
 		c.JSON(200, gin.H{"ok": true})
 	}
