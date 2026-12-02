@@ -2,10 +2,14 @@ package httpapi
 
 import (
 	"context"
+	"crypto/hmac"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"io"
 	"strings"
+	"time"
 
 	"github.com/closeloop/api/internal/application"
 	"github.com/closeloop/api/internal/infrastructure/jira"
@@ -102,6 +106,60 @@ func (s *Server) createTrackerIssue(c *gin.Context, provider string) {
 	c.JSON(status, gin.H{"issue": result.Issue, "existing": result.Existing})
 }
 
+// trackerWebhookMaxAge bounds how old a signed Linear delivery may be, so a captured
+// request cannot be replayed later.
+const trackerWebhookMaxAge = 5 * time.Minute
+
+// jiraNotFixedResolutions are Jira resolutions that close an issue without fixing it.
+var jiraNotFixedResolutions = map[string]bool{
+	"won't do": true, "won't fix": true, "wont do": true, "wont fix": true,
+	"duplicate": true, "cannot reproduce": true, "declined": true, "incomplete": true,
+}
+
+func validHexHMAC(secret string, body []byte, sig string) bool {
+	want, err := hex.DecodeString(strings.TrimSpace(sig))
+	if err != nil || len(want) == 0 {
+		return false
+	}
+	mac := hmac.New(sha256.New, []byte(secret))
+	mac.Write(body)
+	return hmac.Equal(mac.Sum(nil), want)
+}
+
+// syncSignedTrackerClose marks fixed every linked ticket whose project webhook secret
+// verifies the delivery. It answers 401 when tickets match but no secret verifies.
+func (s *Server) syncSignedTrackerClose(
+	c *gin.Context, provider, kind string, verify func(secret string) bool, externalIDs ...string,
+) {
+	ctx := c.Request.Context()
+	candidates, err := s.Store.FindTicketsByExternalIssue(ctx, kind, externalIDs...)
+	if err != nil {
+		mapErr(c, err)
+		return
+	}
+	if len(candidates) == 0 {
+		c.JSON(200, gin.H{"ok": true, "ignored": true})
+		return
+	}
+	var synced []string
+	for _, t := range candidates {
+		secret := s.Store.TrackerWebhookSecret(ctx, t.ProjectID, provider)
+		if secret == "" || !verify(secret) {
+			continue
+		}
+		if err := s.Store.SyncTicketFixedFromExternal(ctx, t.TicketID, provider); err != nil {
+			mapErr(c, err)
+			return
+		}
+		synced = append(synced, t.TicketID)
+	}
+	if len(synced) == 0 {
+		writeErr(c, 401, "INVALID_SIGNATURE", "webhook signature does not match a connected project")
+		return
+	}
+	c.JSON(200, gin.H{"ok": true, "ticket_id": synced[0], "ticket_ids": synced})
+}
+
 func (s *Server) linearWebhook(c *gin.Context) {
 	raw, err := io.ReadAll(c.Request.Body)
 	if err != nil {
@@ -109,9 +167,10 @@ func (s *Server) linearWebhook(c *gin.Context) {
 		return
 	}
 	var payload struct {
-		Action string `json:"action"`
-		Type   string `json:"type"`
-		Data   struct {
+		Action           string `json:"action"`
+		Type             string `json:"type"`
+		WebhookTimestamp int64  `json:"webhookTimestamp"`
+		Data             struct {
 			ID    string `json:"id"`
 			State struct {
 				Type string `json:"type"`
@@ -123,24 +182,21 @@ func (s *Server) linearWebhook(c *gin.Context) {
 		writeErr(c, 400, "INVALID_INPUT", "bad json")
 		return
 	}
-	stateType := strings.ToLower(payload.Data.State.Type)
-	stateName := strings.ToLower(payload.Data.State.Name)
-	closed := stateType == "completed" || stateType == "canceled" ||
-		stateName == "done" || stateName == "canceled" || stateName == "cancelled"
-	if !closed || payload.Data.ID == "" {
+	// Only a completed state means fixed. Canceled issues were dropped, not fixed.
+	completed := strings.EqualFold(payload.Data.State.Type, "completed")
+	if !completed || payload.Data.ID == "" {
 		c.JSON(200, gin.H{"ok": true, "ignored": true})
 		return
 	}
-	ticketID, err := s.Store.FindTicketIDByExternalIssue(c.Request.Context(), application.LinearIssueCreatedKind, payload.Data.ID)
-	if err != nil {
-		c.JSON(200, gin.H{"ok": true, "ignored": true})
+	sentAt := time.UnixMilli(payload.WebhookTimestamp)
+	if payload.WebhookTimestamp <= 0 || time.Since(sentAt).Abs() > trackerWebhookMaxAge {
+		writeErr(c, 401, "INVALID_SIGNATURE", "webhook timestamp missing or too old")
 		return
 	}
-	if err := s.Store.SyncTicketFixedFromExternal(c.Request.Context(), ticketID, "linear"); err != nil {
-		mapErr(c, err)
-		return
-	}
-	c.JSON(200, gin.H{"ok": true, "ticket_id": ticketID})
+	sig := c.GetHeader("Linear-Signature")
+	s.syncSignedTrackerClose(c, "linear", application.LinearIssueCreatedKind, func(secret string) bool {
+		return validHexHMAC(secret, raw, sig)
+	}, payload.Data.ID)
 }
 
 func (s *Server) jiraWebhook(c *gin.Context) {
@@ -152,12 +208,17 @@ func (s *Server) jiraWebhook(c *gin.Context) {
 	var payload struct {
 		WebhookEvent string `json:"webhookEvent"`
 		Issue        struct {
-			ID  string `json:"id"`
-			Key string `json:"key"`
+			ID     string `json:"id"`
+			Key    string `json:"key"`
+			Fields struct {
+				Resolution *struct {
+					Name string `json:"name"`
+				} `json:"resolution"`
+			} `json:"fields"`
 		} `json:"issue"`
 		Changelog struct {
 			Items []struct {
-				Field string `json:"field"`
+				Field    string `json:"field"`
 				ToString string `json:"toString"`
 			} `json:"items"`
 		} `json:"changelog"`
@@ -177,25 +238,18 @@ func (s *Server) jiraWebhook(c *gin.Context) {
 			break
 		}
 	}
-	if !closed {
+	if res := payload.Issue.Fields.Resolution; res != nil &&
+		jiraNotFixedResolutions[strings.ToLower(strings.TrimSpace(res.Name))] {
+		closed = false
+	}
+	if !closed || (payload.Issue.Key == "" && payload.Issue.ID == "") {
 		c.JSON(200, gin.H{"ok": true, "ignored": true})
 		return
 	}
-	ext := payload.Issue.Key
-	if ext == "" {
-		ext = payload.Issue.ID
-	}
-	ticketID, err := s.Store.FindTicketIDByExternalIssue(c.Request.Context(), application.JiraIssueCreatedKind, ext)
-	if err != nil && payload.Issue.ID != "" && payload.Issue.ID != ext {
-		ticketID, err = s.Store.FindTicketIDByExternalIssue(c.Request.Context(), application.JiraIssueCreatedKind, payload.Issue.ID)
-	}
-	if err != nil {
-		c.JSON(200, gin.H{"ok": true, "ignored": true})
-		return
-	}
-	if err := s.Store.SyncTicketFixedFromExternal(c.Request.Context(), ticketID, "jira"); err != nil {
-		mapErr(c, err)
-		return
-	}
-	c.JSON(200, gin.H{"ok": true, "ticket_id": ticketID})
+	// Jira Cloud sends X-Hub-Signature: sha256=<hex HMAC of the body> when the
+	// webhook has a secret.
+	sig := strings.TrimPrefix(strings.TrimSpace(c.GetHeader("X-Hub-Signature")), "sha256=")
+	s.syncSignedTrackerClose(c, "jira", application.JiraIssueCreatedKind, func(secret string) bool {
+		return validHexHMAC(secret, raw, sig)
+	}, payload.Issue.Key, payload.Issue.ID)
 }

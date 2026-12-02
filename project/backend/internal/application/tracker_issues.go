@@ -172,28 +172,6 @@ func (s *Store) issueCopy(ctx context.Context, ticket Ticket, webURL string) (ti
 	return title, body
 }
 
-// FindTicketIDByExternalIssue looks up a ticket that was linked to an external issue id/key.
-func (s *Store) FindTicketIDByExternalIssue(ctx context.Context, kind, externalID string) (string, error) {
-	externalID = strings.TrimSpace(externalID)
-	if externalID == "" {
-		return "", ErrNotFound
-	}
-	var ticketID string
-	err := s.DB.QueryRowContext(ctx, `
-		SELECT ticket_id FROM ticket_events
-		WHERE kind = $1
-		  AND (
-		    payload->>'id' = $2
-		    OR payload->>'key' = $2
-		  )
-		ORDER BY created_at DESC
-		LIMIT 1`, kind, externalID).Scan(&ticketID)
-	if err != nil {
-		return "", ErrNotFound
-	}
-	return ticketID, nil
-}
-
 // SyncTicketFixedFromExternal marks a ticket fixed when an external tracker closes the linked issue.
 func (s *Store) SyncTicketFixedFromExternal(ctx context.Context, ticketID, actor string) error {
 	ticket, err := s.GetTicket(ctx, ticketID)
@@ -218,4 +196,78 @@ func (s *Store) SyncTicketFixedFromExternal(ctx context.Context, ticketID, actor
 	_ = s.EnqueueSlackNotify(ctx, ticket.ProjectID, ev)
 	_ = s.EnqueueOutboundWebhook(ctx, ticket.ProjectID, ev)
 	return nil
+}
+
+// trackerWebhookSecretForSave returns the Linear/Jira webhook signing secret to store.
+// A blank or redacted value keeps the secret already saved, so re-saving the form
+// without retyping the secret does not turn signature checks off.
+func (s *Store) trackerWebhookSecretForSave(ctx context.Context, projectID, provider string, incoming any) string {
+	secret, _ := incoming.(string)
+	secret = strings.TrimSpace(secret)
+	if secret != "" && secret != RedactedToken {
+		return secret
+	}
+	return s.TrackerWebhookSecret(ctx, projectID, provider)
+}
+
+// TrackerWebhookSecret returns the signing secret saved for a project's Linear or Jira
+// webhook, or "" when none is set. Inbound webhooks without a secret are rejected.
+func (s *Store) TrackerWebhookSecret(ctx context.Context, projectID, provider string) string {
+	raw, err := s.GetIntegrationConfig(ctx, projectID, provider)
+	if err != nil {
+		return ""
+	}
+	var cfg struct {
+		WebhookSecret string `json:"webhook_secret"`
+	}
+	if json.Unmarshal(raw, &cfg) != nil {
+		return ""
+	}
+	secret := strings.TrimSpace(cfg.WebhookSecret)
+	if secret == RedactedToken {
+		return ""
+	}
+	return secret
+}
+
+// ExternalIssueTicket is a ticket linked to an issue in an external tracker.
+type ExternalIssueTicket struct {
+	TicketID  string
+	ProjectID string
+}
+
+// FindTicketsByExternalIssue lists tickets linked to an external issue id or key.
+// Jira keys such as ENG-9 repeat across Jira sites, so callers must
+// check each candidate's project webhook secret instead of trusting the first match.
+func (s *Store) FindTicketsByExternalIssue(ctx context.Context, kind string, externalIDs ...string) ([]ExternalIssueTicket, error) {
+	ids := make([]string, 0, len(externalIDs))
+	for _, id := range externalIDs {
+		if id = strings.TrimSpace(id); id != "" {
+			ids = append(ids, id)
+		}
+	}
+	if len(ids) == 0 {
+		return nil, nil
+	}
+	rows, err := s.DB.QueryContext(ctx, `
+		SELECT DISTINCT ON (e.ticket_id) e.ticket_id, t.project_id
+		FROM ticket_events e
+		JOIN tickets t ON t.id = e.ticket_id
+		WHERE e.kind = $1
+		  AND (e.payload->>'id' = ANY($2::text[]) OR e.payload->>'key' = ANY($2::text[]))
+		ORDER BY e.ticket_id, e.created_at DESC
+		LIMIT 50`, kind, ids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []ExternalIssueTicket
+	for rows.Next() {
+		var t ExternalIssueTicket
+		if err := rows.Scan(&t.TicketID, &t.ProjectID); err != nil {
+			return nil, err
+		}
+		out = append(out, t)
+	}
+	return out, rows.Err()
 }
