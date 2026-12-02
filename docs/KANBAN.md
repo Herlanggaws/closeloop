@@ -30,6 +30,7 @@ Design source: `closeloop.pen`, read via Pencil MCP. **Code work to match the No
 | TECH | Preview index | `/preview` lists all design screens |
 | TECH | Report test automation | `pnpm test:reports` / `:ui` / `:all`; CI `report-tests.yml`. Last UI run Nov 17: 5/5 pass ([Report UI Issues](./Report%20UI%20Issues.md)) |
 | OPS | GitHub App production guide | [GitHub App Production Setup](./GitHub%20App%20Production%20Setup.md) |
+| OPS | Deploy failure alert | Timeout koneksi SSH 60s + retry sekali di rollout production. Deploy yang gagal buka GitHub issue berlabel `deploy-failed` (nama commit, link run, step yang gagal); kalau issue open dengan label itu sudah ada, tambah comment. Deploy yang sukses nutup issue tersebut (1 Dec). 2 Dec: konflik sama perubahan devops di-resolve, kedua step SSH (termasuk retry) pakai `secrets.SSH_PORT || 22`. Belum merge ke dev (PR #77) |
 
 ### Screens (UI + wiring status)
 
@@ -268,6 +269,11 @@ Status Nov 22: D-10, D-20 dan D-21 done di kode. Go-live billing masih open (M5)
 - [ ] Downgrade freeze lanjutan: owner belum bisa milih project mana yang tetep aktif (sekarang yang paling lama); widget di project beku cuma nampilin error kirim biasa
 - [x] Tombol "Log in" balik lagi di nav landing (desktop + menu mobile) ke `/login`, buat jualan Indie (23 Nov). Test: `landing nav has a Log in link` di `e2e/marketing.spec.ts`
 - [x] Section Mobile SDK di Integrations (26 Nov): iOS (SPM + CocoaPods), Android (Maven Central), Flutter (pub.dev), React Native (Soon). Test `mobile-sdk.test.ts`
+- [x] Copy kartu Sentry di Integrations dijujurin (2 Des): "Link each report to the Sentry error the user just hit". Kodenya cuma nyambungin lewat Sentry event ID terakhir di browser, gak ada match by user/release. Pen ikut diubah. Integrasi ini nempelin konteks ke laporan, bukan bikin tiket dari error Sentry (Sentry → Inbox belum ada)
+- [x] Copy semua kartu Integrations dijujurin (2 Des): GitHub Issues "auto-close coming soon" (event `issues` belum di-handle), Linear "two-way sync coming soon" (cuma Linear Done → fixed), Jira "close tickets on Done", Webhooks "new reports and status changes". Tour integrations ikut. Pen + changelog diupdate
+- [ ] SECURITY: `/webhooks/jira` dan `/webhooks/linear` belum verifikasi signature/secret, siapa pun bisa nandain tiket fixed + email reporter. Issue canceled juga dianggap fixed
+- [ ] GitHub Issues auto-close: handle event `issues` closed di webhook GitHub App → SyncTicketFixedFromExternal
+- [ ] Linear two-way sync: push status Saidloop ke Linear
 - [ ] React Native (ditunda, keputusan Herlangga 26 Nov: tetap "Soon"): publish `@saidloop/react-native` ke npm, lalu set `REACT_NATIVE_PUBLISHED=true` di `lib/mobile-sdk.ts` (juga install page S-04/S-04b masih nampilin `npm install` RN)
 - [x] Flutter: `saidloop_flutter` 0.1.0 di pub.dev udah di-un-retract lagi (26 Nov), `^0.1.0` resolve
 - [ ] Tambah frame Mobile SDK ke S-13 di `closeloop.pen`
