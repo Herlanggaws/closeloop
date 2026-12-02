@@ -42,11 +42,16 @@ jobs:
         with:
           context: ./project/frontend
           push: true
-          # Sentry/PostHog stay off until these repo variables are set (Settings > Variables > Actions).
+          # DSN/PostHog stay off until those repo variables are set (Settings > Variables).
+          # SENTRY_AUTH_TOKEN is a BuildKit secret (not a build-arg) so it is not baked into a layer.
           build-args: |
             NEXT_PUBLIC_API_URL=https://api.saidloop.com
             NEXT_PUBLIC_SENTRY_DSN=${{ vars.NEXT_PUBLIC_SENTRY_DSN }}
             NEXT_PUBLIC_POSTHOG_KEY=${{ vars.NEXT_PUBLIC_POSTHOG_KEY }}
+            SENTRY_ORG=xerv-project
+            SENTRY_PROJECT=saidloop-web
+          secrets: |
+            SENTRY_AUTH_TOKEN=${{ secrets.SENTRY_AUTH_TOKEN }}
           tags: |
             ghcr.io/xervproject-cloud/closeloop-frontend:latest
             ghcr.io/xervproject-cloud/closeloop-frontend:${{ github.sha }}

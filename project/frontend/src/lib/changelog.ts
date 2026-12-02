@@ -7,6 +7,11 @@ export type ChangelogEntry = {
 export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
   {
     date: "2026-12-02",
+    title: "Closing a GitHub issue marks the ticket fixed",
+    body: "Close a GitHub issue opened from a ticket and Saidloop marks that ticket fixed and tells the reporter. Closing it as not planned leaves the ticket open. The integrations tour includes GitHub, and the GitHub Issues card no longer says auto-close is coming soon.",
+  },
+  {
+    date: "2026-12-02",
     title: "iOS SDK 0.1.1",
     body: "Saidloop for iOS is now at 0.1.1. Install via Swift Package Manager or CocoaPods from tag 0.1.1; this release clears a Swift 6 concurrency warning around the default API URL.",
   },
@@ -18,7 +23,7 @@ export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
   {
     date: "2026-12-02",
     title: "Clearer integration descriptions",
-    body: "Integration cards now say exactly what each one does today. Sentry links a report to the error the user just hit. GitHub Issues auto-close and Linear two-way sync are marked coming soon.",
+    body: "Integration cards now say exactly what each one does today. Sentry links a report to the error the user just hit. Linear two-way sync is marked coming soon.",
   },
   {
     date: "2026-12-01",
