@@ -39,14 +39,21 @@ jobs:
 
       - name: Build and push frontend image
         uses: docker/build-push-action@v6
+        env:
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
         with:
           context: ./project/frontend
           push: true
-          # Sentry/PostHog stay off until these repo variables are set (Settings > Variables > Actions).
+          # DSN and PostHog stay off until those repo variables are set.
+          # The auth token is a BuildKit secret (secret-envs), not a build-arg, so it is not baked into a layer.
           build-args: |
             NEXT_PUBLIC_API_URL=https://api.saidloop.com
             NEXT_PUBLIC_SENTRY_DSN=${{ vars.NEXT_PUBLIC_SENTRY_DSN }}
             NEXT_PUBLIC_POSTHOG_KEY=${{ vars.NEXT_PUBLIC_POSTHOG_KEY }}
+            SENTRY_ORG=xerv-project
+            SENTRY_PROJECT=saidloop-web
+          secret-envs: |
+            SENTRY_AUTH_TOKEN=SENTRY_AUTH_TOKEN
           tags: |
             ghcr.io/xervproject-cloud/closeloop-frontend:latest
             ghcr.io/xervproject-cloud/closeloop-frontend:${{ github.sha }}
