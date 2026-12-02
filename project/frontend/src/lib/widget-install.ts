@@ -145,7 +145,8 @@ Saidloop.init(this, "${key}", api = "${API_URL}")`,
         fileLabel: "AppDelegate.swift",
         description: "Add the Swift Package, then start with your public key.",
         code: `// Package.swift / Xcode → Add Package
-// https://github.com/XERV-Project/saidloop-ios
+// https://github.com/XERV-Project/saidloop-ios  (from 0.1.1)
+// Or CocoaPods: pod 'Saidloop', :git => 'https://github.com/XERV-Project/saidloop-ios.git', :tag => '0.1.1'
 
 import Saidloop
 
@@ -159,7 +160,7 @@ Saidloop.start(key: "${key}", api: URL(string: "${API_URL}")!)`,
   saidloop_flutter: ^0.1.0
 
 # ios/Podfile, inside target 'Runner' (until the iOS SDK is on CocoaPods trunk)
-pod 'Saidloop', :git => 'https://github.com/XERV-Project/saidloop-ios.git', :tag => '0.1.0'
+pod 'Saidloop', :git => 'https://github.com/XERV-Project/saidloop-ios.git', :tag => '0.1.1'
 
 // main.dart
 import 'package:saidloop_flutter/saidloop_flutter.dart';
@@ -307,7 +308,8 @@ Saidloop.identify(userId = "user_123", appVersion = "1.0.0")
 // Saidloop.show() // or enable shake`;
     case "ios":
       return `// Package.swift / Xcode → Add Package
-// https://github.com/XERV-Project/saidloop-ios
+// https://github.com/XERV-Project/saidloop-ios  (from 0.1.1)
+// Or CocoaPods: pod 'Saidloop', :git => 'https://github.com/XERV-Project/saidloop-ios.git', :tag => '0.1.1'
 
 import Saidloop
 

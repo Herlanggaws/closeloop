@@ -1,6 +1,6 @@
 Pod::Spec.new do |s|
   s.name          = 'Saidloop'
-  s.version       = '0.1.0'
+  s.version       = '0.1.1'
   s.summary       = 'In-app bug reports and feedback for iOS that your coding agent can fix via MCP.'
   s.description   = <<-DESC
     Saidloop adds a native report sheet to your iOS app: users shake the phone or you call
