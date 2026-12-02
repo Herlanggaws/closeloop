@@ -242,11 +242,7 @@ func isSentryRetryable(err error) bool {
 	if errors.As(err, &netErr) {
 		return true
 	}
-	msg := err.Error()
-	if strings.Contains(msg, "sentry api returned 5") {
-		return true
-	}
-	return false
+	return strings.Contains(err.Error(), "sentry api returned 5")
 }
 
 func enrichSentryForReport(
