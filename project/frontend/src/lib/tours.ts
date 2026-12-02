@@ -200,7 +200,7 @@ export const TOURS: Record<string, TourDefinition> = {
         side: "below",
         tag: "INTEGRATIONS",
         title: "Send reports where you already work",
-        body: "Post new reports to Slack, or push them to GitHub Issues, Linear or Jira. Close the issue there and Saidloop marks the ticket fixed and tells the reporter.",
+        body: "Post new reports to Slack, or push them to GitHub Issues, Linear or Jira. Close the issue in Linear or Jira and Saidloop marks the ticket fixed and tells the reporter. GitHub Issues auto-close is coming soon.",
       },
       {
         target: "integrations-debug",
