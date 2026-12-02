@@ -54,7 +54,7 @@ const NOTIFY_CATALOG: CatalogItem[] = [
   {
     id: "github_issues",
     name: "GitHub Issues",
-    description: "Create issues from tickets · auto-close coming soon",
+    description: "Create issues from tickets",
     icon: "GH",
     iconBg: "#171717",
     action: "configure",

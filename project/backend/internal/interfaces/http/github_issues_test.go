@@ -1,8 +1,14 @@
 package httpapi
 
 import (
+	"bytes"
 	"context"
+	"crypto/hmac"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
 	"net/http"
+	"net/http/httptest"
 	"testing"
 
 	"github.com/closeloop/api/internal/application"
@@ -132,5 +138,137 @@ func TestR_GHISSUE_03_UpstreamError(t *testing.T) {
 	code, body := h.do(http.MethodPost, "/api/tickets/"+ticketID+"/github-issue", map[string]any{}, h.authHeaders(seed.AccessToken))
 	if code != 502 {
 		t.Fatalf("want 502, got %d %v", code, body)
+	}
+}
+
+func linkGitHubIssue(t *testing.T, h *reportHarness, repo string) (seededProject, string) {
+	t.Helper()
+	seed := h.seedUserProject("indie")
+	h.server.GitHubIssueCreator = &fakeIssueCreator{}
+	code, put := h.do(http.MethodPut, "/api/projects/"+seed.ProjectID+"/integrations/github_app", map[string]any{
+		"config": map[string]any{
+			"installation_id": 99,
+			"account_login":   "acme",
+			"repo_full_name":  repo,
+			"default_branch":  "main",
+		},
+	}, h.authHeaders(seed.AccessToken))
+	if code != 200 {
+		t.Fatalf("put github_app: %d %v", code, put)
+	}
+	ticketID, _, _, _, _ := h.ingestReport(seed.PublicKey, map[string]any{
+		"type": "bug", "message": "needs github close sync", "platform": "web",
+	})
+	code, created := h.do(http.MethodPost, "/api/tickets/"+ticketID+"/github-issue", map[string]any{}, h.authHeaders(seed.AccessToken))
+	if code != 201 {
+		t.Fatalf("create issue: %d %v", code, created)
+	}
+	return seed, ticketID
+}
+
+func ticketStatus(t *testing.T, h *reportHarness, seed seededProject, ticketID string) string {
+	t.Helper()
+	code, detail := h.do(http.MethodGet, "/api/tickets/"+ticketID, nil, h.authHeaders(seed.AccessToken))
+	if code != 200 {
+		t.Fatalf("detail: %d %v", code, detail)
+	}
+	ticket, _ := detail["ticket"].(map[string]any)
+	status, _ := ticket["status"].(string)
+	return status
+}
+
+func postGitHubEvent(t *testing.T, h *reportHarness, event string, payload any, signature string) (int, map[string]any) {
+	t.Helper()
+	body, err := json.Marshal(payload)
+	if err != nil {
+		t.Fatalf("marshal: %v", err)
+	}
+	const secret = "whsec-test"
+	h.server.Cfg.GitHubAppWebhookSecret = secret
+	if signature == "" {
+		mac := hmac.New(sha256.New, []byte(secret))
+		mac.Write(body)
+		signature = "sha256=" + hex.EncodeToString(mac.Sum(nil))
+	}
+	req := httptest.NewRequest(http.MethodPost, "/webhooks/github", bytes.NewReader(body))
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("X-Hub-Signature-256", signature)
+	req.Header.Set("X-GitHub-Event", event)
+	rec := httptest.NewRecorder()
+	h.router.ServeHTTP(rec, req)
+	var out map[string]any
+	if rec.Body.Len() > 0 {
+		if err := json.Unmarshal(rec.Body.Bytes(), &out); err != nil {
+			t.Fatalf("decode webhook %d: %v body=%s", rec.Code, err, rec.Body.String())
+		}
+	}
+	return rec.Code, out
+}
+
+func githubIssueClosed(repo string, number int, stateReason string) map[string]any {
+	return map[string]any{
+		"action": "closed",
+		"issue": map[string]any{
+			"number":       number,
+			"state_reason": stateReason,
+		},
+		"repository": map[string]any{"full_name": repo},
+	}
+}
+
+func TestGitHubWebhook_IssueClosedCompletedMarksFixed(t *testing.T) {
+	h := newReportHarness(t)
+	seed, ticketID := linkGitHubIssue(t, h, "acme/app")
+
+	code, body := postGitHubEvent(t, h, "issues", githubIssueClosed("acme/app", 42, "completed"), "")
+	if code != 200 {
+		t.Fatalf("webhook: %d %v", code, body)
+	}
+	if body["ticket_id"] != ticketID {
+		t.Fatalf("ticket_id=%v want %s", body["ticket_id"], ticketID)
+	}
+	if status := ticketStatus(t, h, seed, ticketID); status != "fixed" {
+		t.Fatalf("status=%s", status)
+	}
+}
+
+func TestGitHubWebhook_IssueClosedNotPlannedStaysOpen(t *testing.T) {
+	h := newReportHarness(t)
+	seed, ticketID := linkGitHubIssue(t, h, "acme/app")
+
+	code, body := postGitHubEvent(t, h, "issues", githubIssueClosed("acme/app", 42, "not_planned"), "")
+	if code != 200 {
+		t.Fatalf("webhook: %d %v", code, body)
+	}
+	if status := ticketStatus(t, h, seed, ticketID); status != "open" {
+		t.Fatalf("status=%s", status)
+	}
+}
+
+func TestGitHubWebhook_IssueClosedOtherRepoSameNumberIgnored(t *testing.T) {
+	h := newReportHarness(t)
+	first, firstTicket := linkGitHubIssue(t, h, "acme/app")
+	second, secondTicket := linkGitHubIssue(t, h, "other/lib")
+
+	code, body := postGitHubEvent(t, h, "issues", githubIssueClosed("acme/app", 42, "completed"), "")
+	if code != 200 {
+		t.Fatalf("webhook: %d %v", code, body)
+	}
+	if body["ticket_id"] != firstTicket {
+		t.Fatalf("ticket_id=%v want %s", body["ticket_id"], firstTicket)
+	}
+	if status := ticketStatus(t, h, first, firstTicket); status != "fixed" {
+		t.Fatalf("acme/app status=%s", status)
+	}
+	if status := ticketStatus(t, h, second, secondTicket); status != "open" {
+		t.Fatalf("other/lib status=%s", status)
+	}
+}
+
+func TestGitHubWebhook_IssueClosedBadSignature(t *testing.T) {
+	h := newReportHarness(t)
+	code, body := postGitHubEvent(t, h, "issues", githubIssueClosed("acme/app", 42, "completed"), "sha256=deadbeef")
+	if code != 401 {
+		t.Fatalf("want 401, got %d %v", code, body)
 	}
 }

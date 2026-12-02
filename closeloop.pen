@@ -108971,7 +108971,7 @@
               "content": "Send reports where you already work"
             },
             "qFnQ6": {
-              "content": "Post new reports to Slack, or push them to GitHub Issues, Linear or Jira. Close the issue in Linear or Jira and Saidloop marks the ticket fixed and tells the reporter. GitHub Issues auto-close is coming soon."
+              "content": "Post new reports to Slack, or push them to GitHub Issues, Linear or Jira. Close the issue there and Saidloop marks the ticket fixed and tells the reporter."
             },
             "dAOlL": {
               "enabled": true,
@@ -155169,7 +155169,7 @@
                                   "fill": "$text-secondary",
                                   "textGrowth": "fixed-width",
                                   "width": "fill_container",
-                                  "content": "Create issues from tickets · auto-close coming soon",
+                                  "content": "Create issues from tickets",
                                   "lineHeight": 1.45,
                                   "fontFamily": "$font-ui",
                                   "fontSize": 12.5,
