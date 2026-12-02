@@ -86,7 +86,7 @@ const DEBUG_CATALOG: CatalogItem[] = [
   {
     id: "sentry",
     name: "Sentry",
-    description: "Link reports to errors by user and release",
+    description: "Link each report to the Sentry error the user just hit",
     icon: "Se",
     iconBg: "#362D59",
     action: "configure",

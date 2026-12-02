@@ -268,6 +268,7 @@ Status Nov 22: D-10, D-20 dan D-21 done di kode. Go-live billing masih open (M5)
 - [ ] Downgrade freeze lanjutan: owner belum bisa milih project mana yang tetep aktif (sekarang yang paling lama); widget di project beku cuma nampilin error kirim biasa
 - [x] Tombol "Log in" balik lagi di nav landing (desktop + menu mobile) ke `/login`, buat jualan Indie (23 Nov). Test: `landing nav has a Log in link` di `e2e/marketing.spec.ts`
 - [x] Section Mobile SDK di Integrations (26 Nov): iOS (SPM + CocoaPods), Android (Maven Central), Flutter (pub.dev), React Native (Soon). Test `mobile-sdk.test.ts`
+- [x] Copy kartu Sentry di Integrations dijujurin (2 Des): "Link each report to the Sentry error the user just hit". Kodenya cuma nyambungin lewat Sentry event ID terakhir di browser, gak ada match by user/release. Pen ikut diubah. Integrasi ini nempelin konteks ke laporan, bukan bikin tiket dari error Sentry (Sentry → Inbox belum ada)
 - [ ] React Native (ditunda, keputusan Herlangga 26 Nov: tetap "Soon"): publish `@saidloop/react-native` ke npm, lalu set `REACT_NATIVE_PUBLISHED=true` di `lib/mobile-sdk.ts` (juga install page S-04/S-04b masih nampilin `npm install` RN)
 - [x] Flutter: `saidloop_flutter` 0.1.0 di pub.dev udah di-un-retract lagi (26 Nov), `^0.1.0` resolve
 - [ ] Tambah frame Mobile SDK ke S-13 di `closeloop.pen`
