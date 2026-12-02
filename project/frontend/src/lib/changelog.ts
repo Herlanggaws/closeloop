@@ -7,6 +7,11 @@ export type ChangelogEntry = {
 export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
   {
     date: "2026-12-02",
+    title: "Sentry auth token and region in Integrations",
+    body: "Optional Sentry Internal Integration token and US, EU, or custom region settings let Saidloop validate your org on save and prepare stack-trace enrichment. Without a token, linking reports by event ID works as before.",
+  },
+  {
+    date: "2026-12-02",
     title: "Linear and Jira webhooks now need a signing secret",
     body: "Saidloop only marks a ticket fixed from Linear or Jira when the webhook is signed with the secret you saved in Integrations. Canceled Linear issues and Jira issues closed as Won't Do or Duplicate no longer mark tickets fixed. If you already use this sync, add the secret once to keep it working.",
   },

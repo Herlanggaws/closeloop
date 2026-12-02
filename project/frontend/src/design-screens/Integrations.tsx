@@ -9,6 +9,11 @@ import { RepositoriesSection } from "@/components/repos/RepositoriesSection";
 import { api } from "@/lib/api";
 import { asConfig, parseIntegrationConfig } from "@/lib/integration-config";
 import { AUTO_PR_VISIBLE, planAtLeast, planInfo, type PlanId } from "@/lib/plans";
+import {
+  inferSentryRegion,
+  sentryBaseURL,
+  type SentryRegion,
+} from "@/lib/sentry-integration";
 import type { MeResponse } from "@/lib/usage";
 
 type Integration = {
@@ -202,6 +207,9 @@ export function Integrations() {
 
   const [sentryOrg, setSentryOrg] = useState("");
   const [sentryProject, setSentryProject] = useState("");
+  const [sentryToken, setSentryToken] = useState("");
+  const [sentryRegion, setSentryRegion] = useState<SentryRegion>("us");
+  const [sentryCustomURL, setSentryCustomURL] = useState("");
   const [posthogHost, setPosthogHost] = useState("https://us.posthog.com");
   const [posthogProject, setPosthogProject] = useState("");
   const [slackWebhook, setSlackWebhook] = useState("");
@@ -271,6 +279,12 @@ export function Integrations() {
         if (sentry) {
           setSentryOrg(sentry.config.org || "");
           setSentryProject(sentry.config.project || "");
+          const { region, customURL } = inferSentryRegion(sentry.config.base_url || "");
+          setSentryRegion(region);
+          setSentryCustomURL(customURL);
+          if (sentry.config.token) {
+            setSentryToken(String(sentry.config.token));
+          }
         }
         if (posthog) {
           setPosthogHost(posthog.config.host || "https://us.posthog.com");
@@ -465,6 +479,13 @@ export function Integrations() {
         setWebhookSecret(saved.secret || "");
         setWebhookEvents(webhookEventsFromConfig(res.integration.config));
       }
+      if (provider === "sentry") {
+        const saved = asConfig(res.integration.config);
+        if (saved.token) setSentryToken(String(saved.token));
+        const { region, customURL } = inferSentryRegion(saved.base_url || "");
+        setSentryRegion(region);
+        setSentryCustomURL(customURL);
+      }
       return true;
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not save");
@@ -523,6 +544,9 @@ export function Integrations() {
       if (provider === "sentry") {
         setSentryOrg("");
         setSentryProject("");
+        setSentryToken("");
+        setSentryRegion("us");
+        setSentryCustomURL("");
       } else if (provider === "posthog") {
         setPosthogHost("https://us.posthog.com");
         setPosthogProject("");
@@ -653,6 +677,18 @@ export function Integrations() {
   ) {
     const ok = await saveProvider(provider, config);
     if (ok) setConfigureModal(null);
+  }
+
+  async function saveSentry() {
+    const config: Record<string, string> = {
+      org: sentryOrg.trim(),
+      project: sentryProject.trim(),
+      base_url: sentryBaseURL(sentryRegion, sentryCustomURL),
+    };
+    if (sentryToken.trim()) {
+      config.token = sentryToken.trim();
+    }
+    await saveAndClose("sentry", config);
   }
 
   return (
@@ -1437,7 +1473,8 @@ export function Integrations() {
                             <p className="mt-1 font-ds-ui text-[12.5px] text-[#737373]">
                               Links use{" "}
                               <code className="font-ds-mono text-[12px]">sentry_event_id</code> from
-                              report context.
+                              report context. Add an auth token to pull stack traces into tickets
+                              (optional).
                             </p>
                           </div>
                           <button
@@ -1449,6 +1486,17 @@ export function Integrations() {
                             ×
                           </button>
                         </div>
+                        <p className="mt-3 font-ds-ui text-[11.5px] leading-relaxed text-[#737373]">
+                          Create a Sentry Internal Integration (Settings → Developer Settings →
+                          Custom Integrations) with read-only scopes{" "}
+                          <code className="font-ds-mono text-[11px]">org:read</code>,{" "}
+                          <code className="font-ds-mono text-[11px]">project:read</code>, and{" "}
+                          <code className="font-ds-mono text-[11px]">event:read</code>. For
+                          user-time matching, use the same{" "}
+                          <code className="font-ds-mono text-[11px]">user.id</code> in Saidloop{" "}
+                          <code className="font-ds-mono text-[11px]">identify()</code> and Sentry{" "}
+                          <code className="font-ds-mono text-[11px]">setUser()</code>.
+                        </p>
                         {sentryConnected && (
                           <button
                             type="button"
@@ -1473,6 +1521,67 @@ export function Integrations() {
                             placeholder="web-app"
                           />
                         </div>
+                        <div className="mt-3 flex flex-col gap-3">
+                          <div>
+                            <span className="font-ds-ui text-xs font-medium text-[#171717]">
+                              Region
+                            </span>
+                            <div className="mt-1.5 flex flex-wrap gap-2">
+                              {(
+                                [
+                                  ["us", "US (sentry.io)"],
+                                  ["eu", "EU (de.sentry.io)"],
+                                  ["custom", "Custom URL"],
+                                ] as const
+                              ).map(([id, label]) => (
+                                <button
+                                  key={id}
+                                  type="button"
+                                  onClick={() => setSentryRegion(id)}
+                                  className={`inline-flex h-8 cursor-pointer items-center rounded-md border px-2.5 font-ds-ui text-[12px] ${
+                                    sentryRegion === id
+                                      ? "border-[#171717] bg-[#171717] text-white"
+                                      : "border-[#1717171F] bg-white text-[#171717]"
+                                  }`}
+                                >
+                                  {label}
+                                </button>
+                              ))}
+                            </div>
+                            {sentryRegion === "custom" ? (
+                              <input
+                                type="url"
+                                value={sentryCustomURL}
+                                onChange={(e) => setSentryCustomURL(e.target.value)}
+                                placeholder="https://sentry.example.com"
+                                className="mt-2 h-9 w-full rounded-md border border-[#1717171F] bg-white px-3 font-ds-ui text-[13px] outline-none focus:border-[#171717]"
+                              />
+                            ) : null}
+                          </div>
+                          <div>
+                            <div className="flex items-center justify-between gap-2">
+                              <label className="font-ds-ui text-xs font-medium text-[#171717]">
+                                Auth token
+                              </label>
+                              {sentryToken ? (
+                                <button
+                                  type="button"
+                                  onClick={() => setSentryToken("")}
+                                  className="cursor-pointer font-ds-ui text-[11px] text-[#737373] hover:text-[#171717]"
+                                >
+                                  Clear
+                                </button>
+                              ) : null}
+                            </div>
+                            <input
+                              type="password"
+                              value={sentryToken}
+                              onChange={(e) => setSentryToken(e.target.value)}
+                              placeholder="Internal Integration token"
+                              className="mt-1.5 h-9 w-full rounded-md border border-[#1717171F] bg-white px-3 font-ds-ui text-[13px] outline-none focus:border-[#171717]"
+                            />
+                          </div>
+                        </div>
                         <div className="mt-5 flex justify-end gap-2">
                           <button
                             type="button"
@@ -1484,12 +1593,7 @@ export function Integrations() {
                           <button
                             type="button"
                             disabled={saving === "sentry" || !sentryOrg.trim()}
-                            onClick={() =>
-                              void saveAndClose("sentry", {
-                                org: sentryOrg.trim(),
-                                project: sentryProject.trim(),
-                              })
-                            }
+                            onClick={() => void saveSentry()}
                             className="inline-flex h-9 cursor-pointer items-center rounded-md bg-[#171717] px-3 font-ds-sans text-[13px] font-medium text-white disabled:opacity-50"
                           >
                             {saving === "sentry" ? "Saving…" : "Save Sentry"}
