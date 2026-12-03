@@ -17,6 +17,7 @@ import (
 	"github.com/closeloop/api/internal/infrastructure/auth"
 	"github.com/closeloop/api/internal/infrastructure/email"
 	"github.com/closeloop/api/internal/infrastructure/observability"
+	"github.com/closeloop/api/internal/infrastructure/omniroute"
 	"github.com/closeloop/api/internal/infrastructure/storage"
 	"github.com/gin-gonic/gin"
 )
@@ -29,10 +30,21 @@ type Server struct {
 	GitHubIssueCreator application.GitHubIssueCreator
 	// Analytics receives server-side product events; nil means off.
 	Analytics observability.Analytics
+	// OmniRoute connects to the internal OmniRoute LLM gateway; disabled when OMNIROUTE_API_KEY is empty.
+	OmniRoute *omniroute.Client
 }
 
 func New(cfg config.Config, store *application.Store, files *storage.FSStore, mailer application.MailSender) *Server {
-	srv := &Server{Cfg: cfg, Store: store, Files: files, Mailer: mailer}
+	srv := &Server{
+		Cfg:    cfg,
+		Store:  store,
+		Files:  files,
+		Mailer: mailer,
+		OmniRoute: omniroute.New(omniroute.Config{
+			BaseURL: cfg.OmniRouteBaseURL,
+			APIKey:  cfg.OmniRouteAPIKey,
+		}),
+	}
 	if ph := observability.NewPostHog(cfg.PostHogKey, cfg.PostHogHost); ph != nil {
 		srv.Analytics = ph
 	}
@@ -113,6 +125,7 @@ func (s *Server) Router() *gin.Engine {
 		api.POST("/projects/:id/integrations/gitlab/test", s.authRequired(), s.testGitLabIntegration)
 		api.GET("/projects/:id/integrations/gitlab/repos", s.authRequired(), s.listGitLabRepos)
 		api.GET("/projects/:id/autopr/runs", s.authRequired(), s.listAutoprRuns)
+		api.GET("/ai/status", s.authRequired(), s.aiStatus)
 		api.GET("/org/credits", s.authRequired(), s.listOrgCredits)
 		api.GET("/tickets/:id", s.authRequired(), s.getTicket)
 		api.PATCH("/tickets/:id", s.authRequired(), s.patchTicket)
