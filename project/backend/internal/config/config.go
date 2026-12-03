@@ -26,6 +26,9 @@ type Config struct {
 	GitHubAppPrivateKey     string
 	GitHubAppPrivateKeyPath string
 	AnthropicAPIKey         string
+	OmniRouteBaseURL        string
+	OmniRouteAPIKey         string
+	OmniRouteDefaultModel   string
 	SlackClientID           string
 	SlackClientSecret       string
 	SlackAPIBase            string // https://slack.com unless overridden (tests)
@@ -74,6 +77,9 @@ func Load() Config {
 		SlackClientSecret:       os.Getenv("SLACK_CLIENT_SECRET"),
 		SlackAPIBase:            env("SLACK_API_BASE", "https://slack.com"),
 		AnthropicAPIKey:         os.Getenv("ANTHROPIC_API_KEY"),
+		OmniRouteBaseURL:        env("OMNIROUTE_BASE_URL", "http://127.0.0.1:20128/v1"),
+		OmniRouteAPIKey:         trimmedEnv("OMNIROUTE_API_KEY"),
+		OmniRouteDefaultModel:   trimmedEnv("OMNIROUTE_DEFAULT_MODEL"),
 		AutoPREnabled:           strings.EqualFold(trimmedEnv("AUTOPR_ENABLED"), "true"),
 		PolarAccessToken:        trimmedEnv("POLAR_ACCESS_TOKEN"),
 		PolarWebhookSecret:      trimmedEnv("POLAR_WEBHOOK_SECRET"),

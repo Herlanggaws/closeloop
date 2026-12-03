@@ -3,6 +3,9 @@ set -euo pipefail
 
 # Ensure database is up and pull latest application images while existing containers serve traffic
 docker compose up -d db
+if [ -f ./.env.omniroute ]; then
+  docker compose up -d --no-deps omniroute
+fi
 docker compose pull backend frontend
 
 rollout_service() {

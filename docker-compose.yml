@@ -35,6 +35,11 @@ services:
       DATABASE_URL: postgres://${POSTGRES_USER:-closeloop}:${POSTGRES_PASSWORD:-closeloop}@db:5432/${POSTGRES_DB:-closeloop}?sslmode=disable
       STORAGE_ROOT: /data/uploads
       API_ADDR: :8080
+      # Private Docker bridge connection to OmniRoute (bypasses nginx IP allowlist).
+      OMNIROUTE_BASE_URL: ${OMNIROUTE_BASE_URL:-http://omniroute:20128/v1}
+    networks:
+      - default
+      - omniroute_bridge
     volumes:
       - uploads_data:/data/uploads
       - ./project/backend/saidloop-auto-pr.2026-11-18.private-key.pem:/app/saidloop.pem
@@ -83,6 +88,9 @@ services:
       - certbot_etc:/etc/letsencrypt
       - certbot_www:/var/www/certbot
     entrypoint: ["/entrypoint.sh"]
+    networks:
+      - default
+      - omniroute_bridge
 
   certbot:
     image: certbot/certbot
@@ -103,17 +111,27 @@ services:
     stop_grace_period: 40s
     ports:
       - "127.0.0.1:20128:20128"
+    expose:
+      - "20128"
     env_file:
       - path: ./.env.omniroute
         required: true
     environment:
       PORT: "20128"
-      HOSTNAME: "127.0.0.1"
+      # Bind all container interfaces so backend and nginx can reach omniroute:20128 over omniroute_bridge;
+      # host port stays restricted to 127.0.0.1:20128 above.
+      HOSTNAME: "0.0.0.0"
       DATA_DIR: /app/data
       REQUIRE_API_KEY: "true"
       OMNIROUTE_MEMORY_MB: "1024"
     volumes:
       - ./omniroute-data:/app/data
+    networks:
+      - omniroute_bridge
+
+networks:
+  omniroute_bridge:
+    driver: bridge
 
 volumes:
   postgres_data:
