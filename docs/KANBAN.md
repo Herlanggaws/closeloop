@@ -30,7 +30,7 @@ Design source: `closeloop.pen`, read via Pencil MCP. **Code work to match the No
 | TECH | Preview index | `/preview` lists all design screens |
 | TECH | Report test automation | `pnpm test:reports` / `:ui` / `:all`; CI `report-tests.yml`. Last UI run Nov 17: 5/5 pass ([Report UI Issues](./Report%20UI%20Issues.md)) |
 | OPS | GitHub App production guide | [GitHub App Production Setup](./GitHub%20App%20Production%20Setup.md) |
-| OPS | Deploy failure alert | Timeout koneksi SSH 60s + retry sekali di rollout production. Deploy yang gagal buka GitHub issue berlabel `deploy-failed` (nama commit, link run, step yang gagal); kalau issue open dengan label itu sudah ada, tambah comment. Deploy yang sukses nutup issue tersebut (1 Dec). 2 Dec: konflik sama perubahan devops di-resolve, kedua step SSH (termasuk retry) pakai `secrets.SSH_PORT || 22`. Belum merge ke dev (PR #77) |
+| OPS | Deploy failure alert | Timeout koneksi SSH 60s + retry sekali di rollout production. Deploy yang gagal buka GitHub issue berlabel `deploy-failed` (nama commit, link run, step yang gagal); kalau issue open dengan label itu sudah ada, tambah comment. Deploy yang sukses nutup issue tersebut (1 Dec). 2 Dec: konflik sama perubahan devops di-resolve, kedua step SSH (termasuk retry) pakai `secrets.SSH_PORT || 22`. Merged ke dev 2 Dec (PR #77) |
 
 ### Screens (UI + wiring status)
 
@@ -44,7 +44,7 @@ Design source: `closeloop.pen`, read via Pencil MCP. **Code work to match the No
 | S-06 Inbox (+ empty) | `/app/inbox`, `/app/inbox/empty` | **Wired** list + type/status/platform filters + empty + test report; multi-select → S-08. Empty checklist 5 steps by plan (D-02). Repo filter + column (D-15). Skeleton loader on initial load and tab changes, subtle top progress bar on revalidation (#53) |
 | S-07 Report detail | `/app/tickets/[id]` | **Wired** screenshot, context, status, Reporters panel (name/email/platform), notes, activity oldest → newest, Sentry/PostHog links, header: issue button by plan + Run auto PR + Mark fixed (D-03). Repo property + reroute picker + "No repo yet" (D-16). Skeleton loader while loading (#53) |
 | S-08 Merge duplicates | `/app/inbox/merge` | **Wired** pick parent + merge API |
-| S-09 Mark fixed + notify | `/app/tickets/[id]/fixed` | **Wired** release note + preview + Email/In-app toggles. No cross-platform warning yet (US-55) |
+| S-09 Mark fixed + notify | `/app/tickets/[id]/fixed` | **Wired** release note + preview + Email/In-app toggles + cross-platform warning (D-18, US-55) |
 | S-10 Auto PR runs | `/app/auto-pr` | **Coming soon** (D-24): page shows a Coming soon panel while `AUTO_PR_VISIBLE` is off; API refuses runs unless `AUTOPR_ENABLED=true`. Runs list + credits code stays. Runner is a stub (opens a context PR) |
 | S-11 Manage public board | `/app/board` | **Wired** slug + publish + vote counts + comment moderation + roadmap DnD |
 | S-12 Project settings | `/app/settings` | **Partial** name, platforms, notify kill switches, public key, mask text inputs, soft-delete live. Widget section live (Nov 20): button label + position (Bottom right / Bottom left / Hidden) on every plan, accent colour on Studio (`PATCH /api/projects/:id/widget`, migration `024`). Board custom domain still "Coming soon" |
@@ -98,7 +98,7 @@ Design source: `closeloop.pen`, read via Pencil MCP. **Code work to match the No
 - [x] **F3** iOS Swift Package — `project/sdks/ios` (Nov 20). Dites di Simulator iPhone 16 (iOS 18.4): lapor masuk ke API lokal, screenshot keupload dengan view `closeloopMask` ketutup, context `screen_name` benar; core 8/8 unit test. Coret-coret di screenshot done (S-22). Belum: offline belum dites di Simulator (queue dites unit)
 - [x] **F3** iOS SDK punya repo rilis sendiri: [XERV-Project/saidloop-ios](https://github.com/XERV-Project/saidloop-ios) (23 Nov). History `project/sdks/ios` dibawa lewat `git subtree split`, lisensi MIT (dipilih Herlangga), `Package.swift` di root (SPM) + `Saidloop.podspec` nunjuk ke repo itu dengan tag semver polos (`0.1.0`). Snippet install iOS di app/docs udah nunjuk ke repo baru. Properti mask iOS di-rename `closeloopMask` → `saidloopMask` sebelum tag (yang lama tetap ada, deprecated); Android masih `closeloopMask`. Monorepo tetap sumber kode; sync ke repo rilis = copy file `project/sdks/ios` lalu commit di main saidloop-ios (cek `diff -r -x .git`)
 - [x] Tag + release `0.1.0` di saidloop-ios (23 Nov, commit bac8d31)
-- [ ] Publish pod `Saidloop` ke CocoaPods trunk (`pod trunk push`, butuh akun trunk)
+- [ ] Publish pod `Saidloop` ke CocoaPods trunk (`pod trunk push`, butuh akun trunk). 2 Des: 0.1.1 (fix warning Swift 6 `defaultAPI`, PR #91) build 0 warning, 8/8 test, `pod lib lint` lolos tanpa `--allow-warnings`. Sisa: sync ke saidloop-ios, tag + release `0.1.1`, baru trunk push
 - [ ] **F3** Dogfood on Bear Budget KMP
 - [x] **F3** Android SDK punya repo rilis sendiri: [XERV-Project/saidloop-android](https://github.com/XERV-Project/saidloop-android) (23 Nov). History `project/sdks/android` dibawa lewat `git subtree split`, lisensi MIT, build Gradle standalone di root. Koordinat Maven jadi `com.saidloop:android` (dulu `ai.closeloop:sdk`), package Kotlin `ai.closeloop.sdk` → `com.saidloop.sdk`, mask `closeloopMask` → `saidloopMask` (yang lama tetap ada, deprecated). Publish pakai plugin `com.vanniktech.maven.publish` (`./gradlew :sdk:publishAndReleaseToMavenCentral`). Wrapper Flutter/RN + snippet install di app udah ikut koordinat baru. Monorepo tetap sumber kode; sync = copy file `project/sdks/android` lalu commit di main saidloop-android (cek `diff -r -x .git`)
 - [x] Rilis Android `0.1.0` (26 Nov): namespace `com.saidloop` verified di Central Portal (TXT DNS saidloop.com), key GPG `AE6BDACD` (Saidloop Release) di keyserver.ubuntu.com, `publishAndReleaseToMavenCentral` sukses, release/tag [0.1.0](https://github.com/XERV-Project/saidloop-android/releases/tag/0.1.0). Token Central + passphrase GPG disimpan Herlangga di password manager (token expired ~Mei 2027)
@@ -123,23 +123,23 @@ Design source: `closeloop.pen`, read via Pencil MCP. **Code work to match the No
 - [ ] **F10** Real agent runner (Agent SDK / Fly sandbox)
 
 #### M5 · Beta publik
-- [x] Polar billing code (Indie / Studio) + set `usage.subscribed` from Polar (22 Nov, di branch `claude/project-thread-kpbfoy`, belum merge ke dev)
+- [x] Polar billing code (Indie / Studio) + set `usage.subscribed` from Polar (22 Nov, udah di dev + prod)
   - [x] Checkout + customer portal (`POST /api/billing/checkout`, `/portal`), toggle Monthly/Yearly di Billing, switch manual ke plan berbayar ketutup begitu `POLAR_ACCESS_TOKEN` diisi (22 Nov)
   - [x] Webhook `POST /api/webhooks/billing` → plan org + `usage.subscribed` (migrasi `026_billing_subscriptions.sql`, 22 Nov)
 - [ ] Polar credit packs (buy credits is a stub)
 - [x] Annual pricing: Indie $150, Studio $390 (22 Nov)
-- [x] Early-access Indie 3 months (30 Nov): landing copy + Billing `?code=` (auth `?next=` keeps code through login/signup, Google One Tap, and onboarding for new users with no project yet: after creating the first project they return to `billing?code=`, 1 Dec) + Polar `allow_discount_codes`/`discount_id` (log when `discounts:read` missing) + badge "Early access code applied on Indie monthly" + invite `go run ./cmd/send-early-access-invite` (`--limit` default 50, oldest first). **Sisa:** kirim beneran ke waitlist dengan `--send` (sandbox dulu), konfirmasi EARLY50 + token `discounts:read`, lalu production send
-- [ ] **Billing go-live**: sandbox lolos 22 Nov, production belum:
-  - [ ] Review + merge branch ke `dev` lewat PR (ada migrasi `026`)
+- [x] Early-access Indie 3 months (30 Nov): landing copy + Billing `?code=` (auth `?next=` keeps code through login/signup, Google One Tap, and onboarding for new users with no project yet: after creating the first project they return to `billing?code=`, 1 Dec) + Polar `allow_discount_codes`/`discount_id` (log when `discounts:read` missing) + badge "Early access code applied on Indie monthly" + invite `go run ./cmd/send-early-access-invite` (`--limit` default 50, oldest first). Email invite EARLY50 udah dikirim ke waitlist di production (2 Des)
+- [x] **Billing go-live**: live di production sejak 26 Nov (checkout asli sukses). Sisa di bawah:
+  - [x] Review + merge branch ke `dev` lewat PR (ada migrasi `026`)
   - [x] Isi env backend di sandbox: `POLAR_ACCESS_TOKEN` (scope `checkouts:write`, `customer_sessions:write`), `POLAR_WEBHOOK_SECRET`, `POLAR_SERVER`, `POLAR_PRODUCT_INDIE_MONTHLY`, `POLAR_PRODUCT_INDIE_YEARLY`, `POLAR_PRODUCT_STUDIO_MONTHLY`, `POLAR_PRODUCT_STUDIO_YEARLY`
   - [x] Daftarin webhook sandbox `<API_URL>/api/webhooks/billing` (format Raw, API version 2026-10), event `subscription.created`, `.active`, `.updated`, `.uncanceled`, `.canceled`, `.revoked`
-  - [ ] Di dashboard Polar: nyalain Customer Portal "Enable subscription plan changes" (tanpa ini Switch plan buntu); biarin "Allow multiple subscriptions" mati
+  - [x] (30 Nov) Di dashboard Polar: nyalain Customer Portal "Enable subscription plan changes" (tanpa ini Switch plan buntu); biarin "Allow multiple subscriptions" mati
   - [x] Tes di sandbox asli 22 Nov: beli Indie, ganti ke Studio, cancel (plan tetap), uncancel, revoke (balik Free). Keempat produk dicek harga + interval-nya lewat checkout
-  - [ ] Production: reset secret webhook (sempat ke-screenshot), API version 2026-10, cek interval produk Yearly
-  - [ ] Setting provider, sandbox + production: proration "Prorate and charge now" (sekarang selisih upgrade baru ditagih periode berikutnya)
+  - [x] (30 Nov) Production: reset secret webhook (sempat ke-screenshot), API version 2026-10, cek interval produk Yearly
+  - [x] (30 Nov) Setting provider: proration "Prorate and charge now" + grace period
   - [ ] Putusin tax behavior: default location-based bikin harga udah termasuk pajak di luar US/Canada/India
   - [ ] Sebelum April 2027: pindah webhook ke API version 2027-01 dan tes ulang
-  - [ ] Ulang untuk production (token, secret dan product ID beda; `POLAR_SERVER=production`), taroh di `project/backend/.env` server karena `project/.env` ikut kebaca container frontend. Selama token kosong, owner masih bisa pindah ke plan berbayar gratis lewat `PATCH /api/org/plan`
+  - [x] (26 Nov) Ulang untuk production (token, secret dan product ID beda; `POLAR_SERVER=production`), taroh di `project/backend/.env` server karena `project/.env` ikut kebaca container frontend. Selama token kosong, owner masih bisa pindah ke plan berbayar gratis lewat `PATCH /api/org/plan`
   - [x] Putusin org yang sudah Indie/Studio manual: **harus subscribe** (30 Nov). Script `go run ./cmd/require-manual-subscribe` (dry-run list; `--notify` = email dulu baru deadline +7d, Indie dapat EARLY50 / Studio tidak, skip no-owner-email; `--enforce` = overdue → Free via freeze). Migrasi `029_org_subscribe_deadline`. Exempt: `ADMIN_EXEMPT_ORG_IDS`. **Sisa:** jalankan `--notify` lalu nanti `--enforce` (jangan di prod dari PR ini). early-access-promo (#67) udah masuk dev 1 Dec, jadi link /pricing di email udah ada
 - [x] Billing, bug dari tes sandbox 22 Nov:
   - [x] Email akun yang ditolak provider (domain tanpa mail server) bikin checkout 502: sekarang checkout tetap kebuka, email diisi di sana
@@ -271,18 +271,26 @@ Status Nov 22: D-10, D-20 dan D-21 done di kode. Go-live billing masih open (M5)
 - [x] Section Mobile SDK di Integrations (26 Nov): iOS (SPM + CocoaPods), Android (Maven Central), Flutter (pub.dev), React Native (Soon). Test `mobile-sdk.test.ts`
 - [x] Copy kartu Sentry di Integrations dijujurin (2 Des): "Link each report to the Sentry error the user just hit". Kodenya cuma nyambungin lewat Sentry event ID terakhir di browser, gak ada match by user/release. Pen ikut diubah. Integrasi ini nempelin konteks ke laporan, bukan bikin tiket dari error Sentry (Sentry → Inbox belum ada)
 - [x] Copy semua kartu Integrations dijujurin (2 Des): GitHub Issues "auto-close coming soon" (event `issues` belum di-handle), Linear "two-way sync coming soon" (cuma Linear Done → fixed), Jira "close tickets on Done", Webhooks "new reports and status changes". Tour integrations ikut. Pen + changelog diupdate
-- [ ] SECURITY: `/webhooks/jira` dan `/webhooks/linear` belum verifikasi signature/secret, siapa pun bisa nandain tiket fixed + email reporter. Issue canceled juga dianggap fixed
-- [ ] GitHub Issues auto-close: handle event `issues` closed di webhook GitHub App → SyncTicketFixedFromExternal
+- [x] SECURITY (2 Des): `/webhooks/linear` cek `Linear-Signature` (HMAC-SHA256) + `webhookTimestamp` maks 5 menit, `/webhooks/jira` cek `X-Hub-Signature: sha256=…`, pakai `webhook_secret` per project (field baru di modal Linear/Jira, ke-redact, re-save tanpa ngetik ulang gak ngapus). Tanpa secret = 401, sync mati. Key Jira yang sama di project lain cuma kena kalau secret-nya cocok. Linear canceled dan Jira Won't Do/Duplicate/Cannot Reproduce gak dianggap fixed. Test `TestR_TRACK_04`…`11`. **Koneksi lama harus isi secret** atau sync Done → fixed berhenti. Pen belum punya frame modal Linear/Jira
+- [x] GitHub Issues auto-close (2 Des, PR #87): event `issues` closed → tiket fixed, cocokin repo + nomor issue, `not_planned` di-skip. **Sisa:** centang event "Issues" di setting GitHub App, tanpa itu event gak pernah dikirim
 - [ ] Linear two-way sync: push status Saidloop ke Linear
 - [ ] React Native (ditunda, keputusan Herlangga 26 Nov: tetap "Soon"): publish `@saidloop/react-native` ke npm, lalu set `REACT_NATIVE_PUBLISHED=true` di `lib/mobile-sdk.ts` (juga install page S-04/S-04b masih nampilin `npm install` RN)
 - [x] Flutter: `saidloop_flutter` 0.1.0 di pub.dev udah di-un-retract lagi (26 Nov), `^0.1.0` resolve
 - [ ] Tambah frame Mobile SDK ke S-13 di `closeloop.pen`
 - [x] "3 months free for early access" → diskon EARLY50 di payment dashboard + checkout wiring (30 Nov). Sisa ops: kirim email invite ke waitlist (`--send`)
 - [x] D-26 Sentry + PostHog (1 Des). Sentry: project `saidloop-api` (Go: panic + respon 5xx per route) dan `saidloop-web` (Next.js browser/server/edge + `global-error`) di org `xerv-project`. PostHog: org baru "Saidloop" (free plan cuma 1 project/org, org Xerv dipake Bear Budget), project id 780183. Frontend: pageview, `checkout_started`, `project_created`, identify pakai user id + org id + plan (tanpa email/nama), replay mask semua input + semua teks di `/app` dan `/invite`, posthog-js di-lazy-load. Backend: `user_signed_up` (password/google/one-tap) + `org_plan_changed` dari webhook billing. Semua mati kalau env kosong. Privacy page nyebut Sentry + PostHog. Test: `observability_test.go`, `analytics.test.ts`, `sentry-options.test.ts`
-- [ ] Nyalain Sentry + PostHog di prod: repo variables `NEXT_PUBLIC_SENTRY_DSN` + `NEXT_PUBLIC_POSTHOG_KEY` (build frontend), dan `SENTRY_DSN`, `SENTRY_ENVIRONMENT=production`, `POSTHOG_KEY` di `project/backend/.env` VM
-- [ ] Upload source map ke Sentry: bikin `SENTRY_AUTH_TOKEN` dan oper ke build frontend (sekarang stack trace masih minified)
+- [x] (2 Des, dicek live) Nyalain Sentry + PostHog di prod: repo variables `NEXT_PUBLIC_SENTRY_DSN` + `NEXT_PUBLIC_POSTHOG_KEY` (build frontend), dan `SENTRY_DSN`, `SENTRY_ENVIRONMENT=production`, `POSTHOG_KEY` di `project/backend/.env` VM
+- [x] Upload source map ke Sentry (2 Des, PR #88): `SENTRY_AUTH_TOKEN` lewat BuildKit secret, map dihapus abis upload, token kosong = warning (deploy tetep jalan). **Sisa:** bikin secret `SENTRY_AUTH_TOKEN` di GitHub, cek log upload di deploy pertama
 - [x] Dogfood: widget di saidloop.com bisa nyambungin report ke error Sentry + replay PostHog kita sendiri (1 Des). SDK npm gak bikin global, jadi `exposeForWidget` cuma expose `window.Sentry.lastEventId()` + `window.posthog.get_session_id()`. Test: `analytics.test.ts`
 - [ ] Isi integrasi Sentry (`xerv-project` / `saidloop-web`) + PostHog (`https://us.posthog.com` / `780183`) di Integrations project dogfood (yang dipakai widget `pk_3e71e4db…`)
+- [ ] **Enrich laporan user pakai data Sentry** (diputusin Herlangga 2 Des: "enrich, bukan ingest", Free di semua plan, v1 komplit). Spec: [Spec Enrich Sentry](./Spec%20Enrich%20Sentry.md). Kerjain setelah fix SECURITY webhook Jira/Linear di atas
+  - [ ] E-0 Cek data prod: % report yang punya `context.sentry_event_id` dan `user_id`; tes endpoint Sentry (eventids, issue detail, latest event, search `user.id` + start/end) pakai token read-only di org `xerv-project`
+  - [x] E-1 Sentry client Go (base URL US/EU/custom, handle 429) + field Auth token & Region di modal Sentry, validasi token pas save (`GET /api/0/organizations/{org}/`). Token di `config.token` (udah kena enkripsi + redact). Pen: frame modal Sentry token/region belum ditambah.
+  - [ ] E-2 Migrasi `ticket_sentry_links` + job enrich async: Match A by event ID, Match B by user ID + jendela −10/+2 menit (maks 3, label "kemungkinan"), retry +1/+5/+30 menit, refresh angka kalau `fetched_at` > 1 jam. Jangan simpan `vars`, data breadcrumb, email/IP
+  - [ ] E-3 MCP: field `sentry` di `get_feedback_context` (frame in-app maks 20, breadcrumb maks 10, `note` buat Match B) + `sentry_users` di `list_open_feedback`
+  - [ ] E-4 Frame pen kartu Sentry dulu, lalu UI: kartu di tab Sentry ReportDetail (judul, culprit, event/user, release pertama, cara cocok, top 5 frame, "N laporan lain nyambung"), subtitle sidebar, badge "Sentry · N" di Inbox
+  - [ ] E-5 Test backend + e2e; docs setup: `user.id` harus sama di Saidloop `identify()` dan `Sentry.setUser()`
+- [ ] Fase 2 enrich Sentry (setelah v1 jalan dan kelihatan seberapa sering Match B meleset): `Saidloop.setContext(key, value)` di SDK Android, iOS, Flutter biar app mobile bisa kirim `sentry_event_id` (Match A buat mobile). Butuh rilis versi baru tiap SDK
 
 ---
 
@@ -321,9 +329,11 @@ Status Nov 22: D-10, D-20 dan D-21 done di kode. Go-live billing masih open (M5)
 1. ~~Fase A brief (D-01 sampai D-06, D-22)~~ done Nov 19.
 2. ~~D-07 Pricing P1~~ done Nov 19.
 3. ~~D-08, D-09 Pricing P2~~ done Nov 19.
-4. Putuskan seat Indie dan badge, lalu D-20 dan D-21.
-5. Mulai **M0** interview builder (sekalian validasi batas repo).
-6. **M2**: Fase C multi-repo (D-11 sampai D-19) bareng SDK mobile pertama.
+4. ~~D-20, D-21, Fase C multi-repo, SDK mobile~~ done.
+5. SECURITY: verifikasi signature `/webhooks/jira` + `/webhooks/linear`, dan issue canceled jangan dianggap fixed.
+6. Enrich Sentry v1 (E-0…E-5, [spec](./Spec%20Enrich%20Sentry.md)).
+7. ~~GitHub Issues auto-close~~ done 2 Des (#87).
+8. Mulai **M0** interview builder (sekalian validasi batas repo).
 
 ---
 
@@ -336,7 +346,7 @@ Status Nov 22: D-10, D-20 dan D-21 done di kode. Go-live billing masih open (M5)
 | Not started | US-12…US-14, US-27, US-28 (mobile) |
 | M6 · Business (hidden until then) | US-41 (SSO), US-43 (self-host) not started; US-42 (audit log) built but hidden |
 | Multi-repo | US-45…US-55, US-59 done (merged Nov 20). US-56…US-58 nunggu runner Auto PR beneran (M4) |
-| Not started (Pricing update) | US-60, US-61, US-63, US-64, US-68, US-69. US-62 partial (dashboard path already notifies on Free) |
+| Done (Pricing update) | US-60…US-69 (lihat tabel PRD Update Pricing di atas) |
 | Waiting on decision | US-65, US-66 (badge), US-67 (seat Indie) |
 
 Detail mapping stays in [Closeloop User Stories dan Screens](./Closeloop%20User%20Stories%20dan%20Screens.md).

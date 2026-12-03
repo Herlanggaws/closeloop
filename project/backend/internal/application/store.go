@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/closeloop/api/internal/infrastructure/auth"
+	sentryclient "github.com/closeloop/api/internal/infrastructure/sentry"
 	"github.com/google/uuid"
 )
 
@@ -2002,6 +2003,15 @@ func (s *Store) UpsertIntegration(ctx context.Context, projectID, provider strin
 	if config == nil {
 		config = map[string]any{}
 	}
+	var validateSentryToken string
+	if provider == "sentry" {
+		if t, ok := config["token"].(string); ok {
+			t = strings.TrimSpace(t)
+			if t != "" && t != RedactedToken {
+				validateSentryToken = t
+			}
+		}
+	}
 	cleaned := map[string]any{}
 	for k, v := range config {
 		if s, ok := v.(string); ok {
@@ -2074,6 +2084,9 @@ func (s *Store) UpsertIntegration(ctx context.Context, projectID, provider strin
 			return Integration{}, ErrInvalidInput
 		}
 		cleaned = map[string]any{"api_key": apiKey, "team_id": teamID}
+		if secret := s.trackerWebhookSecretForSave(ctx, projectID, provider, config["webhook_secret"]); secret != "" {
+			cleaned["webhook_secret"] = secret
+		}
 	}
 	if provider == "jira" {
 		email, _ := cleaned["email"].(string)
@@ -2086,6 +2099,17 @@ func (s *Store) UpsertIntegration(ctx context.Context, projectID, provider strin
 		cleaned = map[string]any{
 			"email": email, "api_token": token, "site": site, "project_key": projectKey,
 		}
+		if secret := s.trackerWebhookSecretForSave(ctx, projectID, provider, config["webhook_secret"]); secret != "" {
+			cleaned["webhook_secret"] = secret
+		}
+	}
+	if provider == "sentry" {
+		baseURL, _ := cleaned["base_url"].(string)
+		norm, err := sentryclient.ValidateBaseURL(baseURL)
+		if err != nil {
+			return Integration{}, fmt.Errorf("%w: %s", ErrInvalidInput, err.Error())
+		}
+		cleaned["base_url"] = norm
 	}
 	if provider == "gitlab" {
 		token, _ := cleaned["token"].(string)
@@ -2138,6 +2162,44 @@ func (s *Store) UpsertIntegration(ctx context.Context, projectID, provider strin
 					}
 				}
 			}
+		}
+	}
+	if provider == "sentry" && validateSentryToken == "" {
+		if t, ok := config["token"].(string); ok && strings.TrimSpace(t) == RedactedToken {
+			if existingRaw, err := s.GetIntegrationConfig(ctx, projectID, "sentry"); err == nil {
+				var existing map[string]any
+				if json.Unmarshal(existingRaw, &existing) == nil {
+					prevOrg, _ := existing["org"].(string)
+					newOrg, _ := cleaned["org"].(string)
+					prevBase, _ := existing["base_url"].(string)
+					newBase, _ := cleaned["base_url"].(string)
+					if norm, err := sentryclient.ValidateBaseURL(prevBase); err == nil {
+						prevBase = norm
+					}
+					if norm, err := sentryclient.ValidateBaseURL(newBase); err == nil {
+						newBase = norm
+					}
+					if strings.TrimSpace(prevOrg) != strings.TrimSpace(newOrg) || prevBase != newBase {
+						if tok, ok := existing["token"].(string); ok {
+							tok = strings.TrimSpace(tok)
+							if tok != "" {
+								validateSentryToken = tok
+							}
+						}
+					}
+				}
+			}
+		}
+	}
+	if provider == "sentry" && validateSentryToken != "" {
+		baseURL, _ := cleaned["base_url"].(string)
+		client, err := sentryclient.New(sentryclient.Config{BaseURL: baseURL, Token: validateSentryToken})
+		if err != nil {
+			return Integration{}, fmt.Errorf("%w: %s", ErrInvalidInput, err.Error())
+		}
+		org, _ := cleaned["org"].(string)
+		if err := client.ValidateOrg(ctx, org); err != nil {
+			return Integration{}, fmt.Errorf("%w: %s", ErrInvalidInput, sentryTokenValidationMessage(err))
 		}
 	}
 	if err := encryptConfigSecrets(cleaned); err != nil {
@@ -2410,6 +2472,23 @@ func setOrgPlan(ctx context.Context, tx *sql.Tx, orgID, plan, prevPlan string, p
 		}
 	}
 	return nil
+}
+
+func sentryTokenValidationMessage(err error) string {
+	var rl *sentryclient.RateLimitedError
+	switch {
+	case errors.Is(err, sentryclient.ErrUnauthorized):
+		return "Sentry rejected the auth token. Check the token, org slug, and region."
+	case errors.Is(err, sentryclient.ErrNotFound):
+		return "Sentry org was not found. Check the org slug and region."
+	case errors.As(err, &rl):
+		return fmt.Sprintf("Sentry rate limited the request. Try again in %s.", rl.RetryAfter.Round(time.Second))
+	default:
+		if err != nil {
+			return err.Error()
+		}
+		return "Sentry token validation failed"
+	}
 }
 
 func normalizeGitHubAppConfig(cleaned map[string]any) (map[string]any, error) {

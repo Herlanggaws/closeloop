@@ -23,7 +23,7 @@ Or in `Package.swift`:
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/XERV-Project/saidloop-ios", from: "0.1.0"),
+    .package(url: "https://github.com/XERV-Project/saidloop-ios", from: "0.1.1"),
 ],
 targets: [
     .target(name: "MyApp", dependencies: [
@@ -35,7 +35,7 @@ targets: [
 ### CocoaPods
 
 ```ruby
-pod 'Saidloop', :git => 'https://github.com/XERV-Project/saidloop-ios.git', :tag => '0.1.0'
+pod 'Saidloop', :git => 'https://github.com/XERV-Project/saidloop-ios.git', :tag => '0.1.1'
 ```
 
 Then run `pod install`.

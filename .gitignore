@@ -36,3 +36,7 @@ project/frontend/playwright/.cache/
 
 # Pen HTML intermediate exports (TSX screens are source of truth)
 project/frontend/src/design-exports/
+
+# OmniRoute local data & compose backup
+omniroute-data/
+docker-compose.yml.bak

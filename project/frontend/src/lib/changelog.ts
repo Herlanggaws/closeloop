@@ -7,8 +7,28 @@ export type ChangelogEntry = {
 export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
   {
     date: "2026-12-02",
+    title: "Sentry auth token and region in Integrations",
+    body: "Optional Sentry Internal Integration token and US, EU, or custom region settings let Saidloop validate your org on save and prepare stack-trace enrichment. Without a token, linking reports by event ID works as before.",
+  },
+  {
+    date: "2026-12-02",
+    title: "Closing a GitHub issue marks the ticket fixed",
+    body: "Close a GitHub issue opened from a ticket and Saidloop marks that ticket fixed and tells the reporter. Closing it as not planned leaves the ticket open. The integrations tour includes GitHub, and the GitHub Issues card no longer says auto-close is coming soon.",
+  },
+  {
+    date: "2026-12-02",
+    title: "iOS SDK 0.1.1",
+    body: "Saidloop for iOS is now at 0.1.1. Install via Swift Package Manager or CocoaPods from tag 0.1.1; this release clears a Swift 6 concurrency warning around the default API URL.",
+  },
+  {
+    date: "2026-12-02",
+    title: "Linear and Jira webhooks now need a signing secret",
+    body: "Saidloop only marks a ticket fixed from Linear or Jira when the webhook is signed with the secret you saved in Integrations. Canceled Linear issues and Jira issues closed as Won't Do or Duplicate no longer mark tickets fixed. If you already use this sync, add the secret once to keep it working.",
+  },
+  {
+    date: "2026-12-02",
     title: "Clearer integration descriptions",
-    body: "Integration cards now say exactly what each one does today. Sentry links a report to the error the user just hit. GitHub Issues auto-close and Linear two-way sync are marked coming soon.",
+    body: "Integration cards now say exactly what each one does today. Sentry links a report to the error the user just hit. Linear two-way sync is marked coming soon.",
   },
   {
     date: "2026-12-01",

@@ -37,16 +37,66 @@ jobs:
           cache-from: type=gha,scope=backend
           cache-to: type=gha,mode=max,scope=backend
 
+      - name: Prepare frontend build-args and BuildKit secrets
+        id: frontend_env
+        env:
+          VARS_JSON: ${{ toJSON(vars) }}
+          SECRETS_JSON: ${{ toJSON(secrets) }}
+        run: |
+          python3 - <<'PY'
+          import json, os, secrets as pysecrets, sys
+
+          defaults = {
+              "NEXT_PUBLIC_API_URL": "https://api.saidloop.com",
+              "SENTRY_ORG": "xerv-project",
+              "SENTRY_PROJECT": "saidloop-web",
+          }
+
+          # Repo variables -> Docker build-args (public build-time values only).
+          build_args = dict(defaults)
+          for k, v in json.loads(os.environ.get("VARS_JSON") or "{}").items():
+              if v is None or v == "":
+                  continue
+              s = str(v)
+              if "\n" in s or "\r" in s:
+                  print(f"Skipping multiline repo variable {k} for build-args", file=sys.stderr)
+                  continue
+              build_args[k] = s
+
+          # Repo secrets -> runner env + BuildKit secret-envs (never baked into image layers/provenance).
+          secret_envs = []
+          with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as env_f:
+              for k, v in json.loads(os.environ.get("SECRETS_JSON") or "{}").items():
+                  if k.upper().startswith(("GHCR_", "SSH_")) or k.upper() == "GITHUB_TOKEN":
+                      continue
+                  if v is None or v == "":
+                      continue
+                  delim = f"EOF_{pysecrets.token_hex(16)}"
+                  env_f.write(f"{k}<<{delim}\n{v}\n{delim}\n")
+                  secret_envs.append(f"{k}={k}")
+
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out_f:
+              delim_args = f"EOF_{pysecrets.token_hex(16)}"
+              out_f.write(f"build_args<<{delim_args}\n")
+              for k, v in sorted(build_args.items()):
+                  out_f.write(f"{k}={v}\n")
+              out_f.write(f"{delim_args}\n")
+
+              delim_sec = f"EOF_{pysecrets.token_hex(16)}"
+              out_f.write(f"secret_envs<<{delim_sec}\n")
+              for item in sorted(secret_envs):
+                  out_f.write(f"{item}\n")
+              out_f.write(f"{delim_sec}\n")
+          PY
+
       - name: Build and push frontend image
         uses: docker/build-push-action@v6
         with:
           context: ./project/frontend
           push: true
-          # Sentry/PostHog stay off until these repo variables are set (Settings > Variables > Actions).
-          build-args: |
-            NEXT_PUBLIC_API_URL=https://api.saidloop.com
-            NEXT_PUBLIC_SENTRY_DSN=${{ vars.NEXT_PUBLIC_SENTRY_DSN }}
-            NEXT_PUBLIC_POSTHOG_KEY=${{ vars.NEXT_PUBLIC_POSTHOG_KEY }}
+          # Repo variables flow into build-args; non-GHCR/SSH/github_token secrets flow into BuildKit secret-envs.
+          build-args: ${{ steps.frontend_env.outputs.build_args }}
+          secret-envs: ${{ steps.frontend_env.outputs.secret_envs }}
           tags: |
             ghcr.io/xervproject-cloud/closeloop-frontend:latest
             ghcr.io/xervproject-cloud/closeloop-frontend:${{ github.sha }}

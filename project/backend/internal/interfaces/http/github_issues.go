@@ -2,7 +2,9 @@ package httpapi
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
+	"strings"
 
 	"github.com/closeloop/api/internal/application"
 	"github.com/closeloop/api/internal/infrastructure/githubapp"
@@ -75,4 +77,55 @@ func (s *Server) createGitHubIssue(c *gin.Context) {
 		status = 200
 	}
 	c.JSON(status, gin.H{"issue": result.Issue, "existing": result.Existing})
+}
+
+type gitHubIssueEvent struct {
+	Action      string
+	Number      int
+	StateReason string
+	Repo        string
+}
+
+func parseGitHubIssueEvent(body []byte) (gitHubIssueEvent, error) {
+	var payload struct {
+		Action string `json:"action"`
+		Issue  struct {
+			Number      int    `json:"number"`
+			StateReason string `json:"state_reason"`
+		} `json:"issue"`
+		Repository struct {
+			FullName string `json:"full_name"`
+		} `json:"repository"`
+	}
+	if err := json.Unmarshal(body, &payload); err != nil {
+		return gitHubIssueEvent{}, err
+	}
+	return gitHubIssueEvent{
+		Action:      payload.Action,
+		Number:      payload.Issue.Number,
+		StateReason: payload.Issue.StateReason,
+		Repo:        payload.Repository.FullName,
+	}, nil
+}
+
+func gitHubIssueCloseMarksFixed(event gitHubIssueEvent) bool {
+	return event.Action == "closed" && !strings.EqualFold(event.StateReason, "not_planned")
+}
+
+func (s *Server) handleGitHubIssuesEvent(c *gin.Context, body []byte) {
+	event, err := parseGitHubIssueEvent(body)
+	if err != nil || !gitHubIssueCloseMarksFixed(event) {
+		c.JSON(200, gin.H{"ok": true, "ignored": true})
+		return
+	}
+	ticketID, err := s.Store.FindTicketIDByGitHubIssue(c.Request.Context(), event.Repo, event.Number)
+	if err != nil {
+		c.JSON(200, gin.H{"ok": true, "ignored": true})
+		return
+	}
+	if err := s.Store.SyncTicketFixedFromExternal(c.Request.Context(), ticketID, "github"); err != nil {
+		mapErr(c, err)
+		return
+	}
+	c.JSON(200, gin.H{"ok": true, "ticket_id": ticketID})
 }
