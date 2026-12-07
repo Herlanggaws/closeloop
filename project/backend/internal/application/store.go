@@ -29,6 +29,10 @@ var (
 
 type Store struct {
 	DB *sql.DB
+	// GitHubIssueCloser closes the linked GitHub issue when a ticket becomes fixed; nil turns it off.
+	GitHubIssueCloser GitHubIssueCloser
+	// BackgroundRunner runs best-effort side effects off the request path; nil means a plain goroutine.
+	BackgroundRunner func(task func())
 }
 
 // sqlExec is satisfied by *sql.DB and *sql.Tx for shared write helpers.
@@ -1314,7 +1318,13 @@ func (s *Store) TicketAttachments(ctx context.Context, ticketID string) ([]struc
 	return out, rows.Err()
 }
 
+// UpdateTicketStatus is the single status-change path. A real transition into
+// fixed also closes the linked GitHub issue (best effort, in the background).
 func (s *Store) UpdateTicketStatus(ctx context.Context, ticketID, status, actor, note string) error {
+	return s.updateTicketStatus(ctx, ticketID, status, actor, note, true)
+}
+
+func (s *Store) updateTicketStatus(ctx context.Context, ticketID, status, actor, note string, closeGitHubIssue bool) error {
 	t, err := s.GetTicket(ctx, ticketID)
 	if err != nil {
 		return err
@@ -1330,7 +1340,14 @@ func (s *Store) UpdateTicketStatus(ctx context.Context, ticketID, status, actor,
 	_, err = s.DB.ExecContext(ctx, `
 		INSERT INTO ticket_events(ticket_id, actor, kind, payload)
 		VALUES ($1,$2,'status_changed',$3)`, ticketID, actor, mustJSON(map[string]any{"from": t.Status, "to": status, "note": note}))
-	return err
+	if err != nil {
+		return err
+	}
+	becameFixed := status == "fixed" && t.Status != "fixed"
+	if becameFixed && closeGitHubIssue {
+		s.startGitHubIssueClose(t)
+	}
+	return nil
 }
 
 func (s *Store) AddNote(ctx context.Context, ticketID, actor, body string) error {

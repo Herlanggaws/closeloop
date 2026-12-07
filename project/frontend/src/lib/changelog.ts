@@ -7,8 +7,8 @@ export type ChangelogEntry = {
 export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
   {
     date: "2026-12-07",
-    title: "GitHub issue moved to the Linked panel",
-    body: "On report detail, creating or opening a ticket's GitHub issue now lives in the Linked sidebar next to Sentry, session replay, and pull request links instead of the header.",
+    title: "GitHub issues: Linked panel and close on fixed",
+    body: "Marking a ticket fixed now also closes its linked GitHub issue as completed. On report detail, creating or opening that issue now lives in the Linked sidebar next to Sentry, session replay, and pull request links instead of the header.",
   },
   {
     date: "2026-12-07",

@@ -12,6 +12,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"encoding/pem"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -23,7 +24,7 @@ import (
 	"github.com/golang-jwt/jwt/v5"
 )
 
-const apiBase = "https://api.github.com"
+const defaultAPIBase = "https://api.github.com"
 
 type Config struct {
 	AppID         string
@@ -31,10 +32,31 @@ type Config struct {
 	WebhookSecret string
 	PrivateKeyPEM []byte
 	HTTP          *http.Client
+	// APIBase overrides https://api.github.com, for tests against a fake server.
+	APIBase string
 }
 
 type Client struct {
 	cfg Config
+}
+
+func (c *Client) apiBase() string {
+	if base := strings.TrimRight(c.cfg.APIBase, "/"); base != "" {
+		return base
+	}
+	return defaultAPIBase
+}
+
+// StatusError is a non-2xx answer from the GitHub API.
+type StatusError struct {
+	Method string
+	Path   string
+	Code   int
+	Body   string
+}
+
+func (e *StatusError) Error() string {
+	return fmt.Sprintf("github %s %s: %d %s", e.Method, e.Path, e.Code, e.Body)
 }
 
 func LoadPrivateKey(pemBytes []byte, path string) ([]byte, error) {
@@ -136,7 +158,7 @@ func (c *Client) InstallationToken(ctx context.Context, installationID int64) (s
 	if err != nil {
 		return "", err
 	}
-	url := fmt.Sprintf("%s/app/installations/%d/access_tokens", apiBase, installationID)
+	url := fmt.Sprintf("%s/app/installations/%d/access_tokens", c.apiBase(), installationID)
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, url, nil)
 	if err != nil {
 		return "", err
@@ -176,7 +198,7 @@ func (c *Client) ListInstallationRepos(ctx context.Context, installationID int64
 	if err != nil {
 		return nil, err
 	}
-	url := fmt.Sprintf("%s/installation/repositories?per_page=100", apiBase)
+	url := fmt.Sprintf("%s/installation/repositories?per_page=100", c.apiBase())
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
 	if err != nil {
 		return nil, err
@@ -263,6 +285,42 @@ func (c *Client) CreateIssue(ctx context.Context, in CreateIssueInput) (CreateIs
 		return CreateIssueResult{}, fmt.Errorf("empty issue response")
 	}
 	return CreateIssueResult{HTMLURL: out.HTMLURL, Number: out.Number}, nil
+}
+
+type CloseIssueInput struct {
+	InstallationID int64
+	Owner          string
+	Repo           string
+	Number         int
+}
+
+// CloseIssueCompleted closes an issue with state_reason "completed". closed is
+// false when GitHub answers 422, which it does for an issue that is already closed.
+func (c *Client) CloseIssueCompleted(ctx context.Context, in CloseIssueInput) (closed bool, err error) {
+	if in.InstallationID == 0 || in.Owner == "" || in.Repo == "" || in.Number <= 0 {
+		return false, fmt.Errorf("invalid close issue input")
+	}
+	token, err := c.InstallationToken(ctx, in.InstallationID)
+	if err != nil {
+		return false, err
+	}
+	var out struct {
+		State string `json:"state"`
+	}
+	payload := map[string]any{"state": "closed", "state_reason": "completed"}
+	path := fmt.Sprintf("/repos/%s/%s/issues/%d", in.Owner, in.Repo, in.Number)
+	err = c.doJSON(ctx, token, http.MethodPatch, path, payload, &out)
+	var statusErr *StatusError
+	if errors.As(err, &statusErr) && statusErr.Code == http.StatusUnprocessableEntity {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	if out.State != "" && out.State != "closed" {
+		return false, fmt.Errorf("issue state after close: %s", out.State)
+	}
+	return true, nil
 }
 
 // CreatePullRequest commits files on a new branch and opens a PR.
@@ -421,7 +479,7 @@ func (c *Client) doJSON(ctx context.Context, token, method, path string, payload
 		}
 		reader = bytes.NewReader(b)
 	}
-	req, err := http.NewRequestWithContext(ctx, method, apiBase+path, reader)
+	req, err := http.NewRequestWithContext(ctx, method, c.apiBase()+path, reader)
 	if err != nil {
 		return err
 	}
@@ -438,7 +496,7 @@ func (c *Client) doJSON(ctx context.Context, token, method, path string, payload
 	defer res.Body.Close()
 	body, _ := io.ReadAll(io.LimitReader(res.Body, 4<<20))
 	if res.StatusCode >= 300 {
-		return fmt.Errorf("github %s %s: %d %s", method, path, res.StatusCode, strings.TrimSpace(string(body)))
+		return &StatusError{Method: method, Path: path, Code: res.StatusCode, Body: strings.TrimSpace(string(body))}
 	}
 	if out == nil || len(body) == 0 {
 		return nil

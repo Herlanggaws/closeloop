@@ -123,7 +123,7 @@ func (s *Server) handleGitHubIssuesEvent(c *gin.Context, body []byte) {
 		c.JSON(200, gin.H{"ok": true, "ignored": true})
 		return
 	}
-	if err := s.Store.SyncTicketFixedFromExternal(c.Request.Context(), ticketID, "github"); err != nil {
+	if err := s.Store.SyncTicketFixedFromGitHubIssue(c.Request.Context(), ticketID); err != nil {
 		mapErr(c, err)
 		return
 	}
