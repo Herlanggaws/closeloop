@@ -173,7 +173,18 @@ func (s *Store) issueCopy(ctx context.Context, ticket Ticket, webURL string) (ti
 }
 
 // SyncTicketFixedFromExternal marks a ticket fixed when an external tracker closes the linked issue.
+// A linked GitHub issue is still closed, because the closing tracker may not be GitHub.
 func (s *Store) SyncTicketFixedFromExternal(ctx context.Context, ticketID, actor string) error {
+	return s.syncTicketFixed(ctx, ticketID, actor, true)
+}
+
+// SyncTicketFixedFromGitHubIssue marks a ticket fixed because GitHub already
+// closed its issue. It never calls GitHub back, which is the loop guard.
+func (s *Store) SyncTicketFixedFromGitHubIssue(ctx context.Context, ticketID string) error {
+	return s.syncTicketFixed(ctx, ticketID, "github", false)
+}
+
+func (s *Store) syncTicketFixed(ctx context.Context, ticketID, actor string, closeGitHubIssue bool) error {
 	ticket, err := s.GetTicket(ctx, ticketID)
 	if err != nil {
 		return err
@@ -181,7 +192,7 @@ func (s *Store) SyncTicketFixedFromExternal(ctx context.Context, ticketID, actor
 	if ticket.Status == "fixed" {
 		return nil
 	}
-	if err := s.UpdateTicketStatus(ctx, ticketID, "fixed", actor, "Closed in external tracker"); err != nil {
+	if err := s.updateTicketStatus(ctx, ticketID, "fixed", actor, "Closed in external tracker", closeGitHubIssue); err != nil {
 		return err
 	}
 	_ = s.EnqueueNotify(ctx, ticketID, DefaultNotifyChannels())

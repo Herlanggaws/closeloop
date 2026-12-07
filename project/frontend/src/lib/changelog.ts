@@ -7,8 +7,8 @@ export type ChangelogEntry = {
 export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
   {
     date: "2026-12-07",
-    title: "GitHub issue moved to the Linked panel",
-    body: "On report detail, creating or opening a ticket's GitHub issue now lives in the Linked sidebar next to Sentry, session replay, and pull request links instead of the header.",
+    title: "GitHub issues: Linked panel and close on fixed",
+    body: "Marking a ticket fixed now also closes its linked GitHub issue as completed. On report detail, creating or opening that issue now lives in the Linked sidebar next to Sentry, session replay, and pull request links instead of the header.",
   },
   {
     date: "2026-12-07",
@@ -153,7 +153,7 @@ export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
   {
     date: "2026-11-17",
     title: "Brand logo, favicon, landing SEO, and docs",
-    body: "Saidloop logo and favicon now match Brand Guidelines — open-loop mark plus Geist wordmark in the UI, with refreshed PNG kit and app icons. Same day: Open Graph/Twitter metadata, robots and sitemap, FAQ structured data, docs for the web widget and mobile SDKs, plus About, Contact, Privacy, Terms, and DPA. MCP examples use saidloop tool names and mcp.saidloop.com.",
+    body: "Saidloop logo and favicon now match Brand Guidelines — open-loop mark plus Geist wordmark in the UI, with refreshed PNG kit and app icons. Same day: Open Graph/Twitter metadata, robots and sitemap, FAQ structured data, docs for the web widget and mobile SDKs, plus About, Contact, Privacy, Terms, and DPA. MCP examples use saidloop tool names and api.saidloop.com/mcp.",
   },
   {
     date: "2026-11-10",

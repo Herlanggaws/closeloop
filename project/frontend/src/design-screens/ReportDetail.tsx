@@ -36,6 +36,7 @@ import {
   primarySentryLink,
   sentrySidebarUsersSubtitle,
 } from "@/lib/sentry-enrich";
+import { autoprLinkedRow, type LatestAutoprRun } from "@/lib/autopr-linked";
 import { githubIssueFromEvents } from "@/lib/github-issue";
 import { AUTO_PR_VISIBLE, planAtLeast } from "@/lib/plans";
 import { repoPlatformLabel, shortRepo, type ProjectRepo, type ReposResponse } from "@/lib/repos";
@@ -60,11 +61,7 @@ export function ReportDetail() {
   const [savingStatus, setSavingStatus] = useState(false);
   const [autoprBusy, setAutoprBusy] = useState(false);
   const [autoprMsg, setAutoprMsg] = useState("");
-  const [latestAutopr, setLatestAutopr] = useState<{
-    status: string;
-    pr_url?: string;
-    error?: string;
-  } | null>(null);
+  const [latestAutopr, setLatestAutopr] = useState<LatestAutoprRun>(null);
   const [githubIssueBusy, setGithubIssueBusy] = useState(false);
   const [githubIssueUrl, setGithubIssueUrl] = useState("");
   const [githubIssueNumber, setGithubIssueNumber] = useState<number | null>(null);
@@ -198,7 +195,7 @@ export function ReportDetail() {
   }
 
   async function runAutopr() {
-    if (!ticketId || autoprBusy) return;
+    if (!AUTO_PR_VISIBLE || !ticketId || autoprBusy) return;
     setAutoprBusy(true);
     setAutoprMsg("");
     setError("");
@@ -372,6 +369,7 @@ export function ReportDetail() {
     return from ? `Rerouted from ${shortRepo(from)} by ${actorLabel(lastReroute.actor)}${platform ? ` · ${platform}` : ""}` : "";
   })();
   const autoprBlocked = hasRepos && !ticketRepo;
+  const autoprRow = autoprLinkedRow(AUTO_PR_VISIBLE, latestAutopr, autoprBusy);
   // Issue buttons follow the plan: GitHub Issues on Indie+, Linear/Jira on Studio+ when connected.
   const githubIssueGrandfathered = !!data?.integrations?.some(
     (i) => i.provider === "github_app" && (i as { grandfathered?: boolean }).grandfathered,
@@ -854,18 +852,13 @@ export function ReportDetail() {
                   )
                 ) : null}
                 <LinkedRow
-                  title={
-                    latestAutopr?.pr_url
-                      ? "Pull request ready"
-                      : latestAutopr
-                        ? `Auto PR · ${latestAutopr.status}`
-                        : "No pull request yet"
-                  }
-                  subtitle="Auto PR · 1 credit per run"
-                  actionLabel={autoprBusy ? "…" : "Run"}
-                  onAction={() => void runAutopr()}
+                  title={autoprRow.title}
+                  subtitle={autoprRow.subtitle}
+                  actionLabel={autoprRow.actionLabel}
+                  onAction={autoprRow.actionLabel ? () => void runAutopr() : undefined}
                   actionDisabled={autoprBusy}
                   footer={
+                    autoprRow.showRunDetails ? (
                     <>
                       {autoprMsg ? (
                         <p className="mt-1 font-ds-ui text-[11px] text-[#737373]">{autoprMsg}</p>
@@ -892,6 +885,7 @@ export function ReportDetail() {
                         View all runs
                       </Link>
                     </>
+                    ) : null
                   }
                 />
               </div>
