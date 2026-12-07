@@ -7,6 +7,11 @@ export type ChangelogEntry = {
 export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
   {
     date: "2026-12-07",
+    title: "Docs: link reports to Sentry errors",
+    body: "Docs and SDK READMEs explain how to add a read-only Sentry Internal Integration token, align user ids between Saidloop identify() and Sentry setUser(), and what Probable matches mean when there is no event id.",
+  },
+  {
+    date: "2026-12-07",
     title: "Sentry error card on report detail and inbox",
     body: "Report detail’s Sentry tab shows the linked error (match label, stats, top frames, and related reports) when enrichment has run. The inbox lists a Sentry user-count badge, and the ticket APIs return the same sentry fields agents see in MCP.",
   },

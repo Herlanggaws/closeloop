@@ -1471,10 +1471,10 @@ export function Integrations() {
                               Sentry
                             </h3>
                             <p className="mt-1 font-ds-ui text-[12.5px] text-[#737373]">
-                              Links use{" "}
-                              <code className="font-ds-mono text-[12px]">sentry_event_id</code> from
-                              report context. Add an auth token to pull stack traces into tickets
-                              (optional).
+                              Web reports can send <code className="font-ds-mono text-[12px]">sentry_event_id</code>{" "}
+                              from <code className="font-ds-mono text-[12px]">Sentry.lastEventId()</code>.
+                              With a token, Saidloop enriches tickets with stack traces; without an event id,
+                              matching uses user id + time and shows as Probable.
                             </p>
                           </div>
                           <button

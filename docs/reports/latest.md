@@ -1,14 +1,16 @@
-# Report test run — 2026-11-22T144533Z
+# Report test run — 2026-12-07T061920Z
 
-Branch: claude/project-thread-kpbfoy @ 4d6caa9
+Branch: feat/sentry-enrich-e5 @ (E-5 commit pending)
 Result: PASS
-Duration: 35s
+Duration: ~69s
 
 ## Summary
 
-- Suite: `go test` report L0/L1/L2 (+ existing package tests)
-- Database: `closeloop_test`
-- Command: `pnpm test:reports` / `bash scripts/test-reports.sh`
+- Suite: Playwright report UI (`R-UI-01`…`R-UI-25`, 24 tests)
+- Base URL: `http://localhost:3000`
+- API: `http://localhost:8080` (backend restarted from this worktree before run)
+- Command: `cd project/frontend && pnpm test:e2e`
+- Note: First run reused a stale API binary without `sentry` on ticket detail; failed 6/24 (R-UI-25). After migrate + restart backend, 24/24 passed.
 
 ## Next human action
 

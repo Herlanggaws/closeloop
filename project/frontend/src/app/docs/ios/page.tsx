@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { DocsPlatformPage } from "@/components/DocsPlatformPage";
+import { DocsSentryLinkSection } from "@/components/DocsSentryLinkSection";
 
 export const metadata: Metadata = {
   title: "iOS SDK",
@@ -12,6 +13,7 @@ export default function IosDocsPage() {
       platform="ios"
       title="iOS SDK"
       description="Add the Swift Package, start with your public key, then shake or call show()."
+      extra={<DocsSentryLinkSection variant="mobile" />}
     />
   );
 }
