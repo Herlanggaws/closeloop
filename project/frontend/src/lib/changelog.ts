@@ -6,6 +6,11 @@ export type ChangelogEntry = {
 
 export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
   {
+    date: "2026-12-07",
+    title: "Sentry context in MCP feedback tools",
+    body: "The Saidloop MCP get_feedback_context tool now returns linked Sentry issues with stack frames and breadcrumbs, and list_open_feedback includes sentry_users so agents can prioritize by affected users.",
+  },
+  {
     date: "2026-12-02",
     title: "Sentry auth token and region in Integrations",
     body: "Optional Sentry Internal Integration token and US, EU, or custom region settings let Saidloop validate your org on save and prepare stack-trace enrichment. Without a token, linking reports by event ID works as before.",

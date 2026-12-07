@@ -509,13 +509,64 @@ func (s *Store) ListTicketSentryLinks(ctx context.Context, ticketID string) ([]T
 }
 
 func (s *Store) CountOtherTicketsForSentryIssue(ctx context.Context, projectID, sentryIssueID, excludeTicketID string) (int, error) {
-	var n int
-	err := s.DB.QueryRowContext(ctx, `
-		SELECT COUNT(DISTINCT ticket_id)
+	counts, err := s.CountOtherTicketsForSentryIssuesOnTicket(ctx, projectID, excludeTicketID, []string{sentryIssueID})
+	if err != nil {
+		return 0, err
+	}
+	return counts[sentryIssueID], nil
+}
+
+// CountOtherTicketsForSentryIssuesOnTicket returns distinct other-ticket counts per issue ID in one query.
+func (s *Store) CountOtherTicketsForSentryIssuesOnTicket(
+	ctx context.Context, projectID, excludeTicketID string, sentryIssueIDs []string,
+) (map[string]int, error) {
+	out := make(map[string]int)
+	if len(sentryIssueIDs) == 0 {
+		return out, nil
+	}
+	rows, err := s.DB.QueryContext(ctx, `
+		SELECT sentry_issue_id, COUNT(DISTINCT ticket_id)
 		FROM ticket_sentry_links
-		WHERE project_id = $1 AND sentry_issue_id = $2 AND ticket_id <> $3`,
-		projectID, sentryIssueID, excludeTicketID).Scan(&n)
-	return n, err
+		WHERE project_id = $1 AND sentry_issue_id = ANY($2::text[]) AND ticket_id <> $3
+		GROUP BY sentry_issue_id`, projectID, asArray(sentryIssueIDs), excludeTicketID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var issueID string
+		var n int
+		if err := rows.Scan(&issueID, &n); err != nil {
+			return nil, err
+		}
+		out[issueID] = n
+	}
+	return out, rows.Err()
+}
+
+func (s *Store) MaxSentryUserCountsForTickets(ctx context.Context, projectID string, ticketIDs []string) (map[string]int64, error) {
+	out := make(map[string]int64)
+	if len(ticketIDs) == 0 {
+		return out, nil
+	}
+	rows, err := s.DB.QueryContext(ctx, `
+		SELECT ticket_id, MAX(user_count)
+		FROM ticket_sentry_links
+		WHERE project_id = $1 AND ticket_id = ANY($2::uuid[]) AND user_count IS NOT NULL
+		GROUP BY ticket_id`, projectID, asArray(ticketIDs))
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var ticketID string
+		var maxUsers int64
+		if err := rows.Scan(&ticketID, &maxUsers); err != nil {
+			return nil, err
+		}
+		out[ticketID] = maxUsers
+	}
+	return out, rows.Err()
 }
 
 func (s *Store) RefreshStaleSentryLinks(ctx context.Context, ticketID string) error {
