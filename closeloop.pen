@@ -1,5 +1,5 @@
 {
-  "version": "2.22",
+  "version": "2.25",
   "children": [
     {
       "type": "frame",
@@ -43730,24 +43730,22 @@
           "id": "qjj48",
           "name": "Project Switcher Menu",
           "reusable": true,
+          "clip": true,
           "width": 224,
           "fill": "$surface",
+          "cornerRadius": "$radius-lg",
           "stroke": "$border-default",
           "strokeWidth": 1,
-          "cornerRadius": "$radius-lg",
-          "clip": true,
-          "effect": [
-            {
-              "type": "shadow",
-              "shadowType": "outer",
-              "color": "#00000014",
-              "offset": {
-                "x": 0,
-                "y": 8
-              },
-              "blur": 24
-            }
-          ],
+          "effect": {
+            "type": "shadow",
+            "shadowType": "outer",
+            "color": "#00000014",
+            "offset": {
+              "x": 0,
+              "y": 8
+            },
+            "blur": 24
+          },
           "layout": "vertical",
           "children": [
             {
@@ -43766,6 +43764,7 @@
                   "id": "vYWYE",
                   "name": "Project Row (active)",
                   "width": "fill_container",
+                  "fill": "$surface-subtle",
                   "gap": 8,
                   "padding": [
                     8,
@@ -43801,15 +43800,14 @@
                       "id": "0wBAP",
                       "name": "Name",
                       "fill": "$text-primary",
+                      "textGrowth": "fixed-width",
+                      "width": "fill_container",
                       "content": "Bear Budget Web",
                       "fontFamily": "$font-ui",
                       "fontSize": 13,
-                      "fontWeight": "normal",
-                      "textGrowth": "fixed-width",
-                      "width": "fill_container"
+                      "fontWeight": "normal"
                     }
-                  ],
-                  "fill": "$surface-subtle"
+                  ]
                 },
                 {
                   "type": "frame",
@@ -43851,12 +43849,12 @@
                       "id": "2zRcK",
                       "name": "Name",
                       "fill": "$text-primary",
+                      "textGrowth": "fixed-width",
+                      "width": "fill_container",
                       "content": "Bear Budget iOS",
                       "fontFamily": "$font-ui",
                       "fontSize": 13,
-                      "fontWeight": "normal",
-                      "textGrowth": "fixed-width",
-                      "width": "fill_container"
+                      "fontWeight": "normal"
                     }
                   ]
                 }
@@ -43867,15 +43865,15 @@
               "id": "i4WKV",
               "name": "Workspaces (only when 2+)",
               "width": "fill_container",
+              "stroke": "$border-subtle",
+              "strokeWidth": {
+                "top": 1
+              },
               "layout": "vertical",
               "padding": [
                 4,
                 0
               ],
-              "stroke": "$border-subtle",
-              "strokeWidth": {
-                "top": 1
-              },
               "children": [
                 {
                   "type": "frame",
@@ -43906,6 +43904,7 @@
                   "id": "7f8OF",
                   "name": "Workspace Row (active)",
                   "width": "fill_container",
+                  "fill": "$surface-subtle",
                   "gap": 8,
                   "padding": [
                     6,
@@ -43918,12 +43917,12 @@
                       "id": "gA3hR",
                       "name": "Name",
                       "fill": "$text-primary",
+                      "textGrowth": "fixed-width",
+                      "width": "fill_container",
                       "content": "Herlangga's org",
                       "fontFamily": "$font-ui",
                       "fontSize": 13,
-                      "fontWeight": "normal",
-                      "textGrowth": "fixed-width",
-                      "width": "fill_container"
+                      "fontWeight": "normal"
                     },
                     {
                       "type": "text",
@@ -43935,8 +43934,7 @@
                       "fontSize": 11,
                       "fontWeight": "normal"
                     }
-                  ],
-                  "fill": "$surface-subtle"
+                  ]
                 },
                 {
                   "type": "frame",
@@ -43955,12 +43953,12 @@
                       "id": "kQ8yE",
                       "name": "Name",
                       "fill": "$text-primary",
+                      "textGrowth": "fixed-width",
+                      "width": "fill_container",
                       "content": "Budi's org",
                       "fontFamily": "$font-ui",
                       "fontSize": 13,
-                      "fontWeight": "normal",
-                      "textGrowth": "fixed-width",
-                      "width": "fill_container"
+                      "fontWeight": "normal"
                     },
                     {
                       "type": "text",
@@ -43981,16 +43979,16 @@
               "id": "15syP",
               "name": "New Project",
               "width": "fill_container",
+              "stroke": "$border-subtle",
+              "strokeWidth": {
+                "top": 1
+              },
               "gap": 8,
               "padding": [
                 10,
                 12
               ],
               "alignItems": "center",
-              "stroke": "$border-subtle",
-              "strokeWidth": {
-                "top": 1
-              },
               "children": [
                 {
                   "type": "text",
@@ -177066,6 +177064,3227 @@
               "fontFamily": "$font-ui",
               "fontSize": 12.5,
               "fontWeight": "normal"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "frame",
+      "id": "br5Eq",
+      "x": 16962,
+      "y": 8675,
+      "name": "Report Detail — Sentry Card",
+      "clip": true,
+      "width": 1440,
+      "fill": "$bg-page",
+      "layout": "vertical",
+      "children": [
+        {
+          "type": "frame",
+          "id": "SjjPv",
+          "name": "Sentry tab · Matched by event ID",
+          "clip": true,
+          "width": 1440,
+          "fill": "$surface",
+          "children": [
+            {
+              "id": "ttfbf",
+              "type": "ref",
+              "ref": "ZZxb2",
+              "name": "Sidebar",
+              "height": "fill_container",
+              "descendants": {
+                "NubMD": {
+                  "fill": "$surface-muted"
+                },
+                "NubMD/R7inqT": {
+                  "fill": "$text-primary"
+                },
+                "NubMD/l4OfZg": {
+                  "fill": "$text-primary",
+                  "fontWeight": "500"
+                }
+              }
+            },
+            {
+              "type": "frame",
+              "id": "MLZuP",
+              "name": "Main",
+              "width": "fill_container",
+              "layout": "vertical",
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "jII4O",
+                  "name": "Header",
+                  "width": "fill_container",
+                  "height": 60,
+                  "stroke": "$border-subtle",
+                  "strokeWidth": {
+                    "bottom": 1
+                  },
+                  "padding": [
+                    0,
+                    24
+                  ],
+                  "justifyContent": "space_between",
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "oaQmz",
+                      "name": "Breadcrumb",
+                      "gap": 8,
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "Binnp",
+                          "name": "Inbox",
+                          "fill": "$text-secondary",
+                          "content": "Inbox",
+                          "fontFamily": "$font-ui",
+                          "fontSize": 13,
+                          "fontWeight": "normal"
+                        },
+                        {
+                          "type": "icon",
+                          "id": "y3MPN",
+                          "name": "Sep",
+                          "width": 14,
+                          "height": 14,
+                          "icon": "chevron-right",
+                          "library": "lucide",
+                          "fill": "$text-tertiary"
+                        },
+                        {
+                          "type": "text",
+                          "id": "ZEPFq",
+                          "name": "Id",
+                          "fill": "$text-primary",
+                          "content": "#142",
+                          "fontFamily": "$font-mono",
+                          "fontSize": 13,
+                          "fontWeight": "500"
+                        },
+                        {
+                          "type": "frame",
+                          "id": "zi0OZ",
+                          "name": "Pager",
+                          "gap": 2,
+                          "padding": [
+                            0,
+                            0,
+                            0,
+                            8
+                          ],
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "UrNsP",
+                              "name": "chevron-up",
+                              "width": 24,
+                              "height": 24,
+                              "cornerRadius": "$radius-xs",
+                              "stroke": "$border-default",
+                              "strokeWidth": 1,
+                              "justifyContent": "center",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "icon",
+                                  "id": "qPdQ1",
+                                  "name": "I",
+                                  "width": 12,
+                                  "height": 12,
+                                  "icon": "chevron-up",
+                                  "library": "lucide",
+                                  "fill": "$text-secondary"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "Og7YN",
+                              "name": "chevron-down",
+                              "width": 24,
+                              "height": 24,
+                              "cornerRadius": "$radius-xs",
+                              "stroke": "$border-default",
+                              "strokeWidth": 1,
+                              "justifyContent": "center",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "icon",
+                                  "id": "boxhQ",
+                                  "name": "I",
+                                  "width": 12,
+                                  "height": 12,
+                                  "icon": "chevron-down",
+                                  "library": "lucide",
+                                  "fill": "$text-secondary"
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "GTa3V",
+                      "name": "Actions",
+                      "gap": 8,
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "id": "yR208",
+                          "type": "ref",
+                          "ref": "VHfpn",
+                          "name": "Create GitHub issue",
+                          "height": 32,
+                          "padding": [
+                            0,
+                            12
+                          ],
+                          "descendants": {
+                            "CKcKT": {
+                              "enabled": true,
+                              "icon": "github"
+                            },
+                            "QBI5s": {
+                              "enabled": false
+                            },
+                            "dei2U": {
+                              "content": "Create issue in bearbudget-api",
+                              "fontSize": 13
+                            }
+                          }
+                        },
+                        {
+                          "id": "OzQek",
+                          "type": "ref",
+                          "ref": "VHfpn",
+                          "name": "Run auto PR",
+                          "height": 32,
+                          "padding": [
+                            0,
+                            12
+                          ],
+                          "descendants": {
+                            "CKcKT": {
+                              "enabled": true,
+                              "icon": "sparkles"
+                            },
+                            "QBI5s": {
+                              "enabled": false
+                            },
+                            "dei2U": {
+                              "content": "Run auto PR",
+                              "fontSize": 13
+                            }
+                          }
+                        },
+                        {
+                          "id": "FQPPl",
+                          "type": "ref",
+                          "ref": "dBdtd",
+                          "name": "Mark fixed",
+                          "height": 32,
+                          "padding": [
+                            0,
+                            12
+                          ],
+                          "descendants": {
+                            "sQwtG": {
+                              "enabled": true,
+                              "icon": "check"
+                            },
+                            "xloua": {
+                              "content": "Mark fixed",
+                              "fontSize": 13
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "auFuy",
+                  "name": "Body",
+                  "width": "fill_container",
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "LJ3pK",
+                      "name": "Content",
+                      "clip": true,
+                      "width": "fill_container",
+                      "layout": "vertical",
+                      "gap": 24,
+                      "padding": [
+                        28,
+                        32,
+                        48,
+                        32
+                      ],
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "O5RvZ",
+                          "name": "Title Block",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "gap": 12,
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "YXfjY",
+                              "name": "Tags",
+                              "gap": 8,
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "id": "UzsYi",
+                                  "type": "ref",
+                                  "ref": "JwMvc",
+                                  "name": "Type",
+                                  "fill": "$danger-subtle",
+                                  "stroke": "#DA314A33",
+                                  "descendants": {
+                                    "OOzvq": {
+                                      "content": "Bug",
+                                      "fill": "$danger"
+                                    }
+                                  }
+                                },
+                                {
+                                  "id": "iN1yh",
+                                  "type": "ref",
+                                  "ref": "YNCoA",
+                                  "name": "Status",
+                                  "descendants": {
+                                    "pM0WJ": {
+                                      "fill": "$warning"
+                                    },
+                                    "eyWJU": {
+                                      "content": "In progress"
+                                    }
+                                  }
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "EcDNS",
+                                  "name": "Merged",
+                                  "gap": 4,
+                                  "alignItems": "center",
+                                  "children": [
+                                    {
+                                      "type": "icon",
+                                      "id": "l2u3J",
+                                      "name": "I",
+                                      "width": 13,
+                                      "height": 13,
+                                      "icon": "git-merge",
+                                      "library": "lucide",
+                                      "fill": "$purple"
+                                    },
+                                    {
+                                      "type": "text",
+                                      "id": "JjVcP",
+                                      "name": "T",
+                                      "fill": "$text-secondary",
+                                      "content": "2 duplicates merged · 3 reporters",
+                                      "fontFamily": "$font-ui",
+                                      "fontSize": 12,
+                                      "fontWeight": "normal"
+                                    }
+                                  ]
+                                }
+                              ]
+                            },
+                            {
+                              "type": "text",
+                              "id": "PljSI",
+                              "name": "Title",
+                              "fill": "$text-primary",
+                              "content": "Transaction filter doesn't refresh after changing dates",
+                              "fontFamily": "$font-sans",
+                              "fontSize": 26,
+                              "fontWeight": "500",
+                              "letterSpacing": -0.6
+                            },
+                            {
+                              "type": "frame",
+                              "id": "dTPzi",
+                              "name": "Reporter",
+                              "gap": 10,
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "frame",
+                                  "id": "Mkn8J",
+                                  "name": "Avatar",
+                                  "width": 24,
+                                  "height": 24,
+                                  "fill": "#F59E0B",
+                                  "cornerRadius": "$radius-full",
+                                  "justifyContent": "center",
+                                  "alignItems": "center",
+                                  "children": [
+                                    {
+                                      "type": "text",
+                                      "id": "rH6vQ",
+                                      "name": "I",
+                                      "fill": "$text-inverse",
+                                      "content": "R",
+                                      "fontFamily": "$font-sans",
+                                      "fontSize": 11,
+                                      "fontWeight": "600"
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "KUwbN",
+                                  "name": "T",
+                                  "fill": "$text-secondary",
+                                  "content": "Rina Kusuma · rina@mail.com · user_8f21 · 12 minutes ago",
+                                  "fontFamily": "$font-ui",
+                                  "fontSize": 13,
+                                  "fontWeight": "normal"
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "rV5x5",
+                          "name": "Message",
+                          "width": "fill_container",
+                          "stroke": "$border-default",
+                          "strokeWidth": {
+                            "left": 2
+                          },
+                          "padding": [
+                            4,
+                            0,
+                            4,
+                            16
+                          ],
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "AYUYj",
+                              "name": "T",
+                              "fill": "$text-primary",
+                              "textGrowth": "fixed-width",
+                              "width": "fill_container",
+                              "content": "I changed the range from This month to Last 7 days and the list still shows the old transactions. I have to reload the page to see the right ones.",
+                              "lineHeight": 1.55,
+                              "fontFamily": "$font-sans",
+                              "fontSize": 15,
+                              "fontWeight": "normal",
+                              "letterSpacing": -0.2
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "uCbMD",
+                          "name": "Tabs",
+                          "width": "fill_container",
+                          "stroke": "$border-subtle",
+                          "strokeWidth": {
+                            "bottom": 1
+                          },
+                          "gap": 20,
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "IH0BX",
+                              "name": "Activity",
+                              "padding": [
+                                0,
+                                0,
+                                10,
+                                0
+                              ],
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "rP3Ix",
+                                  "name": "L",
+                                  "fill": "$text-secondary",
+                                  "content": "Activity",
+                                  "fontFamily": "$font-ui",
+                                  "fontSize": 13,
+                                  "fontWeight": "500"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "pBSnq",
+                              "name": "Session replay",
+                              "padding": [
+                                0,
+                                0,
+                                10,
+                                0
+                              ],
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "wgAcy",
+                                  "name": "L",
+                                  "fill": "$text-secondary",
+                                  "content": "Session replay",
+                                  "fontFamily": "$font-ui",
+                                  "fontSize": 13,
+                                  "fontWeight": "500"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "f6goc",
+                              "name": "Sentry",
+                              "stroke": "$text-primary",
+                              "strokeWidth": {
+                                "bottom": 2
+                              },
+                              "padding": [
+                                0,
+                                0,
+                                10,
+                                0
+                              ],
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "ckP4P",
+                                  "name": "L",
+                                  "fill": "$text-primary",
+                                  "content": "Sentry",
+                                  "fontFamily": "$font-ui",
+                                  "fontSize": 13,
+                                  "fontWeight": "500"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "YyuJV",
+                              "name": "PostHog",
+                              "padding": [
+                                0,
+                                0,
+                                10,
+                                0
+                              ],
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "qflfB",
+                                  "name": "L",
+                                  "fill": "$text-secondary",
+                                  "content": "PostHog",
+                                  "fontFamily": "$font-ui",
+                                  "fontSize": 13,
+                                  "fontWeight": "500"
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "hi5sT",
+                          "name": "Sentry Card · Event ID",
+                          "width": "fill_container",
+                          "fill": "$surface",
+                          "cornerRadius": "$radius-lg",
+                          "stroke": "$border-subtle",
+                          "strokeWidth": 1,
+                          "layout": "vertical",
+                          "gap": 16,
+                          "padding": 20,
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "c0Fn5",
+                              "name": "Header",
+                              "width": "fill_container",
+                              "justifyContent": "space_between",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "frame",
+                                  "id": "QGr2d",
+                                  "name": "Left",
+                                  "gap": 8,
+                                  "alignItems": "center",
+                                  "children": [
+                                    {
+                                      "type": "frame",
+                                      "id": "XL5jN",
+                                      "name": "Icon",
+                                      "width": 28,
+                                      "height": 28,
+                                      "fill": "#362D59",
+                                      "cornerRadius": "$radius-sm",
+                                      "justifyContent": "center",
+                                      "alignItems": "center",
+                                      "children": [
+                                        {
+                                          "type": "icon",
+                                          "id": "bBwYV",
+                                          "name": "I",
+                                          "width": 14,
+                                          "height": 14,
+                                          "icon": "bug",
+                                          "library": "lucide",
+                                          "fill": "$text-inverse"
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "type": "text",
+                                      "id": "D4bqs",
+                                      "name": "Short id",
+                                      "fill": "$text-secondary",
+                                      "content": "SAIDLOOP-WEB-2",
+                                      "fontFamily": "$font-mono",
+                                      "fontSize": 12,
+                                      "fontWeight": "500"
+                                    },
+                                    {
+                                      "id": "J5yWG",
+                                      "type": "ref",
+                                      "ref": "JwMvc",
+                                      "name": "Level",
+                                      "fill": "$danger-subtle",
+                                      "stroke": "#DA314A33",
+                                      "descendants": {
+                                        "OOzvq": {
+                                          "content": "error",
+                                          "fill": "$danger"
+                                        }
+                                      }
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "cbI7a",
+                                  "name": "Match · Event ID",
+                                  "fill": "$success-subtle",
+                                  "cornerRadius": "$radius-full",
+                                  "gap": 6,
+                                  "padding": [
+                                    3,
+                                    8
+                                  ],
+                                  "alignItems": "center",
+                                  "children": [
+                                    {
+                                      "type": "icon",
+                                      "id": "yIrxk",
+                                      "name": "I",
+                                      "width": 12,
+                                      "height": 12,
+                                      "icon": "link",
+                                      "library": "lucide",
+                                      "fill": "$success"
+                                    },
+                                    {
+                                      "type": "text",
+                                      "id": "w9oI9",
+                                      "name": "T",
+                                      "fill": "$success",
+                                      "content": "Matched by event ID",
+                                      "fontFamily": "$font-ui",
+                                      "fontSize": 11.5,
+                                      "fontWeight": "500"
+                                    }
+                                  ]
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "TtvTn",
+                              "name": "Issue",
+                              "width": "fill_container",
+                              "layout": "vertical",
+                              "gap": 6,
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "IY5Wh",
+                                  "name": "Title",
+                                  "fill": "$text-primary",
+                                  "textGrowth": "fixed-width",
+                                  "width": "fill_container",
+                                  "content": "TypeError: Cannot read properties of undefined (reading 'total')",
+                                  "fontFamily": "$font-sans",
+                                  "fontSize": 16,
+                                  "fontWeight": "500",
+                                  "letterSpacing": -0.2
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "iu0sg",
+                                  "name": "Culprit",
+                                  "fill": "$text-secondary",
+                                  "content": "checkout/CartTotal.tsx in render",
+                                  "fontFamily": "$font-mono",
+                                  "fontSize": 12,
+                                  "fontWeight": "normal"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "tQE4g",
+                                  "name": "Stats",
+                                  "fill": "$text-tertiary",
+                                  "content": "412 events · 230 users · first seen in web@1.4.0",
+                                  "fontFamily": "$font-ui",
+                                  "fontSize": 12,
+                                  "fontWeight": "normal"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "hRGnq",
+                              "name": "Stack trace",
+                              "width": "fill_container",
+                              "layout": "vertical",
+                              "gap": 8,
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "yAQwa",
+                                  "name": "H",
+                                  "fill": "$text-tertiary",
+                                  "content": "Stack trace · top 5 in-app frames",
+                                  "fontFamily": "$font-ui",
+                                  "fontSize": 11,
+                                  "fontWeight": "500"
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "n5r8y",
+                                  "name": "Frames",
+                                  "width": "fill_container",
+                                  "fill": "$surface-subtle",
+                                  "cornerRadius": "$radius-md",
+                                  "stroke": "$border-subtle",
+                                  "strokeWidth": 1,
+                                  "layout": "vertical",
+                                  "children": [
+                                    {
+                                      "type": "frame",
+                                      "id": "wtRWq",
+                                      "name": "Frame 1",
+                                      "width": "fill_container",
+                                      "stroke": "$border-subtle",
+                                      "strokeWidth": {
+                                        "bottom": 1
+                                      },
+                                      "layout": "vertical",
+                                      "gap": 3,
+                                      "padding": [
+                                        8,
+                                        12
+                                      ],
+                                      "children": [
+                                        {
+                                          "type": "frame",
+                                          "id": "aV18t",
+                                          "name": "Loc",
+                                          "gap": 6,
+                                          "alignItems": "center",
+                                          "children": [
+                                            {
+                                              "type": "text",
+                                              "id": "nytgA",
+                                              "name": "T",
+                                              "fill": "$text-primary",
+                                              "content": "checkout/CartTotal.tsx:42",
+                                              "fontFamily": "$font-mono",
+                                              "fontSize": 12,
+                                              "fontWeight": "500"
+                                            },
+                                            {
+                                              "type": "text",
+                                              "id": "tmh7v",
+                                              "name": "T",
+                                              "fill": "$text-secondary",
+                                              "content": "in render",
+                                              "fontFamily": "$font-ui",
+                                              "fontSize": 12,
+                                              "fontWeight": "normal"
+                                            }
+                                          ]
+                                        },
+                                        {
+                                          "type": "text",
+                                          "id": "Tb2iE",
+                                          "name": "T",
+                                          "fill": "$text-secondary",
+                                          "textGrowth": "fixed-width",
+                                          "width": "fill_container",
+                                          "content": "const total = cart.summary.total;",
+                                          "fontFamily": "$font-mono",
+                                          "fontSize": 11.5,
+                                          "fontWeight": "normal"
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "F9vAl",
+                                      "name": "Frame 2",
+                                      "width": "fill_container",
+                                      "stroke": "$border-subtle",
+                                      "strokeWidth": {
+                                        "bottom": 1
+                                      },
+                                      "layout": "vertical",
+                                      "gap": 3,
+                                      "padding": [
+                                        8,
+                                        12
+                                      ],
+                                      "children": [
+                                        {
+                                          "type": "frame",
+                                          "id": "p7Z74",
+                                          "name": "Loc",
+                                          "gap": 6,
+                                          "alignItems": "center",
+                                          "children": [
+                                            {
+                                              "type": "text",
+                                              "id": "xZCLc",
+                                              "name": "T",
+                                              "fill": "$text-primary",
+                                              "content": "checkout/useCart.ts:88",
+                                              "fontFamily": "$font-mono",
+                                              "fontSize": 12,
+                                              "fontWeight": "500"
+                                            },
+                                            {
+                                              "type": "text",
+                                              "id": "pdRTQ",
+                                              "name": "T",
+                                              "fill": "$text-secondary",
+                                              "content": "in useCartSummary",
+                                              "fontFamily": "$font-ui",
+                                              "fontSize": 12,
+                                              "fontWeight": "normal"
+                                            }
+                                          ]
+                                        },
+                                        {
+                                          "type": "text",
+                                          "id": "r30dj",
+                                          "name": "T",
+                                          "fill": "$text-secondary",
+                                          "textGrowth": "fixed-width",
+                                          "width": "fill_container",
+                                          "content": "return computeSummary(items, promo);",
+                                          "fontFamily": "$font-mono",
+                                          "fontSize": 11.5,
+                                          "fontWeight": "normal"
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "S3an1",
+                                      "name": "Frame 3",
+                                      "width": "fill_container",
+                                      "stroke": "$border-subtle",
+                                      "strokeWidth": {
+                                        "bottom": 1
+                                      },
+                                      "layout": "vertical",
+                                      "gap": 3,
+                                      "padding": [
+                                        8,
+                                        12
+                                      ],
+                                      "children": [
+                                        {
+                                          "type": "frame",
+                                          "id": "xyMcv",
+                                          "name": "Loc",
+                                          "gap": 6,
+                                          "alignItems": "center",
+                                          "children": [
+                                            {
+                                              "type": "text",
+                                              "id": "HfNIP",
+                                              "name": "T",
+                                              "fill": "$text-primary",
+                                              "content": "checkout/summary.ts:17",
+                                              "fontFamily": "$font-mono",
+                                              "fontSize": 12,
+                                              "fontWeight": "500"
+                                            },
+                                            {
+                                              "type": "text",
+                                              "id": "hRPlC",
+                                              "name": "T",
+                                              "fill": "$text-secondary",
+                                              "content": "in computeSummary",
+                                              "fontFamily": "$font-ui",
+                                              "fontSize": 12,
+                                              "fontWeight": "normal"
+                                            }
+                                          ]
+                                        },
+                                        {
+                                          "type": "text",
+                                          "id": "dWGIh",
+                                          "name": "T",
+                                          "fill": "$text-secondary",
+                                          "textGrowth": "fixed-width",
+                                          "width": "fill_container",
+                                          "content": "summary.total = applyPromo(subtotal, promo).total;",
+                                          "fontFamily": "$font-mono",
+                                          "fontSize": 11.5,
+                                          "fontWeight": "normal"
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "OHyB3",
+                                      "name": "Frame 4",
+                                      "width": "fill_container",
+                                      "stroke": "$border-subtle",
+                                      "strokeWidth": {
+                                        "bottom": 1
+                                      },
+                                      "layout": "vertical",
+                                      "gap": 3,
+                                      "padding": [
+                                        8,
+                                        12
+                                      ],
+                                      "children": [
+                                        {
+                                          "type": "frame",
+                                          "id": "uMNZw",
+                                          "name": "Loc",
+                                          "gap": 6,
+                                          "alignItems": "center",
+                                          "children": [
+                                            {
+                                              "type": "text",
+                                              "id": "CnksR",
+                                              "name": "T",
+                                              "fill": "$text-primary",
+                                              "content": "checkout/promo.ts:31",
+                                              "fontFamily": "$font-mono",
+                                              "fontSize": 12,
+                                              "fontWeight": "500"
+                                            },
+                                            {
+                                              "type": "text",
+                                              "id": "DaJJS",
+                                              "name": "T",
+                                              "fill": "$text-secondary",
+                                              "content": "in applyPromo",
+                                              "fontFamily": "$font-ui",
+                                              "fontSize": 12,
+                                              "fontWeight": "normal"
+                                            }
+                                          ]
+                                        },
+                                        {
+                                          "type": "text",
+                                          "id": "lsC1h",
+                                          "name": "T",
+                                          "fill": "$text-secondary",
+                                          "textGrowth": "fixed-width",
+                                          "width": "fill_container",
+                                          "content": "if (!promo.active) return undefined;",
+                                          "fontFamily": "$font-mono",
+                                          "fontSize": 11.5,
+                                          "fontWeight": "normal"
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "Uuw13",
+                                      "name": "Frame 5",
+                                      "width": "fill_container",
+                                      "layout": "vertical",
+                                      "gap": 3,
+                                      "padding": [
+                                        8,
+                                        12
+                                      ],
+                                      "children": [
+                                        {
+                                          "type": "frame",
+                                          "id": "kvrAC",
+                                          "name": "Loc",
+                                          "gap": 6,
+                                          "alignItems": "center",
+                                          "children": [
+                                            {
+                                              "type": "text",
+                                              "id": "XLRfd",
+                                              "name": "T",
+                                              "fill": "$text-primary",
+                                              "content": "checkout/CheckoutPage.tsx:120",
+                                              "fontFamily": "$font-mono",
+                                              "fontSize": 12,
+                                              "fontWeight": "500"
+                                            },
+                                            {
+                                              "type": "text",
+                                              "id": "gDXQq",
+                                              "name": "T",
+                                              "fill": "$text-secondary",
+                                              "content": "in CheckoutPage",
+                                              "fontFamily": "$font-ui",
+                                              "fontSize": 12,
+                                              "fontWeight": "normal"
+                                            }
+                                          ]
+                                        },
+                                        {
+                                          "type": "text",
+                                          "id": "HmD14",
+                                          "name": "T",
+                                          "fill": "$text-secondary",
+                                          "textGrowth": "fixed-width",
+                                          "width": "fill_container",
+                                          "content": "<CartTotal cart={cart} />",
+                                          "fontFamily": "$font-mono",
+                                          "fontSize": 11.5,
+                                          "fontWeight": "normal"
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "iXzjw",
+                              "name": "Footer",
+                              "width": "fill_container",
+                              "justifyContent": "space_between",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "frame",
+                                  "id": "SoysO",
+                                  "name": "Other reports",
+                                  "gap": 6,
+                                  "alignItems": "center",
+                                  "children": [
+                                    {
+                                      "type": "icon",
+                                      "id": "AW7Gp",
+                                      "name": "I",
+                                      "width": 13,
+                                      "height": 13,
+                                      "icon": "link-2",
+                                      "library": "lucide",
+                                      "fill": "$info"
+                                    },
+                                    {
+                                      "type": "text",
+                                      "id": "payAN",
+                                      "name": "T",
+                                      "fill": "$info",
+                                      "content": "2 other reports link to this error",
+                                      "fontFamily": "$font-ui",
+                                      "fontSize": 12.5,
+                                      "fontWeight": "500"
+                                    }
+                                  ]
+                                },
+                                {
+                                  "id": "FZaC8",
+                                  "type": "ref",
+                                  "ref": "VHfpn",
+                                  "name": "Open in Sentry",
+                                  "height": 32,
+                                  "padding": [
+                                    0,
+                                    12
+                                  ],
+                                  "descendants": {
+                                    "CKcKT": {
+                                      "enabled": true,
+                                      "icon": "external-link"
+                                    },
+                                    "QBI5s": {
+                                      "enabled": false
+                                    },
+                                    "dei2U": {
+                                      "content": "Open in Sentry",
+                                      "fontSize": 13
+                                    }
+                                  }
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "qPICU",
+                          "name": "Variants",
+                          "width": "fill_container",
+                          "stroke": "$border-subtle",
+                          "strokeWidth": {
+                            "top": 1
+                          },
+                          "layout": "vertical",
+                          "gap": 12,
+                          "padding": [
+                            28,
+                            0,
+                            0,
+                            0
+                          ],
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "kkvK2",
+                              "name": "Caption",
+                              "fill": "$text-tertiary",
+                              "content": "Sentry tab · other states",
+                              "fontFamily": "$font-ui",
+                              "fontSize": 11,
+                              "fontWeight": "500"
+                            },
+                            {
+                              "type": "frame",
+                              "id": "TMibH",
+                              "name": "Row",
+                              "width": "fill_container",
+                              "layout": "vertical",
+                              "gap": 24,
+                              "children": [
+                                {
+                                  "type": "frame",
+                                  "id": "rY3uv",
+                                  "name": "Probable match",
+                                  "width": "fill_container",
+                                  "layout": "vertical",
+                                  "gap": 10,
+                                  "children": [
+                                    {
+                                      "type": "text",
+                                      "id": "gseUn",
+                                      "name": "Caption",
+                                      "fill": "$text-tertiary",
+                                      "content": "Probable match (same user + time window)",
+                                      "fontFamily": "$font-ui",
+                                      "fontSize": 11,
+                                      "fontWeight": "500"
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "sNnB6",
+                                      "name": "Sentry Card · Probable match",
+                                      "width": "fill_container",
+                                      "fill": "$surface",
+                                      "cornerRadius": "$radius-lg",
+                                      "stroke": "$border-subtle",
+                                      "strokeWidth": 1,
+                                      "layout": "vertical",
+                                      "gap": 16,
+                                      "padding": 20,
+                                      "children": [
+                                        {
+                                          "type": "frame",
+                                          "id": "anJfJ",
+                                          "name": "Header",
+                                          "width": "fill_container",
+                                          "justifyContent": "space_between",
+                                          "alignItems": "center",
+                                          "children": [
+                                            {
+                                              "type": "frame",
+                                              "id": "bj4tE",
+                                              "name": "Left",
+                                              "gap": 8,
+                                              "alignItems": "center",
+                                              "children": [
+                                                {
+                                                  "type": "frame",
+                                                  "id": "SRxZI",
+                                                  "name": "Icon",
+                                                  "width": 28,
+                                                  "height": 28,
+                                                  "fill": "#362D59",
+                                                  "cornerRadius": "$radius-sm",
+                                                  "justifyContent": "center",
+                                                  "alignItems": "center",
+                                                  "children": [
+                                                    {
+                                                      "type": "icon",
+                                                      "id": "jGNgQ",
+                                                      "name": "I",
+                                                      "width": 14,
+                                                      "height": 14,
+                                                      "icon": "bug",
+                                                      "library": "lucide",
+                                                      "fill": "$text-inverse"
+                                                    }
+                                                  ]
+                                                },
+                                                {
+                                                  "type": "text",
+                                                  "id": "mjuw3",
+                                                  "name": "Short id",
+                                                  "fill": "$text-secondary",
+                                                  "content": "SAIDLOOP-WEB-2",
+                                                  "fontFamily": "$font-mono",
+                                                  "fontSize": 12,
+                                                  "fontWeight": "500"
+                                                },
+                                                {
+                                                  "id": "ZEtKk",
+                                                  "type": "ref",
+                                                  "ref": "JwMvc",
+                                                  "name": "Level",
+                                                  "fill": "$danger-subtle",
+                                                  "stroke": "#DA314A33",
+                                                  "descendants": {
+                                                    "OOzvq": {
+                                                      "content": "error",
+                                                      "fill": "$danger"
+                                                    }
+                                                  }
+                                                }
+                                              ]
+                                            },
+                                            {
+                                              "type": "frame",
+                                              "id": "s5JOX",
+                                              "name": "Match · Probable",
+                                              "fill": "$warning-subtle",
+                                              "cornerRadius": "$radius-full",
+                                              "gap": 6,
+                                              "padding": [
+                                                3,
+                                                8
+                                              ],
+                                              "alignItems": "center",
+                                              "children": [
+                                                {
+                                                  "type": "icon",
+                                                  "id": "mVkDC",
+                                                  "name": "I",
+                                                  "width": 12,
+                                                  "height": 12,
+                                                  "icon": "users",
+                                                  "library": "lucide",
+                                                  "fill": "$warning"
+                                                },
+                                                {
+                                                  "type": "text",
+                                                  "id": "jz1Mm",
+                                                  "name": "T",
+                                                  "fill": "$warning",
+                                                  "content": "Probable match: same user, 3 min before report",
+                                                  "fontFamily": "$font-ui",
+                                                  "fontSize": 11.5,
+                                                  "fontWeight": "500"
+                                                }
+                                              ]
+                                            }
+                                          ]
+                                        },
+                                        {
+                                          "type": "frame",
+                                          "id": "V6Q5S",
+                                          "name": "Issue",
+                                          "width": "fill_container",
+                                          "layout": "vertical",
+                                          "gap": 6,
+                                          "children": [
+                                            {
+                                              "type": "text",
+                                              "id": "Sw27E",
+                                              "name": "Title",
+                                              "fill": "$text-primary",
+                                              "textGrowth": "fixed-width",
+                                              "width": "fill_container",
+                                              "content": "TypeError: Cannot read properties of undefined (reading 'total')",
+                                              "fontFamily": "$font-sans",
+                                              "fontSize": 16,
+                                              "fontWeight": "500",
+                                              "letterSpacing": -0.2
+                                            },
+                                            {
+                                              "type": "text",
+                                              "id": "jshsG",
+                                              "name": "Culprit",
+                                              "fill": "$text-secondary",
+                                              "content": "checkout/CartTotal.tsx in render",
+                                              "fontFamily": "$font-mono",
+                                              "fontSize": 12,
+                                              "fontWeight": "normal"
+                                            },
+                                            {
+                                              "type": "text",
+                                              "id": "RUxNF",
+                                              "name": "Stats",
+                                              "fill": "$text-tertiary",
+                                              "content": "412 events · 230 users · first seen in web@1.4.0",
+                                              "fontFamily": "$font-ui",
+                                              "fontSize": 12,
+                                              "fontWeight": "normal"
+                                            }
+                                          ]
+                                        },
+                                        {
+                                          "type": "frame",
+                                          "id": "mM36T",
+                                          "name": "Stack trace",
+                                          "width": "fill_container",
+                                          "layout": "vertical",
+                                          "gap": 8,
+                                          "children": [
+                                            {
+                                              "type": "text",
+                                              "id": "UMyw7",
+                                              "name": "H",
+                                              "fill": "$text-tertiary",
+                                              "content": "Stack trace · top 5 in-app frames",
+                                              "fontFamily": "$font-ui",
+                                              "fontSize": 11,
+                                              "fontWeight": "500"
+                                            },
+                                            {
+                                              "type": "frame",
+                                              "id": "t9zds",
+                                              "name": "Frames",
+                                              "width": "fill_container",
+                                              "fill": "$surface-subtle",
+                                              "cornerRadius": "$radius-md",
+                                              "stroke": "$border-subtle",
+                                              "strokeWidth": 1,
+                                              "layout": "vertical",
+                                              "children": [
+                                                {
+                                                  "type": "frame",
+                                                  "id": "BBJ16",
+                                                  "name": "Frame 1",
+                                                  "width": "fill_container",
+                                                  "stroke": "$border-subtle",
+                                                  "strokeWidth": {
+                                                    "bottom": 1
+                                                  },
+                                                  "layout": "vertical",
+                                                  "gap": 3,
+                                                  "padding": [
+                                                    8,
+                                                    12
+                                                  ],
+                                                  "children": [
+                                                    {
+                                                      "type": "frame",
+                                                      "id": "qJNnC",
+                                                      "name": "Loc",
+                                                      "gap": 6,
+                                                      "alignItems": "center",
+                                                      "children": [
+                                                        {
+                                                          "type": "text",
+                                                          "id": "E6bQW",
+                                                          "name": "T",
+                                                          "fill": "$text-primary",
+                                                          "content": "checkout/CartTotal.tsx:42",
+                                                          "fontFamily": "$font-mono",
+                                                          "fontSize": 12,
+                                                          "fontWeight": "500"
+                                                        },
+                                                        {
+                                                          "type": "text",
+                                                          "id": "nKtJB",
+                                                          "name": "T",
+                                                          "fill": "$text-secondary",
+                                                          "content": "in render",
+                                                          "fontFamily": "$font-ui",
+                                                          "fontSize": 12,
+                                                          "fontWeight": "normal"
+                                                        }
+                                                      ]
+                                                    },
+                                                    {
+                                                      "type": "text",
+                                                      "id": "GJ05L",
+                                                      "name": "T",
+                                                      "fill": "$text-secondary",
+                                                      "textGrowth": "fixed-width",
+                                                      "width": "fill_container",
+                                                      "content": "const total = cart.summary.total;",
+                                                      "fontFamily": "$font-mono",
+                                                      "fontSize": 11.5,
+                                                      "fontWeight": "normal"
+                                                    }
+                                                  ]
+                                                },
+                                                {
+                                                  "type": "frame",
+                                                  "id": "XkH6o",
+                                                  "name": "Frame 2",
+                                                  "width": "fill_container",
+                                                  "stroke": "$border-subtle",
+                                                  "strokeWidth": {
+                                                    "bottom": 1
+                                                  },
+                                                  "layout": "vertical",
+                                                  "gap": 3,
+                                                  "padding": [
+                                                    8,
+                                                    12
+                                                  ],
+                                                  "children": [
+                                                    {
+                                                      "type": "frame",
+                                                      "id": "xFSE3",
+                                                      "name": "Loc",
+                                                      "gap": 6,
+                                                      "alignItems": "center",
+                                                      "children": [
+                                                        {
+                                                          "type": "text",
+                                                          "id": "KUum2",
+                                                          "name": "T",
+                                                          "fill": "$text-primary",
+                                                          "content": "checkout/useCart.ts:88",
+                                                          "fontFamily": "$font-mono",
+                                                          "fontSize": 12,
+                                                          "fontWeight": "500"
+                                                        },
+                                                        {
+                                                          "type": "text",
+                                                          "id": "UfARC",
+                                                          "name": "T",
+                                                          "fill": "$text-secondary",
+                                                          "content": "in useCartSummary",
+                                                          "fontFamily": "$font-ui",
+                                                          "fontSize": 12,
+                                                          "fontWeight": "normal"
+                                                        }
+                                                      ]
+                                                    },
+                                                    {
+                                                      "type": "text",
+                                                      "id": "SrfkS",
+                                                      "name": "T",
+                                                      "fill": "$text-secondary",
+                                                      "textGrowth": "fixed-width",
+                                                      "width": "fill_container",
+                                                      "content": "return computeSummary(items, promo);",
+                                                      "fontFamily": "$font-mono",
+                                                      "fontSize": 11.5,
+                                                      "fontWeight": "normal"
+                                                    }
+                                                  ]
+                                                },
+                                                {
+                                                  "type": "frame",
+                                                  "id": "PqZmo",
+                                                  "name": "Frame 3",
+                                                  "width": "fill_container",
+                                                  "stroke": "$border-subtle",
+                                                  "strokeWidth": {
+                                                    "bottom": 1
+                                                  },
+                                                  "layout": "vertical",
+                                                  "gap": 3,
+                                                  "padding": [
+                                                    8,
+                                                    12
+                                                  ],
+                                                  "children": [
+                                                    {
+                                                      "type": "frame",
+                                                      "id": "uLm7l",
+                                                      "name": "Loc",
+                                                      "gap": 6,
+                                                      "alignItems": "center",
+                                                      "children": [
+                                                        {
+                                                          "type": "text",
+                                                          "id": "u046n",
+                                                          "name": "T",
+                                                          "fill": "$text-primary",
+                                                          "content": "checkout/summary.ts:17",
+                                                          "fontFamily": "$font-mono",
+                                                          "fontSize": 12,
+                                                          "fontWeight": "500"
+                                                        },
+                                                        {
+                                                          "type": "text",
+                                                          "id": "Udbtr",
+                                                          "name": "T",
+                                                          "fill": "$text-secondary",
+                                                          "content": "in computeSummary",
+                                                          "fontFamily": "$font-ui",
+                                                          "fontSize": 12,
+                                                          "fontWeight": "normal"
+                                                        }
+                                                      ]
+                                                    },
+                                                    {
+                                                      "type": "text",
+                                                      "id": "Hw690",
+                                                      "name": "T",
+                                                      "fill": "$text-secondary",
+                                                      "textGrowth": "fixed-width",
+                                                      "width": "fill_container",
+                                                      "content": "summary.total = applyPromo(subtotal, promo).total;",
+                                                      "fontFamily": "$font-mono",
+                                                      "fontSize": 11.5,
+                                                      "fontWeight": "normal"
+                                                    }
+                                                  ]
+                                                },
+                                                {
+                                                  "type": "frame",
+                                                  "id": "PM8bP",
+                                                  "name": "Frame 4",
+                                                  "width": "fill_container",
+                                                  "stroke": "$border-subtle",
+                                                  "strokeWidth": {
+                                                    "bottom": 1
+                                                  },
+                                                  "layout": "vertical",
+                                                  "gap": 3,
+                                                  "padding": [
+                                                    8,
+                                                    12
+                                                  ],
+                                                  "children": [
+                                                    {
+                                                      "type": "frame",
+                                                      "id": "dAuwk",
+                                                      "name": "Loc",
+                                                      "gap": 6,
+                                                      "alignItems": "center",
+                                                      "children": [
+                                                        {
+                                                          "type": "text",
+                                                          "id": "LFHYF",
+                                                          "name": "T",
+                                                          "fill": "$text-primary",
+                                                          "content": "checkout/promo.ts:31",
+                                                          "fontFamily": "$font-mono",
+                                                          "fontSize": 12,
+                                                          "fontWeight": "500"
+                                                        },
+                                                        {
+                                                          "type": "text",
+                                                          "id": "wcSMt",
+                                                          "name": "T",
+                                                          "fill": "$text-secondary",
+                                                          "content": "in applyPromo",
+                                                          "fontFamily": "$font-ui",
+                                                          "fontSize": 12,
+                                                          "fontWeight": "normal"
+                                                        }
+                                                      ]
+                                                    },
+                                                    {
+                                                      "type": "text",
+                                                      "id": "VzTkq",
+                                                      "name": "T",
+                                                      "fill": "$text-secondary",
+                                                      "textGrowth": "fixed-width",
+                                                      "width": "fill_container",
+                                                      "content": "if (!promo.active) return undefined;",
+                                                      "fontFamily": "$font-mono",
+                                                      "fontSize": 11.5,
+                                                      "fontWeight": "normal"
+                                                    }
+                                                  ]
+                                                },
+                                                {
+                                                  "type": "frame",
+                                                  "id": "FNT6U",
+                                                  "name": "Frame 5",
+                                                  "width": "fill_container",
+                                                  "layout": "vertical",
+                                                  "gap": 3,
+                                                  "padding": [
+                                                    8,
+                                                    12
+                                                  ],
+                                                  "children": [
+                                                    {
+                                                      "type": "frame",
+                                                      "id": "Pg2ue",
+                                                      "name": "Loc",
+                                                      "gap": 6,
+                                                      "alignItems": "center",
+                                                      "children": [
+                                                        {
+                                                          "type": "text",
+                                                          "id": "uHjac",
+                                                          "name": "T",
+                                                          "fill": "$text-primary",
+                                                          "content": "checkout/CheckoutPage.tsx:120",
+                                                          "fontFamily": "$font-mono",
+                                                          "fontSize": 12,
+                                                          "fontWeight": "500"
+                                                        },
+                                                        {
+                                                          "type": "text",
+                                                          "id": "AsEil",
+                                                          "name": "T",
+                                                          "fill": "$text-secondary",
+                                                          "content": "in CheckoutPage",
+                                                          "fontFamily": "$font-ui",
+                                                          "fontSize": 12,
+                                                          "fontWeight": "normal"
+                                                        }
+                                                      ]
+                                                    },
+                                                    {
+                                                      "type": "text",
+                                                      "id": "cBk08",
+                                                      "name": "T",
+                                                      "fill": "$text-secondary",
+                                                      "textGrowth": "fixed-width",
+                                                      "width": "fill_container",
+                                                      "content": "<CartTotal cart={cart} />",
+                                                      "fontFamily": "$font-mono",
+                                                      "fontSize": 11.5,
+                                                      "fontWeight": "normal"
+                                                    }
+                                                  ]
+                                                }
+                                              ]
+                                            }
+                                          ]
+                                        },
+                                        {
+                                          "type": "frame",
+                                          "id": "AmKR3",
+                                          "name": "Footer",
+                                          "width": "fill_container",
+                                          "justifyContent": "space_between",
+                                          "alignItems": "center",
+                                          "children": [
+                                            {
+                                              "type": "frame",
+                                              "id": "Lctxl",
+                                              "name": "Other reports",
+                                              "gap": 6,
+                                              "alignItems": "center",
+                                              "children": [
+                                                {
+                                                  "type": "icon",
+                                                  "id": "jUDls",
+                                                  "name": "I",
+                                                  "width": 13,
+                                                  "height": 13,
+                                                  "icon": "link-2",
+                                                  "library": "lucide",
+                                                  "fill": "$info"
+                                                },
+                                                {
+                                                  "type": "text",
+                                                  "id": "QytRa",
+                                                  "name": "T",
+                                                  "fill": "$info",
+                                                  "content": "2 other reports link to this error",
+                                                  "fontFamily": "$font-ui",
+                                                  "fontSize": 12.5,
+                                                  "fontWeight": "500"
+                                                }
+                                              ]
+                                            },
+                                            {
+                                              "id": "TZiOM",
+                                              "type": "ref",
+                                              "ref": "VHfpn",
+                                              "name": "Open in Sentry",
+                                              "height": 32,
+                                              "padding": [
+                                                0,
+                                                12
+                                              ],
+                                              "descendants": {
+                                                "CKcKT": {
+                                                  "enabled": true,
+                                                  "icon": "external-link"
+                                                },
+                                                "QBI5s": {
+                                                  "enabled": false
+                                                },
+                                                "dei2U": {
+                                                  "content": "Open in Sentry",
+                                                  "fontSize": 13
+                                                }
+                                              }
+                                            }
+                                          ]
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "TjMwN",
+                                  "name": "Empty",
+                                  "width": "fill_container",
+                                  "layout": "vertical",
+                                  "gap": 10,
+                                  "children": [
+                                    {
+                                      "type": "text",
+                                      "id": "apf87",
+                                      "name": "Caption",
+                                      "fill": "$text-tertiary",
+                                      "content": "No link yet / no auth token",
+                                      "fontFamily": "$font-ui",
+                                      "fontSize": 11,
+                                      "fontWeight": "500"
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "loac0",
+                                      "name": "Sentry Card · Empty",
+                                      "width": "fill_container",
+                                      "fill": "$surface",
+                                      "cornerRadius": "$radius-lg",
+                                      "stroke": "$border-subtle",
+                                      "strokeWidth": 1,
+                                      "layout": "vertical",
+                                      "gap": 10,
+                                      "padding": [
+                                        40,
+                                        32
+                                      ],
+                                      "justifyContent": "center",
+                                      "alignItems": "center",
+                                      "children": [
+                                        {
+                                          "type": "frame",
+                                          "id": "sSi7x",
+                                          "name": "Icon",
+                                          "width": 36,
+                                          "height": 36,
+                                          "fill": "$surface-muted",
+                                          "cornerRadius": "$radius-full",
+                                          "justifyContent": "center",
+                                          "alignItems": "center",
+                                          "children": [
+                                            {
+                                              "type": "icon",
+                                              "id": "w0Kka",
+                                              "name": "I",
+                                              "width": 16,
+                                              "height": 16,
+                                              "icon": "bug-off",
+                                              "library": "lucide",
+                                              "fill": "$text-secondary"
+                                            }
+                                          ]
+                                        },
+                                        {
+                                          "type": "text",
+                                          "id": "aWTje",
+                                          "name": "Title",
+                                          "fill": "$text-primary",
+                                          "content": "No Sentry error linked yet",
+                                          "fontFamily": "$font-ui",
+                                          "fontSize": 14,
+                                          "fontWeight": "500"
+                                        },
+                                        {
+                                          "type": "text",
+                                          "id": "ss56P",
+                                          "name": "Helper",
+                                          "fill": "$text-secondary",
+                                          "content": "Add an auth token in Integrations → Sentry to show stack traces",
+                                          "textAlign": "center",
+                                          "fontFamily": "$font-ui",
+                                          "fontSize": 12.5,
+                                          "fontWeight": "normal"
+                                        },
+                                        {
+                                          "type": "frame",
+                                          "id": "AIUdP",
+                                          "name": "Link",
+                                          "gap": 4,
+                                          "alignItems": "center",
+                                          "children": [
+                                            {
+                                              "type": "text",
+                                              "id": "d5Gre",
+                                              "name": "T",
+                                              "fill": "$info",
+                                              "content": "Open Integrations",
+                                              "fontFamily": "$font-ui",
+                                              "fontSize": 12.5,
+                                              "fontWeight": "500"
+                                            },
+                                            {
+                                              "type": "icon",
+                                              "id": "oKHVF",
+                                              "name": "I",
+                                              "width": 12,
+                                              "height": 12,
+                                              "icon": "arrow-right",
+                                              "library": "lucide",
+                                              "fill": "$info"
+                                            }
+                                          ]
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "ZySlX",
+                      "name": "Properties",
+                      "clip": true,
+                      "width": 340,
+                      "height": "fill_container",
+                      "fill": "$surface-subtle",
+                      "stroke": "$border-subtle",
+                      "strokeWidth": {
+                        "left": 1
+                      },
+                      "layout": "vertical",
+                      "gap": 15,
+                      "padding": [
+                        24,
+                        20
+                      ],
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "bHxBt",
+                          "name": "Status",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "gap": 10,
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "BJia5",
+                              "name": "H",
+                              "fill": "$text-tertiary",
+                              "content": "Status",
+                              "fontFamily": "$font-ui",
+                              "fontSize": 11,
+                              "fontWeight": "500"
+                            },
+                            {
+                              "type": "frame",
+                              "id": "mLgUU",
+                              "name": "Status Select",
+                              "width": "fill_container",
+                              "height": 34,
+                              "fill": "$surface",
+                              "cornerRadius": "$radius-sm",
+                              "stroke": "$border-default",
+                              "strokeWidth": 1,
+                              "gap": 8,
+                              "padding": [
+                                0,
+                                10
+                              ],
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "ellipse",
+                                  "id": "KsWPi",
+                                  "name": "Dot",
+                                  "fill": "$warning",
+                                  "width": 7,
+                                  "height": 7
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "xVVMT",
+                                  "name": "T",
+                                  "fill": "$text-primary",
+                                  "textGrowth": "fixed-width",
+                                  "width": "fill_container",
+                                  "content": "In progress",
+                                  "fontFamily": "$font-ui",
+                                  "fontSize": 13,
+                                  "fontWeight": "500"
+                                },
+                                {
+                                  "type": "icon",
+                                  "id": "NATkm",
+                                  "name": "I",
+                                  "width": 14,
+                                  "height": 14,
+                                  "icon": "chevrons-up-down",
+                                  "library": "lucide",
+                                  "fill": "$text-tertiary"
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "ZoTGG",
+                          "name": "Repo",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "gap": 8,
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "zKtVV",
+                              "name": "H",
+                              "fill": "$text-tertiary",
+                              "content": "Repo",
+                              "fontFamily": "$font-ui",
+                              "fontSize": 11,
+                              "fontWeight": "500"
+                            },
+                            {
+                              "type": "frame",
+                              "id": "G4pqo",
+                              "name": "Repo Select",
+                              "width": "fill_container",
+                              "height": 34,
+                              "fill": "$surface",
+                              "cornerRadius": "$radius-sm",
+                              "stroke": "$border-default",
+                              "strokeWidth": 1,
+                              "gap": 8,
+                              "padding": [
+                                0,
+                                10
+                              ],
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "icon",
+                                  "id": "g6jAx",
+                                  "name": "I",
+                                  "width": 14,
+                                  "height": 14,
+                                  "icon": "folder-git-2",
+                                  "library": "lucide",
+                                  "fill": "$text-secondary"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "TJMYd",
+                                  "name": "T",
+                                  "fill": "$text-primary",
+                                  "textGrowth": "fixed-width",
+                                  "width": "fill_container",
+                                  "content": "bearbudget/bearbudget-api",
+                                  "fontFamily": "$font-mono",
+                                  "fontSize": 12.5,
+                                  "fontWeight": "normal"
+                                },
+                                {
+                                  "type": "icon",
+                                  "id": "OLOG7",
+                                  "name": "C",
+                                  "width": 14,
+                                  "height": 14,
+                                  "icon": "chevrons-up-down",
+                                  "library": "lucide",
+                                  "fill": "$text-tertiary"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "text",
+                              "id": "OIAAO",
+                              "name": "Sub",
+                              "fill": "$text-tertiary",
+                              "textGrowth": "fixed-width",
+                              "width": "fill_container",
+                              "content": "Rerouted from herlangga/bearbudget-web by Claude Code · Web",
+                              "lineHeight": 1.4,
+                              "fontFamily": "$font-ui",
+                              "fontSize": 11.5,
+                              "fontWeight": "normal"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "OhU3h",
+                          "name": "Reporters",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "gap": 8,
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "djFKU",
+                              "name": "Head",
+                              "width": "fill_container",
+                              "justifyContent": "space_between",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "Bj45m",
+                                  "name": "H",
+                                  "fill": "$text-tertiary",
+                                  "content": "Reporters",
+                                  "fontFamily": "$font-ui",
+                                  "fontSize": 11,
+                                  "fontWeight": "500"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "oVzCw",
+                                  "name": "Count",
+                                  "fill": "$text-tertiary",
+                                  "content": "3 · Web 2, iOS 1",
+                                  "fontFamily": "$font-mono",
+                                  "fontSize": 11,
+                                  "fontWeight": "normal"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "l5yDC",
+                              "name": "Rina",
+                              "width": "fill_container",
+                              "gap": 8,
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "frame",
+                                  "id": "JTsul",
+                                  "name": "Avatar",
+                                  "width": 22,
+                                  "height": 22,
+                                  "fill": "$surface-muted",
+                                  "cornerRadius": "$radius-full",
+                                  "stroke": "$border-subtle",
+                                  "strokeWidth": 1,
+                                  "justifyContent": "center",
+                                  "alignItems": "center",
+                                  "children": [
+                                    {
+                                      "type": "text",
+                                      "id": "RGvER",
+                                      "name": "T",
+                                      "fill": "$text-secondary",
+                                      "content": "R",
+                                      "fontFamily": "$font-ui",
+                                      "fontSize": 10.5,
+                                      "fontWeight": "600"
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "lRi1u",
+                                  "name": "Text",
+                                  "width": "fill_container",
+                                  "gap": 6,
+                                  "alignItems": "center",
+                                  "children": [
+                                    {
+                                      "type": "text",
+                                      "id": "Xoe7Z",
+                                      "name": "T",
+                                      "fill": "$text-primary",
+                                      "content": "Rina",
+                                      "fontFamily": "$font-ui",
+                                      "fontSize": 12.5,
+                                      "fontWeight": "500"
+                                    },
+                                    {
+                                      "type": "text",
+                                      "id": "Dp6EL",
+                                      "name": "T",
+                                      "fill": "$text-tertiary",
+                                      "content": "rina@gmail.com",
+                                      "fontFamily": "$font-ui",
+                                      "fontSize": 11.5,
+                                      "fontWeight": "normal"
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "DQUnI",
+                                  "name": "Platform",
+                                  "gap": 4,
+                                  "alignItems": "center",
+                                  "children": [
+                                    {
+                                      "type": "icon",
+                                      "id": "rPUDm",
+                                      "name": "I",
+                                      "width": 12,
+                                      "height": 12,
+                                      "icon": "globe",
+                                      "library": "lucide",
+                                      "fill": "$text-tertiary"
+                                    },
+                                    {
+                                      "type": "text",
+                                      "id": "Qouzs",
+                                      "name": "T",
+                                      "fill": "$text-secondary",
+                                      "content": "Web",
+                                      "fontFamily": "$font-ui",
+                                      "fontSize": 11.5,
+                                      "fontWeight": "normal"
+                                    }
+                                  ]
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "IxEdq",
+                              "name": "Budi",
+                              "width": "fill_container",
+                              "gap": 8,
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "frame",
+                                  "id": "XBTCy",
+                                  "name": "Avatar",
+                                  "width": 22,
+                                  "height": 22,
+                                  "fill": "$surface-muted",
+                                  "cornerRadius": "$radius-full",
+                                  "stroke": "$border-subtle",
+                                  "strokeWidth": 1,
+                                  "justifyContent": "center",
+                                  "alignItems": "center",
+                                  "children": [
+                                    {
+                                      "type": "text",
+                                      "id": "aFPze",
+                                      "name": "T",
+                                      "fill": "$text-secondary",
+                                      "content": "B",
+                                      "fontFamily": "$font-ui",
+                                      "fontSize": 10.5,
+                                      "fontWeight": "600"
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "CNK3i",
+                                  "name": "Text",
+                                  "width": "fill_container",
+                                  "gap": 6,
+                                  "alignItems": "center",
+                                  "children": [
+                                    {
+                                      "type": "text",
+                                      "id": "gESYA",
+                                      "name": "T",
+                                      "fill": "$text-primary",
+                                      "content": "Budi",
+                                      "fontFamily": "$font-ui",
+                                      "fontSize": 12.5,
+                                      "fontWeight": "500"
+                                    },
+                                    {
+                                      "type": "text",
+                                      "id": "oV3xJ",
+                                      "name": "T",
+                                      "fill": "$text-tertiary",
+                                      "content": "budi.s@outlook.com",
+                                      "fontFamily": "$font-ui",
+                                      "fontSize": 11.5,
+                                      "fontWeight": "normal"
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "JUDkn",
+                                  "name": "Platform",
+                                  "gap": 4,
+                                  "alignItems": "center",
+                                  "children": [
+                                    {
+                                      "type": "icon",
+                                      "id": "p8eNP",
+                                      "name": "I",
+                                      "width": 12,
+                                      "height": 12,
+                                      "icon": "globe",
+                                      "library": "lucide",
+                                      "fill": "$text-tertiary"
+                                    },
+                                    {
+                                      "type": "text",
+                                      "id": "aeHEt",
+                                      "name": "T",
+                                      "fill": "$text-secondary",
+                                      "content": "Web",
+                                      "fontFamily": "$font-ui",
+                                      "fontSize": 11.5,
+                                      "fontWeight": "normal"
+                                    }
+                                  ]
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "RkDxE",
+                              "name": "Anonymous",
+                              "width": "fill_container",
+                              "gap": 8,
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "frame",
+                                  "id": "UystJ",
+                                  "name": "Avatar",
+                                  "width": 22,
+                                  "height": 22,
+                                  "fill": "$surface-muted",
+                                  "cornerRadius": "$radius-full",
+                                  "stroke": "$border-subtle",
+                                  "strokeWidth": 1,
+                                  "justifyContent": "center",
+                                  "alignItems": "center",
+                                  "children": [
+                                    {
+                                      "type": "text",
+                                      "id": "Nv6lZ",
+                                      "name": "T",
+                                      "fill": "$text-secondary",
+                                      "content": "?",
+                                      "fontFamily": "$font-ui",
+                                      "fontSize": 10.5,
+                                      "fontWeight": "600"
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "qjztP",
+                                  "name": "Text",
+                                  "width": "fill_container",
+                                  "gap": 6,
+                                  "alignItems": "center",
+                                  "children": [
+                                    {
+                                      "type": "text",
+                                      "id": "pTlOm",
+                                      "name": "T",
+                                      "fill": "$text-primary",
+                                      "content": "Anonymous",
+                                      "fontFamily": "$font-ui",
+                                      "fontSize": 12.5,
+                                      "fontWeight": "500"
+                                    },
+                                    {
+                                      "type": "text",
+                                      "id": "n0AYu",
+                                      "name": "T",
+                                      "fill": "$text-tertiary",
+                                      "content": "no email",
+                                      "fontFamily": "$font-ui",
+                                      "fontSize": 11.5,
+                                      "fontWeight": "normal"
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "ftO9H",
+                                  "name": "Platform",
+                                  "gap": 4,
+                                  "alignItems": "center",
+                                  "children": [
+                                    {
+                                      "type": "icon",
+                                      "id": "NmI6I",
+                                      "name": "I",
+                                      "width": 12,
+                                      "height": 12,
+                                      "icon": "apple",
+                                      "library": "lucide",
+                                      "fill": "$text-tertiary"
+                                    },
+                                    {
+                                      "type": "text",
+                                      "id": "QdDgX",
+                                      "name": "T",
+                                      "fill": "$text-secondary",
+                                      "content": "iOS",
+                                      "fontFamily": "$font-ui",
+                                      "fontSize": 11.5,
+                                      "fontWeight": "normal"
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "lo3LR",
+                          "name": "Context",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "gap": 10,
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "KfvkM",
+                              "name": "H",
+                              "fill": "$text-tertiary",
+                              "content": "Context",
+                              "fontFamily": "$font-ui",
+                              "fontSize": 11,
+                              "fontWeight": "500"
+                            },
+                            {
+                              "type": "frame",
+                              "id": "Lmncd",
+                              "name": "KV",
+                              "width": "fill_container",
+                              "layout": "vertical",
+                              "gap": 8,
+                              "children": [
+                                {
+                                  "type": "frame",
+                                  "id": "u6nKZ",
+                                  "name": "Route",
+                                  "width": "fill_container",
+                                  "justifyContent": "space_between",
+                                  "children": [
+                                    {
+                                      "type": "text",
+                                      "id": "XPM2e",
+                                      "name": "K",
+                                      "fill": "$text-secondary",
+                                      "content": "Route",
+                                      "fontFamily": "$font-ui",
+                                      "fontSize": 12,
+                                      "fontWeight": "normal"
+                                    },
+                                    {
+                                      "type": "text",
+                                      "id": "f2Q87",
+                                      "name": "V",
+                                      "fill": "$text-primary",
+                                      "content": "/transactions?range=7d",
+                                      "fontFamily": "$font-mono",
+                                      "fontSize": 11.5,
+                                      "fontWeight": "normal"
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "FkQoD",
+                                  "name": "Browser",
+                                  "width": "fill_container",
+                                  "justifyContent": "space_between",
+                                  "children": [
+                                    {
+                                      "type": "text",
+                                      "id": "LdCwS",
+                                      "name": "K",
+                                      "fill": "$text-secondary",
+                                      "content": "Browser",
+                                      "fontFamily": "$font-ui",
+                                      "fontSize": 12,
+                                      "fontWeight": "normal"
+                                    },
+                                    {
+                                      "type": "text",
+                                      "id": "l7jZQ",
+                                      "name": "V",
+                                      "fill": "$text-primary",
+                                      "content": "Safari 18.1",
+                                      "fontFamily": "$font-mono",
+                                      "fontSize": 11.5,
+                                      "fontWeight": "normal"
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "KilCf",
+                                  "name": "OS",
+                                  "width": "fill_container",
+                                  "justifyContent": "space_between",
+                                  "children": [
+                                    {
+                                      "type": "text",
+                                      "id": "wAnxq",
+                                      "name": "K",
+                                      "fill": "$text-secondary",
+                                      "content": "OS",
+                                      "fontFamily": "$font-ui",
+                                      "fontSize": 12,
+                                      "fontWeight": "normal"
+                                    },
+                                    {
+                                      "type": "text",
+                                      "id": "lyuJC",
+                                      "name": "V",
+                                      "fill": "$text-primary",
+                                      "content": "macOS 15.1",
+                                      "fontFamily": "$font-mono",
+                                      "fontSize": 11.5,
+                                      "fontWeight": "normal"
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "aWzbm",
+                                  "name": "Screen",
+                                  "width": "fill_container",
+                                  "justifyContent": "space_between",
+                                  "children": [
+                                    {
+                                      "type": "text",
+                                      "id": "NS4q3",
+                                      "name": "K",
+                                      "fill": "$text-secondary",
+                                      "content": "Screen",
+                                      "fontFamily": "$font-ui",
+                                      "fontSize": 12,
+                                      "fontWeight": "normal"
+                                    },
+                                    {
+                                      "type": "text",
+                                      "id": "xyvwF",
+                                      "name": "V",
+                                      "fill": "$text-primary",
+                                      "content": "1440 × 900",
+                                      "fontFamily": "$font-mono",
+                                      "fontSize": 11.5,
+                                      "fontWeight": "normal"
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "AThSE",
+                                  "name": "App version",
+                                  "width": "fill_container",
+                                  "justifyContent": "space_between",
+                                  "children": [
+                                    {
+                                      "type": "text",
+                                      "id": "IIlgI",
+                                      "name": "K",
+                                      "fill": "$text-secondary",
+                                      "content": "App version",
+                                      "fontFamily": "$font-ui",
+                                      "fontSize": 12,
+                                      "fontWeight": "normal"
+                                    },
+                                    {
+                                      "type": "text",
+                                      "id": "XCe6t",
+                                      "name": "V",
+                                      "fill": "$text-primary",
+                                      "content": "2.4.1",
+                                      "fontFamily": "$font-mono",
+                                      "fontSize": 11.5,
+                                      "fontWeight": "normal"
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "QfEQ3",
+                                  "name": "User id",
+                                  "width": "fill_container",
+                                  "justifyContent": "space_between",
+                                  "children": [
+                                    {
+                                      "type": "text",
+                                      "id": "sRj3y",
+                                      "name": "K",
+                                      "fill": "$text-secondary",
+                                      "content": "User id",
+                                      "fontFamily": "$font-ui",
+                                      "fontSize": 12,
+                                      "fontWeight": "normal"
+                                    },
+                                    {
+                                      "type": "text",
+                                      "id": "ZgSAO",
+                                      "name": "V",
+                                      "fill": "$text-primary",
+                                      "content": "user_8f21",
+                                      "fontFamily": "$font-mono",
+                                      "fontSize": 11.5,
+                                      "fontWeight": "normal"
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "tyPzO",
+                          "name": "Linked",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "gap": 10,
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "FqBCP",
+                              "name": "H",
+                              "fill": "$text-tertiary",
+                              "content": "Linked",
+                              "fontFamily": "$font-ui",
+                              "fontSize": 11,
+                              "fontWeight": "500"
+                            },
+                            {
+                              "type": "frame",
+                              "id": "RiWUa",
+                              "name": "Sentry item",
+                              "width": "fill_container",
+                              "fill": "$surface",
+                              "cornerRadius": "$radius-md",
+                              "stroke": "$border-subtle",
+                              "strokeWidth": 1,
+                              "gap": 10,
+                              "padding": 12,
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "frame",
+                                  "id": "moVSr",
+                                  "name": "Icon",
+                                  "width": 28,
+                                  "height": 28,
+                                  "fill": "#362D59",
+                                  "cornerRadius": "$radius-sm",
+                                  "justifyContent": "center",
+                                  "alignItems": "center",
+                                  "children": [
+                                    {
+                                      "type": "icon",
+                                      "id": "OtwS0",
+                                      "name": "I",
+                                      "width": 14,
+                                      "height": 14,
+                                      "icon": "bug",
+                                      "library": "lucide",
+                                      "fill": "$text-inverse"
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "J2LcF",
+                                  "name": "Text",
+                                  "width": "fill_container",
+                                  "layout": "vertical",
+                                  "gap": 2,
+                                  "children": [
+                                    {
+                                      "type": "text",
+                                      "id": "sQ2y1",
+                                      "name": "T",
+                                      "fill": "$text-primary",
+                                      "textGrowth": "fixed-width",
+                                      "width": "fill_container",
+                                      "content": "TypeError: Cannot read prop…",
+                                      "fontFamily": "$font-ui",
+                                      "fontSize": 12.5,
+                                      "fontWeight": "500"
+                                    },
+                                    {
+                                      "type": "text",
+                                      "id": "mvnfw",
+                                      "name": "S",
+                                      "fill": "$text-tertiary",
+                                      "content": "Sentry · 230 users affected",
+                                      "fontFamily": "$font-ui",
+                                      "fontSize": 11,
+                                      "fontWeight": "normal"
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "jV8GC",
+                                  "name": "CTA",
+                                  "fill": "$info",
+                                  "content": "Open",
+                                  "fontFamily": "$font-ui",
+                                  "fontSize": 12,
+                                  "fontWeight": "500"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "mmGvt",
+                              "name": "Session before report",
+                              "width": "fill_container",
+                              "fill": "$surface",
+                              "cornerRadius": "$radius-md",
+                              "stroke": "$border-subtle",
+                              "strokeWidth": 1,
+                              "gap": 10,
+                              "padding": 12,
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "frame",
+                                  "id": "UPKfC",
+                                  "name": "Icon",
+                                  "width": 28,
+                                  "height": 28,
+                                  "fill": "#1D4AFF",
+                                  "cornerRadius": "$radius-sm",
+                                  "justifyContent": "center",
+                                  "alignItems": "center",
+                                  "children": [
+                                    {
+                                      "type": "icon",
+                                      "id": "CBfFg",
+                                      "name": "I",
+                                      "width": 14,
+                                      "height": 14,
+                                      "icon": "play",
+                                      "library": "lucide",
+                                      "fill": "$text-inverse"
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "ZnUQj",
+                                  "name": "Text",
+                                  "width": "fill_container",
+                                  "layout": "vertical",
+                                  "gap": 2,
+                                  "children": [
+                                    {
+                                      "type": "text",
+                                      "id": "aRf7u",
+                                      "name": "T",
+                                      "fill": "$text-primary",
+                                      "content": "Session before report",
+                                      "fontFamily": "$font-ui",
+                                      "fontSize": 12.5,
+                                      "fontWeight": "500"
+                                    },
+                                    {
+                                      "type": "text",
+                                      "id": "BEGc3",
+                                      "name": "S",
+                                      "fill": "$text-tertiary",
+                                      "content": "PostHog · 2m 14s",
+                                      "fontFamily": "$font-ui",
+                                      "fontSize": 11,
+                                      "fontWeight": "normal"
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "O43yf",
+                                  "name": "CTA",
+                                  "fill": "$info",
+                                  "content": "Play",
+                                  "fontFamily": "$font-ui",
+                                  "fontSize": 12,
+                                  "fontWeight": "500"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "MvvcV",
+                              "name": "No pull request yet",
+                              "width": "fill_container",
+                              "fill": "$surface",
+                              "cornerRadius": "$radius-md",
+                              "stroke": "$border-subtle",
+                              "strokeWidth": 1,
+                              "gap": 10,
+                              "padding": 12,
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "frame",
+                                  "id": "NDUCn",
+                                  "name": "Icon",
+                                  "width": 28,
+                                  "height": 28,
+                                  "fill": "$neutral-900",
+                                  "cornerRadius": "$radius-sm",
+                                  "justifyContent": "center",
+                                  "alignItems": "center",
+                                  "children": [
+                                    {
+                                      "type": "icon",
+                                      "id": "MyXnN",
+                                      "name": "I",
+                                      "width": 14,
+                                      "height": 14,
+                                      "icon": "git-pull-request",
+                                      "library": "lucide",
+                                      "fill": "$text-inverse"
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "TTlur",
+                                  "name": "Text",
+                                  "width": "fill_container",
+                                  "layout": "vertical",
+                                  "gap": 2,
+                                  "children": [
+                                    {
+                                      "type": "text",
+                                      "id": "hbaEG",
+                                      "name": "T",
+                                      "fill": "$text-primary",
+                                      "content": "No pull request yet",
+                                      "fontFamily": "$font-ui",
+                                      "fontSize": 12.5,
+                                      "fontWeight": "500"
+                                    },
+                                    {
+                                      "type": "text",
+                                      "id": "mSS5P",
+                                      "name": "S",
+                                      "fill": "$text-tertiary",
+                                      "content": "Auto PR · 1 credit per run",
+                                      "fontFamily": "$font-ui",
+                                      "fontSize": 11,
+                                      "fontWeight": "normal"
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "gpW2N",
+                                  "name": "CTA",
+                                  "fill": "$info",
+                                  "content": "Run",
+                                  "fontFamily": "$font-ui",
+                                  "fontSize": 12,
+                                  "fontWeight": "500"
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "W8nAn",
+                          "name": "Note Composer",
+                          "width": "fill_container",
+                          "fill": "$surface",
+                          "cornerRadius": "$radius-md",
+                          "stroke": "$border-default",
+                          "strokeWidth": 1,
+                          "layout": "vertical",
+                          "gap": 8,
+                          "padding": 12,
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "MMlKS",
+                              "name": "P",
+                              "fill": "$text-tertiary",
+                              "content": "Write an internal note…",
+                              "fontFamily": "$font-ui",
+                              "fontSize": 13,
+                              "fontWeight": "normal"
+                            },
+                            {
+                              "type": "frame",
+                              "id": "JwjSy",
+                              "name": "Row",
+                              "width": "fill_container",
+                              "justifyContent": "space_between",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "dtWLi",
+                                  "name": "Hint",
+                                  "fill": "$text-tertiary",
+                                  "content": "Only your team sees notes",
+                                  "fontFamily": "$font-ui",
+                                  "fontSize": 11,
+                                  "fontWeight": "normal"
+                                },
+                                {
+                                  "id": "BTGiY",
+                                  "type": "ref",
+                                  "ref": "VHfpn",
+                                  "name": "Add",
+                                  "height": 28,
+                                  "padding": [
+                                    0,
+                                    10
+                                  ],
+                                  "descendants": {
+                                    "QBI5s": {
+                                      "enabled": false
+                                    },
+                                    "dei2U": {
+                                      "content": "Add note",
+                                      "fontSize": 12
+                                    }
+                                  }
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "dm1Oe",
+                  "name": "Small pieces",
+                  "width": "fill_container",
+                  "fill": "$surface-subtle",
+                  "stroke": "$border-subtle",
+                  "strokeWidth": {
+                    "top": 1
+                  },
+                  "layout": "vertical",
+                  "gap": 12,
+                  "padding": [
+                    28,
+                    32,
+                    48,
+                    32
+                  ],
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "oTPOk",
+                      "name": "Caption",
+                      "fill": "$text-tertiary",
+                      "content": "Right sidebar · Linked",
+                      "fontFamily": "$font-ui",
+                      "fontSize": 11,
+                      "fontWeight": "500"
+                    },
+                    {
+                      "type": "frame",
+                      "id": "jxFgr",
+                      "name": "Sidebar · Sentry item",
+                      "width": 300,
+                      "fill": "$surface",
+                      "cornerRadius": "$radius-md",
+                      "stroke": "$border-subtle",
+                      "strokeWidth": 1,
+                      "gap": 10,
+                      "padding": 12,
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "MXhsB",
+                          "name": "Icon",
+                          "width": 28,
+                          "height": 28,
+                          "fill": "#362D59",
+                          "cornerRadius": "$radius-sm",
+                          "justifyContent": "center",
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "icon",
+                              "id": "BLuiV",
+                              "name": "I",
+                              "width": 14,
+                              "height": 14,
+                              "icon": "bug",
+                              "library": "lucide",
+                              "fill": "$text-inverse"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "AeE0j",
+                          "name": "Text",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "gap": 2,
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "S5ca2",
+                              "name": "T",
+                              "fill": "$text-primary",
+                              "textGrowth": "fixed-width",
+                              "width": "fill_container",
+                              "content": "TypeError: Cannot read prop…",
+                              "fontFamily": "$font-ui",
+                              "fontSize": 12.5,
+                              "fontWeight": "500"
+                            },
+                            {
+                              "type": "text",
+                              "id": "Z0zB2",
+                              "name": "S",
+                              "fill": "$text-tertiary",
+                              "content": "230 users affected",
+                              "fontFamily": "$font-ui",
+                              "fontSize": 11,
+                              "fontWeight": "normal"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "text",
+                          "id": "p5R7p",
+                          "name": "CTA",
+                          "fill": "$info",
+                          "content": "Open",
+                          "fontFamily": "$font-ui",
+                          "fontSize": 12,
+                          "fontWeight": "500"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "text",
+                      "id": "o7Xqv",
+                      "name": "Caption",
+                      "fill": "$text-tertiary",
+                      "content": "Inbox row badge",
+                      "fontFamily": "$font-ui",
+                      "fontSize": 11,
+                      "fontWeight": "500"
+                    },
+                    {
+                      "type": "frame",
+                      "id": "uueyw",
+                      "name": "Inbox row wrap",
+                      "clip": true,
+                      "width": "fill_container",
+                      "fill": "$surface",
+                      "cornerRadius": "$radius-md",
+                      "stroke": "$border-subtle",
+                      "strokeWidth": 1,
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "TDBNs",
+                          "name": "Inbox row · Sentry badge",
+                          "width": "fill_container",
+                          "fill": "$surface",
+                          "stroke": "$border-subtle",
+                          "strokeWidth": {
+                            "bottom": 1
+                          },
+                          "gap": 16,
+                          "padding": [
+                            12,
+                            24
+                          ],
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "A4yRO",
+                              "name": "Check",
+                              "width": 16,
+                              "height": 16,
+                              "fill": "$surface",
+                              "cornerRadius": "$radius-xs",
+                              "stroke": "$border-strong",
+                              "strokeWidth": 1,
+                              "justifyContent": "center",
+                              "alignItems": "center"
+                            },
+                            {
+                              "type": "frame",
+                              "id": "V14Go",
+                              "name": "Report",
+                              "width": "fill_container",
+                              "gap": 12,
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "id": "JeipY",
+                                  "type": "ref",
+                                  "ref": "JwMvc",
+                                  "name": "Type",
+                                  "fill": "$danger-subtle",
+                                  "stroke": "#00000014",
+                                  "descendants": {
+                                    "OOzvq": {
+                                      "content": "Bug",
+                                      "fill": "$danger"
+                                    }
+                                  }
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "XwZ1J",
+                                  "name": "Text",
+                                  "width": "fill_container",
+                                  "layout": "vertical",
+                                  "gap": 3,
+                                  "children": [
+                                    {
+                                      "type": "frame",
+                                      "id": "Z91Zr",
+                                      "name": "Title Row",
+                                      "gap": 6,
+                                      "alignItems": "center",
+                                      "children": [
+                                        {
+                                          "type": "text",
+                                          "id": "WBlqj",
+                                          "name": "T",
+                                          "fill": "$text-primary",
+                                          "content": "Checkout total shows blank after applying promo",
+                                          "fontFamily": "$font-ui",
+                                          "fontSize": 14,
+                                          "fontWeight": "500",
+                                          "letterSpacing": -0.2
+                                        },
+                                        {
+                                          "type": "frame",
+                                          "id": "UpFS1",
+                                          "name": "Sentry badge",
+                                          "fill": "$surface-muted",
+                                          "cornerRadius": "$radius-xs",
+                                          "stroke": "$border-default",
+                                          "strokeWidth": 1,
+                                          "gap": 4,
+                                          "padding": [
+                                            2,
+                                            6
+                                          ],
+                                          "alignItems": "center",
+                                          "children": [
+                                            {
+                                              "type": "icon",
+                                              "id": "Pp5N1",
+                                              "name": "I",
+                                              "width": 11,
+                                              "height": 11,
+                                              "icon": "bug",
+                                              "library": "lucide",
+                                              "fill": "#362D59"
+                                            },
+                                            {
+                                              "type": "text",
+                                              "id": "Dvhq7",
+                                              "name": "T",
+                                              "fill": "$text-secondary",
+                                              "content": "Sentry · 230",
+                                              "fontFamily": "$font-mono",
+                                              "fontSize": 11,
+                                              "fontWeight": "500"
+                                            }
+                                          ]
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "type": "text",
+                                      "id": "OUE9y",
+                                      "name": "M",
+                                      "fill": "$text-tertiary",
+                                      "content": "#152 · /checkout · web@1.4.2",
+                                      "fontFamily": "$font-mono",
+                                      "fontSize": 11,
+                                      "fontWeight": "normal"
+                                    }
+                                  ]
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "IoGDy",
+                              "name": "Reporters",
+                              "width": 80,
+                              "gap": 4,
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "icon",
+                                  "id": "re45N",
+                                  "name": "I",
+                                  "width": 13,
+                                  "height": 13,
+                                  "icon": "users",
+                                  "library": "lucide",
+                                  "fill": "$text-tertiary"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "VXHjI",
+                                  "name": "N",
+                                  "fill": "$text-secondary",
+                                  "content": "2",
+                                  "fontFamily": "$font-mono",
+                                  "fontSize": 12,
+                                  "fontWeight": "normal"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "pju1u",
+                              "name": "Platform",
+                              "width": 120,
+                              "gap": 6,
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "icon",
+                                  "id": "HIPvu",
+                                  "name": "I",
+                                  "width": 13,
+                                  "height": 13,
+                                  "icon": "smartphone",
+                                  "library": "lucide",
+                                  "fill": "$text-tertiary"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "FxlmE",
+                                  "name": "T",
+                                  "fill": "$text-secondary",
+                                  "content": "Android 14",
+                                  "fontFamily": "$font-ui",
+                                  "fontSize": 12,
+                                  "fontWeight": "normal"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "BVGFg",
+                              "name": "Repo",
+                              "width": 140,
+                              "gap": 6,
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "icon",
+                                  "id": "sg5vj",
+                                  "name": "I",
+                                  "width": 13,
+                                  "height": 13,
+                                  "icon": "folder-git-2",
+                                  "library": "lucide",
+                                  "fill": "$text-tertiary"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "Z4Mka",
+                                  "name": "T",
+                                  "fill": "$text-secondary",
+                                  "content": "bearbudget-app",
+                                  "fontFamily": "$font-mono",
+                                  "fontSize": 11.5,
+                                  "fontWeight": "normal"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "EdTGj",
+                              "name": "Status",
+                              "width": 110,
+                              "children": [
+                                {
+                                  "id": "J7dvq",
+                                  "type": "ref",
+                                  "ref": "YNCoA",
+                                  "name": "Badge",
+                                  "descendants": {
+                                    "pM0WJ": {
+                                      "fill": "$warning"
+                                    },
+                                    "eyWJU": {
+                                      "content": "In progress"
+                                    }
+                                  }
+                                }
+                              ]
+                            },
+                            {
+                              "type": "text",
+                              "id": "lFF3h",
+                              "name": "Time",
+                              "fill": "$text-tertiary",
+                              "textGrowth": "fixed-width",
+                              "width": 40,
+                              "content": "5h",
+                              "textAlign": "right",
+                              "fontFamily": "$font-mono",
+                              "fontSize": 11,
+                              "fontWeight": "normal"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }
