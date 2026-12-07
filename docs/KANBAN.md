@@ -221,6 +221,7 @@ Still open:
 - [x] S-09 v2 banner card now "2 reporters on Web" (fixed Nov 20)
 - [x] GitHub Issues card now "Create issues from tickets" in every S-13 frame (fixed Nov 20)
 - [x] Domain mix: semua URL dan email From pakai `saidloop.com` / `api.saidloop.com` (1 Dec; Resend verified di saidloop.com)
+  - [x] leftover old-domain text in closeloop.pen mocks and changelog fixed (7 Dec)
 - [x] S-15 Change plan: Studio "· 5 seats", Business "· Unlimited seats" in pen and `lib/plans.ts` (fixed Nov 20)
 
 ## Brief penyesuaian kode ke desain
