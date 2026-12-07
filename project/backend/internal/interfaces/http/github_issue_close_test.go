@@ -132,6 +132,9 @@ func ticketNotes(t *testing.T, h *reportHarness, ticketID string) []string {
 		}
 		notes = append(notes, note)
 	}
+	if err := rows.Err(); err != nil {
+		t.Fatal(err)
+	}
 	return notes
 }
 
