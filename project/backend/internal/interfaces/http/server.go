@@ -1170,11 +1170,11 @@ func (s *Server) getTicket(c *gin.Context) {
 		integrations = []application.Integration{}
 	}
 	c.JSON(200, gin.H{
-		"ticket":        t,
-		"reports":       reports,
-		"attachments":   attOut,
-		"events":        events,
-		"integrations":  integrations,
+		"ticket":       t,
+		"reports":      reports,
+		"attachments":  attOut,
+		"events":       events,
+		"integrations": integrations,
 		"reporters": gin.H{
 			"total":       reporterTotal,
 			"with_email":  reporterEmail,
@@ -1715,6 +1715,7 @@ func (s *Server) ingestReport(c *gin.Context) {
 	}
 	_ = s.Store.EnqueueSlackNotify(c.Request.Context(), p.ID, createdEv)
 	_ = s.Store.EnqueueOutboundWebhook(c.Request.Context(), p.ID, createdEv)
+	_ = s.Store.EnqueueSentryEnrichIfConfigured(c.Request.Context(), p.ID, reportID)
 
 	out := gin.H{
 		"ticket_id":     ticketID,
