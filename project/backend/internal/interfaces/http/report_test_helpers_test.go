@@ -142,7 +142,7 @@ func newReportHarness(t *testing.T) *reportHarness {
 func (h *reportHarness) truncate() {
 	if _, err := h.db.Exec(`
 		TRUNCATE TABLE
-			jobs, notifications, ticket_events, attachments, reports, tickets,
+			jobs, ticket_sentry_links, notifications, ticket_events, attachments, reports, tickets,
 			idea_comment_tokens, idea_comments,
 			idea_suggestions,
 			idea_vote_tokens, idea_votes,

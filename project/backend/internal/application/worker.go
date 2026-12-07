@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"log/slog"
+	"net/http"
 	"strings"
 	"time"
 
@@ -28,11 +29,15 @@ type AttachmentFileCleaner interface {
 }
 
 type WorkerDeps struct {
-	Mail     MailSender
-	Slack    slack.Poster
-	Webhook  webhook.Poster
-	WebURL   string
-	Autopr   AutoprExecutor
+	Mail    MailSender
+	Slack   slack.Poster
+	Webhook webhook.Poster
+	WebURL  string
+	Autopr  AutoprExecutor
+	// SentryFactory overrides sentry.New in tests; nil uses default.
+	SentryFactory SentryClientFactory
+	// SentryHTTP optional transport for sentry enrich jobs.
+	SentryHTTP *http.Client
 }
 
 func RunWorker(ctx context.Context, store *Store, mail MailSender, files ProjectFileCleaner, webURL string, slackPoster slack.Poster, autopr AutoprExecutor) {
@@ -217,7 +222,7 @@ func handleJob(ctx context.Context, store *Store, deps WorkerDeps, kind string, 
 		}
 		confirmURL := strings.TrimRight(deps.WebURL, "/") + "/vote/confirm?t=" + p.RawToken
 		mail := email.VoteVerifyMail{
-			BadgeURL: store.BadgeURLForTicket(ctx, p.TicketID, deps.WebURL, "email"),
+			BadgeURL:     store.BadgeURLForTicket(ctx, p.TicketID, deps.WebURL, "email"),
 			To:           p.Email,
 			ProjectName:  p.ProjectName,
 			IdeaTitle:    p.IdeaTitle,
@@ -260,7 +265,7 @@ func handleJob(ctx context.Context, store *Store, deps WorkerDeps, kind string, 
 		subject := email.VoteReleasedSubject()
 		for _, to := range data.Emails {
 			mail := email.VoteReleasedMail{
-				BadgeURL: store.BadgeURLForTicket(ctx, data.TicketID, deps.WebURL, "email"),
+				BadgeURL:     store.BadgeURLForTicket(ctx, data.TicketID, deps.WebURL, "email"),
 				To:           to,
 				ProjectName:  data.ProjectName,
 				IdeaTitle:    data.IdeaTitle,
@@ -294,7 +299,7 @@ func handleJob(ctx context.Context, store *Store, deps WorkerDeps, kind string, 
 		}
 		confirmURL := strings.TrimRight(deps.WebURL, "/") + "/comment/confirm?t=" + p.RawToken
 		mail := email.CommentVerifyMail{
-			BadgeURL: store.BadgeURLForTicket(ctx, p.TicketID, deps.WebURL, "email"),
+			BadgeURL:     store.BadgeURLForTicket(ctx, p.TicketID, deps.WebURL, "email"),
 			To:           p.Email,
 			ProjectName:  p.ProjectName,
 			IdeaTitle:    p.IdeaTitle,
@@ -344,6 +349,8 @@ func handleJob(ctx context.Context, store *Store, deps WorkerDeps, kind string, 
 			return err
 		}
 		return ProcessAutoprRun(ctx, store, deps.Autopr, deps.WebURL, p.RunID)
+	case "sentry_enrich":
+		return ProcessSentryEnrich(ctx, store, payload, deps.SentryFactory, deps.SentryHTTP)
 	default:
 		return fmt.Errorf("unknown job %s", kind)
 	}
