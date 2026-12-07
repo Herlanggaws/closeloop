@@ -36,6 +36,7 @@ import {
   primarySentryLink,
   sentrySidebarUsersSubtitle,
 } from "@/lib/sentry-enrich";
+import { githubIssueFromEvents } from "@/lib/github-issue";
 import { AUTO_PR_VISIBLE, planAtLeast } from "@/lib/plans";
 import { repoPlatformLabel, shortRepo, type ProjectRepo, type ReposResponse } from "@/lib/repos";
 import type { MeResponse } from "@/lib/usage";
@@ -66,6 +67,7 @@ export function ReportDetail() {
   } | null>(null);
   const [githubIssueBusy, setGithubIssueBusy] = useState(false);
   const [githubIssueUrl, setGithubIssueUrl] = useState("");
+  const [githubIssueNumber, setGithubIssueNumber] = useState<number | null>(null);
   const [githubAppConnected, setGithubAppConnected] = useState(false);
   const [linearConnected, setLinearConnected] = useState(false);
   const [jiraConnected, setJiraConnected] = useState(false);
@@ -150,7 +152,9 @@ export function ReportDetail() {
               : ((jiraEv.payload || {}) as { url?: string });
           if (payload.url) setJiraIssueUrl(payload.url);
         }
-        setGithubIssueUrl(githubIssueUrlFromEvents(detail.events));
+        const githubIssue = githubIssueFromEvents(detail.events);
+        setGithubIssueUrl(githubIssue.url);
+        setGithubIssueNumber(githubIssue.number);
         setError("");
       } catch (err) {
         if (!cancelled) {
@@ -247,6 +251,7 @@ export function ReportDetail() {
         { method: "POST", body: "{}" },
       );
       setGithubIssueUrl(res.issue.html_url);
+      setGithubIssueNumber(res.issue.number);
       await reloadDetail();
     } catch (err) {
       // The request can drop after GitHub already made the issue (the server
@@ -255,9 +260,10 @@ export function ReportDetail() {
       try {
         const detail = await api<TicketDetailResponse>(`/api/tickets/${ticketId}`);
         setData(detail);
-        const url = githubIssueUrlFromEvents(detail.events);
-        if (url) {
-          setGithubIssueUrl(url);
+        const githubIssue = githubIssueFromEvents(detail.events);
+        if (githubIssue.url) {
+          setGithubIssueUrl(githubIssue.url);
+          setGithubIssueNumber(githubIssue.number);
           return;
         }
       } catch {
@@ -405,28 +411,6 @@ export function ReportDetail() {
             )}
           </div>
           <div className="flex items-center gap-2">
-            {ticket && showGitHubIssue && (
-              <HeaderButton
-                label={
-                  githubIssueUrl
-                    ? "GitHub issue ↗"
-                    : githubIssueBusy
-                      ? "Creating…"
-                      : ticketRepo
-                        ? `Create issue in ${shortRepo(ticketRepo)}`
-                        : "Create GitHub issue"
-                }
-                href={githubIssueUrl || undefined}
-                disabled={githubIssueBusy}
-                onClick={
-                  githubIssueUrl
-                    ? undefined
-                    : autoprBlocked
-                      ? () => setRepoPickerOpen(true)
-                      : () => void createGitHubIssue()
-                }
-              />
-            )}
             {ticket && showLinearIssue && (
               <HeaderButton
                 label={linearIssueUrl ? "Linear issue ↗" : linearIssueBusy ? "Creating…" : "Create Linear issue"}
@@ -837,6 +821,38 @@ export function ReportDetail() {
                     }
                   />
                 )}
+                {ticket && showGitHubIssue ? (
+                  githubIssueUrl ? (
+                    <LinkedRow
+                      title={
+                        githubIssueNumber != null
+                          ? `GitHub issue #${githubIssueNumber}`
+                          : "GitHub issue"
+                      }
+                      subtitle={
+                        ticketRepo ? `GitHub · ${shortRepo(ticketRepo)}` : "GitHub"
+                      }
+                      actionLabel="Open"
+                      href={githubIssueUrl}
+                    />
+                  ) : (
+                    <LinkedRow
+                      title="No GitHub issue yet"
+                      subtitle={
+                        ticketRepo
+                          ? `Create in ${shortRepo(ticketRepo)}`
+                          : "Pick a repository first"
+                      }
+                      actionLabel={githubIssueBusy ? "Creating…" : "Create"}
+                      onAction={
+                        autoprBlocked
+                          ? () => setRepoPickerOpen(true)
+                          : () => void createGitHubIssue()
+                      }
+                      actionDisabled={githubIssueBusy}
+                    />
+                  )
+                ) : null}
                 <LinkedRow
                   title={
                     latestAutopr?.pr_url
@@ -981,22 +997,6 @@ function StatusSelect({
       )}
     </div>
   );
-}
-
-function githubIssueUrlFromEvents(
-  events: TicketDetailResponse["events"] | undefined,
-): string {
-  const ev = [...(events || [])].reverse().find((e) => e.kind === "github_issue_created");
-  if (!ev) return "";
-  try {
-    const payload =
-      typeof ev.payload === "string"
-        ? (JSON.parse(ev.payload) as { html_url?: string })
-        : (ev.payload as { html_url?: string } | null);
-    return payload?.html_url || "";
-  } catch {
-    return "";
-  }
 }
 
 function HeaderButton({
