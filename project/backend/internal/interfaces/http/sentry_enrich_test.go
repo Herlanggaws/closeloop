@@ -371,6 +371,47 @@ func TestR_SENTRY_08_CountOtherTicketsForIssue(t *testing.T) {
 	}
 }
 
+func TestR_SENTRY_08b_CountOtherTicketsBatchOnTicket(t *testing.T) {
+	h := newReportHarness(t)
+	seed := h.seedUserProject("free")
+	ticketA, reportA, _, _, _ := h.ingestReport(seed.PublicKey, map[string]any{
+		"type": "bug", "message": "batch a", "platform": "web",
+	})
+	ticketB, reportB, _, _, _ := h.ingestReport(seed.PublicKey, map[string]any{
+		"type": "bug", "message": "batch b", "platform": "web",
+	})
+	ticketC, reportC, _, _, _ := h.ingestReport(seed.PublicKey, map[string]any{
+		"type": "bug", "message": "batch c", "platform": "web",
+	})
+	shared := "issue-batch-shared"
+	onlyB := "issue-batch-b-only"
+	for _, row := range []struct{ ticketID, reportID, issueID string }{
+		{ticketA, reportA, shared}, {ticketB, reportB, shared}, {ticketC, reportC, shared},
+		{ticketB, reportB, onlyB},
+	} {
+		if _, err := h.db.Exec(`
+			INSERT INTO ticket_sentry_links(ticket_id, report_id, project_id, sentry_issue_id, match_method)
+			VALUES ($1,$2,$3,$4,'event_id')`, row.ticketID, row.reportID, seed.ProjectID, row.issueID); err != nil {
+			t.Fatalf("insert: %v", err)
+		}
+	}
+	counts, err := h.store.CountOtherTicketsForSentryIssuesOnTicket(
+		context.Background(), seed.ProjectID, ticketA, []string{shared, onlyB, "issue-none"},
+	)
+	if err != nil {
+		t.Fatalf("batch count: %v", err)
+	}
+	if counts[shared] != 2 {
+		t.Fatalf("shared issue: want 2 others got %d", counts[shared])
+	}
+	if counts[onlyB] != 1 {
+		t.Fatalf("onlyB: want 1 got %d", counts[onlyB])
+	}
+	if _, ok := counts["issue-none"]; ok {
+		t.Fatalf("missing issue should be absent from map, got %+v", counts)
+	}
+}
+
 func TestR_SENTRY_05b_400NoRetry(t *testing.T) {
 	h := newReportHarness(t)
 	seed := h.seedUserProject("free")
