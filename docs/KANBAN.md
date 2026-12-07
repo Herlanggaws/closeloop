@@ -285,13 +285,13 @@ Status Nov 22: D-10, D-20 dan D-21 done di kode. Go-live billing masih open (M5)
 - [x] Upload source map ke Sentry (2 Des, PR #88): `SENTRY_AUTH_TOKEN` lewat BuildKit secret, map dihapus abis upload, token kosong = warning (deploy tetep jalan). **Sisa:** bikin secret `SENTRY_AUTH_TOKEN` di GitHub, cek log upload di deploy pertama
 - [x] Dogfood: widget di saidloop.com bisa nyambungin report ke error Sentry + replay PostHog kita sendiri (1 Des). SDK npm gak bikin global, jadi `exposeForWidget` cuma expose `window.Sentry.lastEventId()` + `window.posthog.get_session_id()`. Test: `analytics.test.ts`
 - [ ] Isi integrasi Sentry (`xerv-project` / `saidloop-web`) + PostHog (`https://us.posthog.com` / `780183`) di Integrations project dogfood (yang dipakai widget `pk_3e71e4db…`)
-- [ ] **Enrich laporan user pakai data Sentry** (diputusin Herlangga 2 Des: "enrich, bukan ingest", Free di semua plan, v1 komplit). Spec: [Spec Enrich Sentry](./Spec%20Enrich%20Sentry.md). Kerjain setelah fix SECURITY webhook Jira/Linear di atas
+- [x] **Enrich laporan user pakai data Sentry** (diputusin Herlangga 2 Des: "enrich, bukan ingest", Free di semua plan, v1 komplit). Spec: [Spec Enrich Sentry](./Spec%20Enrich%20Sentry.md). Kerjain setelah fix SECURITY webhook Jira/Linear di atas
   - [ ] E-0 Cek data prod: % report yang punya `context.sentry_event_id` dan `user_id`; tes endpoint Sentry (eventids, issue detail, latest event, search `user.id` + start/end) pakai token read-only di org `xerv-project`
   - [x] E-1 Sentry client Go (base URL US/EU/custom, handle 429) + field Auth token & Region di modal Sentry, validasi token pas save (`GET /api/0/organizations/{org}/`). Token di `config.token` (udah kena enkripsi + redact). Pen: frame modal Sentry token/region belum ditambah.
   - [x] E-2 Migrasi `ticket_sentry_links` + job enrich async: Match A by event ID, Match B by user ID + jendela −10/+2 menit (maks 3, label "kemungkinan"), retry +1/+5/+30 menit, refresh angka kalau `fetched_at` > 1 jam. Jangan simpan `vars`, data breadcrumb, email/IP — migrasi `030`, job `sentry_enrich` + store/list/count/refresh, tes `R_SENTRY_01`…`08`
   - [x] E-3 MCP: field `sentry` di `get_feedback_context` (frame in-app maks 20, breadcrumb maks 10, `note` buat Match B) + `sentry_users` di `list_open_feedback`
   - [x] E-4 Frame pen kartu Sentry dulu, lalu UI: kartu di tab Sentry ReportDetail (judul, culprit, event/user, release pertama, cara cocok, top 5 frame, "N laporan lain nyambung"), subtitle sidebar, badge "Sentry · N" di Inbox
-  - [ ] E-5 Test backend + e2e; docs setup: `user.id` harus sama di Saidloop `identify()` dan `Sentry.setUser()`
+  - [x] E-5 Test backend + e2e; docs setup: `user.id` harus sama di Saidloop `identify()` dan `Sentry.setUser()`
 - [ ] Fase 2 enrich Sentry (setelah v1 jalan dan kelihatan seberapa sering Match B meleset): `Saidloop.setContext(key, value)` di SDK Android, iOS, Flutter biar app mobile bisa kirim `sentry_event_id` (Match A buat mobile). Butuh rilis versi baru tiap SDK
 
 ---

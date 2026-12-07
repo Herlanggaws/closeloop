@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { DocsPlatformPage } from "@/components/DocsPlatformPage";
+import { DocsSentryLinkSection } from "@/components/DocsSentryLinkSection";
 
 export const metadata: Metadata = {
   title: "Web widget",
@@ -12,6 +13,7 @@ export default function WebWidgetDocsPage() {
       platform="web"
       title="Web widget"
       description="Drop one script on your site. Reports land in your inbox with screenshot and context."
+      extra={<DocsSentryLinkSection variant="web" />}
     />
   );
 }

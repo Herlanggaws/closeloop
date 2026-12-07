@@ -69,6 +69,18 @@ Saidloop.init(
 
 Reports are sent with `platform: "android"` to the same ingest API as the web widget.
 
+## Link reports to Sentry errors
+
+1. In [Saidloop Integrations](https://saidloop.com/app/settings/integrations) → **Sentry**, create a Sentry **Internal Integration** (Settings → Developer Settings → Custom Integrations) with read-only scopes `org:read`, `project:read`, and `event:read`. Paste the token, set org/project slugs, and pick US, EU, or a custom region.
+2. After sign-in, use the **same user id** in Saidloop and Sentry:
+
+```kotlin
+Saidloop.identify(userId = user.id)
+Sentry.setUser(io.sentry.protocol.User().apply { id = user.id })
+```
+
+The Android SDK does not send a Sentry event id yet. Saidloop can still link reports by user id and time; those matches are labeled **Probable** in the inbox and report detail.
+
 ## Develop
 
 ```bash

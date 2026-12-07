@@ -142,7 +142,7 @@ test.describe("Report UI smoke (R-UI)", () => {
     expect(body.ticket.fixed_note).toBe("Filters now refresh correctly");
   });
 
-  test("R-UI-15 Report detail Sentry tab and API field", async ({ page, request }) => {
+  test("R-UI-25 Report detail Sentry tab and API field", async ({ page, request }) => {
     const session = await seedSession(request);
     const message = `Sentry tab ${Date.now()}`;
     const { ticket_id } = await ingestReport(request, session.publicKey, message);

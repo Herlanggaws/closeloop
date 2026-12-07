@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { MarketingShell } from "@/components/MarketingShell";
 import { CodeBlock, MarketingPageHeader, MarketingProse } from "@/components/MarketingProse";
+import { DocsSentryLinkSection } from "@/components/DocsSentryLinkSection";
 import { docsSnippet } from "@/lib/docs-snippets";
 
 export const metadata: Metadata = {
@@ -37,6 +38,8 @@ export default function MobileDocsPage() {
           .
         </p>
         <CodeBlock>{docsSnippet("react-native")}</CodeBlock>
+
+        <DocsSentryLinkSection variant="mobile" />
 
         <h2>Send a test report</h2>
         <p>
