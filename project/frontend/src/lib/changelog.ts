@@ -7,6 +7,11 @@ export type ChangelogEntry = {
 export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
   {
     date: "2026-12-07",
+    title: "GitHub issue moved to the Linked panel",
+    body: "On report detail, creating or opening a ticket's GitHub issue now lives in the Linked sidebar next to Sentry, session replay, and pull request links instead of the header.",
+  },
+  {
+    date: "2026-12-07",
     title: "Docs: link reports to Sentry errors",
     body: "Docs and SDK READMEs explain how to add a read-only Sentry Internal Integration token, align user ids between Saidloop identify() and Sentry setUser(), and what Probable matches mean when there is no event id.",
   },
