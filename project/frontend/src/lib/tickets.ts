@@ -63,6 +63,21 @@ export type TicketDetailResponse = {
   attachments: TicketAttachment[];
   events: TicketEvent[];
   integrations?: IntegrationConfig[];
+  sentry?: {
+    short_id?: string;
+    title?: string;
+    culprit?: string;
+    level?: string;
+    match?: string;
+    events?: number;
+    users?: number;
+    first_release?: string;
+    permalink?: string;
+    frames?: { file?: string; function?: string; line?: number; code?: string }[];
+    note?: string;
+    other_tickets?: number;
+    other_ticket_ids?: string[];
+  }[];
   reporters: {
     total: number;
     with_email: number;

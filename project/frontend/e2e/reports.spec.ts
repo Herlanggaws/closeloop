@@ -142,6 +142,27 @@ test.describe("Report UI smoke (R-UI)", () => {
     expect(body.ticket.fixed_note).toBe("Filters now refresh correctly");
   });
 
+  test("R-UI-15 Report detail Sentry tab and API field", async ({ page, request }) => {
+    const session = await seedSession(request);
+    const message = `Sentry tab ${Date.now()}`;
+    const { ticket_id } = await ingestReport(request, session.publicKey, message);
+
+    const detail = await request.get(`${API_URL}/api/tickets/${ticket_id}`, {
+      headers: { Authorization: `Bearer ${session.accessToken}` },
+    });
+    const body = await detail.json();
+    expect(Array.isArray(body.sentry)).toBe(true);
+
+    await applySession(page, session);
+    await page.goto(`/app/tickets/${ticket_id}`);
+    await page.getByRole("button", { name: "Sentry", exact: true }).click();
+    await expect(
+      page.getByText(
+        /No Sentry error linked yet|Open related Sentry event|Matched by event ID|Connect Sentry in Integrations/,
+      ),
+    ).toBeVisible();
+  });
+
   test("R-UI-05 Banner payload after fix", async ({ page, request }) => {
     const session = await seedSession(request);
     await request.post(`${API_URL}/v1/ingest/identify`, {
