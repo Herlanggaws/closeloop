@@ -11,6 +11,7 @@ import { API_URL, api, clearProjectSelection } from "@/lib/api";
 import { onboardingChecklist } from "@/lib/onboarding-checklist";
 import { shortRepo, type ProjectRepo, type ReposResponse } from "@/lib/repos";
 import type { MeResponse, OrgUsage } from "@/lib/usage";
+import { sentryInboxBadgeLabel } from "@/lib/sentry-enrich";
 
 type TicketType = "bug" | "idea" | "question" | "";
 type TicketStatus = "open" | "in_progress" | "fixed" | "wont_fix" | "duplicate" | "";
@@ -27,6 +28,7 @@ type Ticket = {
   updated_at: string;
   repo_id?: string | null;
   repo?: string;
+  sentry_users?: number;
 };
 
 type ProjectInfo = {
@@ -483,8 +485,18 @@ export function Inbox() {
                       {typeStyle.label}
                     </span>
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate font-ds-ui text-sm font-medium tracking-[-0.2px] text-[#171717]">
-                        {ticket.title}
+                      <span className="flex min-w-0 items-center gap-2">
+                        <span className="block truncate font-ds-ui text-sm font-medium tracking-[-0.2px] text-[#171717]">
+                          {ticket.title}
+                        </span>
+                        {typeof ticket.sentry_users === "number" && ticket.sentry_users > 0 ? (
+                          <span className="inline-flex shrink-0 items-center gap-1 rounded border border-[#1717171F] bg-[#F5F5F5] px-1.5 py-0.5 font-ds-mono text-[11px] font-medium text-[#737373]">
+                            <span aria-hidden className="text-[#362D59]">
+                              ⌁
+                            </span>
+                            {sentryInboxBadgeLabel(ticket.sentry_users)}
+                          </span>
+                        ) : null}
                       </span>
                       <span className="mt-0.5 block font-ds-mono text-[11px] text-[#A3A3A3]">
                         #{shortId(ticket.id)}

@@ -6,6 +6,21 @@ export type ChangelogEntry = {
 
 export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
   {
+    date: "2026-12-07",
+    title: "Docs: link reports to Sentry errors",
+    body: "Docs and SDK READMEs explain how to add a read-only Sentry Internal Integration token, align user ids between Saidloop identify() and Sentry setUser(), and what Probable matches mean when there is no event id.",
+  },
+  {
+    date: "2026-12-07",
+    title: "Sentry error card on report detail and inbox",
+    body: "Report detail’s Sentry tab shows the linked error (match label, stats, top frames, and related reports) when enrichment has run. The inbox lists a Sentry user-count badge, and the ticket APIs return the same sentry fields agents see in MCP.",
+  },
+  {
+    date: "2026-12-07",
+    title: "Sentry context in MCP feedback tools",
+    body: "The Saidloop MCP get_feedback_context tool now returns linked Sentry issues with stack frames and breadcrumbs, and list_open_feedback includes sentry_users so agents can prioritize by affected users.",
+  },
+  {
     date: "2026-12-02",
     title: "Sentry auth token and region in Integrations",
     body: "Optional Sentry Internal Integration token and US, EU, or custom region settings let Saidloop validate your org on save and prepare stack-trace enrichment. Without a token, linking reports by event ID works as before.",

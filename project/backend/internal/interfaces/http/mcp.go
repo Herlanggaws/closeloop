@@ -1,17 +1,23 @@
 package httpapi
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
+	"math"
 	"net/http"
 	"slices"
 	"strings"
 	"time"
 
 	"github.com/closeloop/api/internal/application"
+	"github.com/closeloop/api/internal/infrastructure/sentry"
 	"github.com/gin-gonic/gin"
 )
+
+const mcpSentryRefreshTimeout = 5 * time.Second
 
 type mcpReq struct {
 	JSONRPC string          `json:"jsonrpc"`
@@ -116,7 +122,7 @@ func (s *Server) mcpHandler(c *gin.Context) {
 
 func mcpTools() []map[string]any {
 	return []map[string]any{
-		{"name": "list_open_feedback", "description": "List open tickets. Pass repo (owner/name from `git remote get-url origin`) to get only that repo's tickets plus tickets with no repo yet.", "inputSchema": map[string]any{
+		{"name": "list_open_feedback", "description": "List open tickets. Each ticket may include sentry_users (max Sentry user_count across linked issues, omitted when zero). Pass repo (owner/name from `git remote get-url origin`) to get only that repo's tickets plus tickets with no repo yet.", "inputSchema": map[string]any{
 			"type": "object",
 			"properties": map[string]any{
 				"type":     map[string]any{"type": "string"},
@@ -126,7 +132,7 @@ func mcpTools() []map[string]any {
 				"limit":    map[string]any{"type": "number"},
 			},
 		}},
-		{"name": "get_feedback_context", "description": "Get full ticket context", "inputSchema": map[string]any{
+		{"name": "get_feedback_context", "description": "Get full ticket context including sentry: linked Sentry issues with short_id, title, culprit, level, match (event_id|user_time), events, users, first_seen, last_seen, first_release, permalink, frames (file, function, line, code), breadcrumbs (category, message, level, timestamp), other_tickets, and note for probable user_time matches.", "inputSchema": map[string]any{
 			"type":       "object",
 			"properties": map[string]any{"ticket_id": map[string]any{"type": "string"}},
 			"required":   []string{"ticket_id"},
@@ -201,7 +207,22 @@ func (s *Server) callMCPTool(c *gin.Context, projectID string, canWrite bool, na
 		if err != nil {
 			return nil, err
 		}
-		return list, nil
+		ticketIDs := make([]string, len(list))
+		for i, t := range list {
+			ticketIDs[i] = t.ID
+		}
+		sentryUsers, _ := s.Store.MaxSentryUserCountsForTickets(c.Request.Context(), projectID, ticketIDs)
+		out := make([]map[string]any, 0, len(list))
+		for _, t := range list {
+			var item map[string]any
+			b, _ := json.Marshal(t)
+			_ = json.Unmarshal(b, &item)
+			if n := sentryUsers[t.ID]; n > 0 {
+				item["sentry_users"] = n
+			}
+			out = append(out, item)
+		}
+		return out, nil
 	case "get_feedback_context":
 		t, err := s.Store.GetTicket(c.Request.Context(), str("ticket_id"))
 		if err != nil {
@@ -210,7 +231,15 @@ func (s *Server) callMCPTool(c *gin.Context, projectID string, canWrite bool, na
 		if t.ProjectID != projectID {
 			return nil, application.ErrForbidden
 		}
+		refreshCtx, cancel := context.WithTimeout(c.Request.Context(), mcpSentryRefreshTimeout)
+		_ = s.Store.RefreshStaleSentryLinks(refreshCtx, t.ID)
+		cancel()
 		reports, _ := s.Store.TicketReports(c.Request.Context(), t.ID)
+		links, err := s.Store.ListTicketSentryLinks(c.Request.Context(), t.ID)
+		sentryOut := []map[string]any{}
+		if err == nil {
+			sentryOut = buildMCPSentryPayload(c.Request.Context(), s.Store, t, reports, links)
+		}
 		atts, _ := s.Store.TicketAttachments(c.Request.Context(), t.ID)
 		var urls []string
 		for _, a := range atts {
@@ -231,6 +260,7 @@ func (s *Server) callMCPTool(c *gin.Context, projectID string, canWrite bool, na
 			"repo":            t.RepoFullName,
 			"repo_path":       t.RepoPath,
 			"platform":        platform,
+			"sentry":          sentryOut,
 		}, nil
 	case "update_status":
 		if !canWrite {
@@ -296,9 +326,9 @@ func (s *Server) callMCPTool(c *gin.Context, projectID string, canWrite bool, na
 			if len(uncovered) > 0 {
 				platforms := platformList(uncovered)
 				return nil, &mcpWarning{payload: map[string]any{
-					"warning":              "CROSS_PLATFORM",
-					"message":              labelList(platforms) + " reporters may not have the fix yet. This ticket is routed to " + t.RepoFullName + ". Call mark_fixed again with confirm: true to notify everyone.",
-					"uncovered_platforms":  platforms,
+					"warning":               "CROSS_PLATFORM",
+					"message":               labelList(platforms) + " reporters may not have the fix yet. This ticket is routed to " + t.RepoFullName + ". Call mark_fixed again with confirm: true to notify everyone.",
+					"uncovered_platforms":   platforms,
 					"reporters_by_platform": uncovered,
 				}}
 			}
@@ -370,4 +400,131 @@ func mcpError(id any, code int, message string) map[string]any {
 
 func contains(list []string, v string) bool {
 	return slices.Contains(list, v)
+}
+
+func buildMCPSentryPayload(
+	ctx context.Context,
+	store *application.Store,
+	ticket application.Ticket,
+	reports []application.Report,
+	links []application.TicketSentryLink,
+) []map[string]any {
+	out := make([]map[string]any, 0, len(links))
+	reportAt := reportTimeByID(reports)
+	issueIDs := make([]string, len(links))
+	for i, link := range links {
+		issueIDs[i] = link.SentryIssueID
+	}
+	otherByIssue, otherErr := store.CountOtherTicketsForSentryIssuesOnTicket(ctx, ticket.ProjectID, ticket.ID, issueIDs)
+	for _, link := range links {
+		item := map[string]any{
+			"short_id":      link.SentryShortID,
+			"title":         link.Title,
+			"culprit":       link.Culprit,
+			"level":         link.Level,
+			"match":         link.MatchMethod,
+			"permalink":     link.Permalink,
+			"first_release": link.FirstRelease,
+			"frames":        mcpFramesFromJSON(link.Frames),
+			"breadcrumbs":   mcpBreadcrumbsFromJSON(link.Breadcrumbs),
+		}
+		if otherErr == nil {
+			item["other_tickets"] = otherByIssue[link.SentryIssueID]
+		}
+		if link.EventCount != nil {
+			item["events"] = *link.EventCount
+		}
+		if link.UserCount != nil {
+			item["users"] = *link.UserCount
+		}
+		if link.FirstSeen != nil {
+			item["first_seen"] = link.FirstSeen.UTC().Format(time.RFC3339)
+		}
+		if link.LastSeen != nil {
+			item["last_seen"] = link.LastSeen.UTC().Format(time.RFC3339)
+		}
+		if link.MatchMethod == "user_time" {
+			var reportTime time.Time
+			if link.ReportID != nil {
+				reportTime = reportAt[*link.ReportID]
+			}
+			item["note"] = sentryUserTimeMatchNote(reportTime, link.LastSeen)
+		}
+		out = append(out, item)
+	}
+	if out == nil {
+		out = []map[string]any{}
+	}
+	return out
+}
+
+func reportTimeByID(reports []application.Report) map[string]time.Time {
+	m := make(map[string]time.Time, len(reports))
+	for _, r := range reports {
+		m[r.ID] = r.CreatedAt
+	}
+	return m
+}
+
+func sentryUserTimeMatchNote(reportAt time.Time, lastSeen *time.Time) string {
+	if reportAt.IsZero() || lastSeen == nil || lastSeen.IsZero() {
+		return "probable match: same user, timing relative to the report unknown"
+	}
+	diff := reportAt.Sub(lastSeen.UTC())
+	mins := int(math.Round(math.Abs(diff.Minutes())))
+	if mins == 0 {
+		return "probable match: same user, around the same time as the report"
+	}
+	if diff > 0 {
+		return fmt.Sprintf("probable match: same user, %d min before the report", mins)
+	}
+	return fmt.Sprintf("probable match: same user, %d min after the report", mins)
+}
+
+func mcpFramesFromJSON(raw json.RawMessage) []map[string]any {
+	var frames []sentry.Frame
+	if len(raw) > 0 {
+		_ = json.Unmarshal(raw, &frames)
+	}
+	out := make([]map[string]any, 0, len(frames))
+	for _, f := range frames {
+		row := map[string]any{
+			"file":     f.Filename,
+			"function": f.Function,
+		}
+		if f.LineNo > 0 {
+			row["line"] = f.LineNo
+		}
+		if f.ContextLine != "" {
+			row["code"] = f.ContextLine
+		}
+		out = append(out, row)
+	}
+	if out == nil {
+		out = []map[string]any{}
+	}
+	return out
+}
+
+func mcpBreadcrumbsFromJSON(raw json.RawMessage) []map[string]any {
+	var crumbs []sentry.Breadcrumb
+	if len(raw) > 0 {
+		_ = json.Unmarshal(raw, &crumbs)
+	}
+	out := make([]map[string]any, 0, len(crumbs))
+	for _, b := range crumbs {
+		row := map[string]any{
+			"category": b.Category,
+			"message":  b.Message,
+			"level":    b.Level,
+		}
+		if !b.Timestamp.IsZero() {
+			row["timestamp"] = b.Timestamp.UTC().Format(time.RFC3339)
+		}
+		out = append(out, row)
+	}
+	if out == nil {
+		out = []map[string]any{}
+	}
+	return out
 }

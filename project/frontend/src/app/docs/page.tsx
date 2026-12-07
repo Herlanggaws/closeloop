@@ -53,6 +53,14 @@ export default function DocsPage() {
         ))}
       </div>
       <MarketingProse>
+        <h2>Sentry</h2>
+        <p>
+          Link each report to the user&apos;s Sentry error: connect an Internal Integration token in{" "}
+          <Link href="/app/settings/integrations">Integrations</Link>, align user ids between{" "}
+          <code>identify()</code> and <code>Sentry.setUser()</code>, and see{" "}
+          <Link href="/docs/web-widget">Web widget</Link> or your mobile SDK doc for platform steps.
+          User-time matches appear as <strong>Probable</strong> in report detail.
+        </p>
         <h2>MCP server</h2>
         <p>
           Once reports are flowing, connect Cursor or Claude Code so your agent can read open
