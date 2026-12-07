@@ -143,18 +143,7 @@ export function ReportDetail() {
               : ((jiraEv.payload || {}) as { url?: string });
           if (payload.url) setJiraIssueUrl(payload.url);
         }
-        const issueEv = [...(detail.events || [])]
-          .reverse()
-          .find((e) => e.kind === "github_issue_created");
-        if (issueEv) {
-          const payload =
-            typeof issueEv.payload === "string"
-              ? (JSON.parse(issueEv.payload) as { html_url?: string })
-              : (issueEv.payload as { html_url?: string });
-          setGithubIssueUrl(payload?.html_url || "");
-        } else {
-          setGithubIssueUrl("");
-        }
+        setGithubIssueUrl(githubIssueUrlFromEvents(detail.events));
         setError("");
       } catch (err) {
         if (!cancelled) {
@@ -253,6 +242,20 @@ export function ReportDetail() {
       setGithubIssueUrl(res.issue.html_url);
       await reloadDetail();
     } catch (err) {
+      // The request can drop after GitHub already made the issue (the server
+      // still saves it). Check the ticket before showing an error, so the
+      // button turns into the link instead of inviting a duplicate click.
+      try {
+        const detail = await api<TicketDetailResponse>(`/api/tickets/${ticketId}`);
+        setData(detail);
+        const url = githubIssueUrlFromEvents(detail.events);
+        if (url) {
+          setGithubIssueUrl(url);
+          return;
+        }
+      } catch {
+        // fall through to the original error
+      }
       setError(err instanceof Error ? err.message : "Failed to create GitHub issue");
     } finally {
       setGithubIssueBusy(false);
@@ -949,6 +952,22 @@ function StatusSelect({
       )}
     </div>
   );
+}
+
+function githubIssueUrlFromEvents(
+  events: TicketDetailResponse["events"] | undefined,
+): string {
+  const ev = [...(events || [])].reverse().find((e) => e.kind === "github_issue_created");
+  if (!ev) return "";
+  try {
+    const payload =
+      typeof ev.payload === "string"
+        ? (JSON.parse(ev.payload) as { html_url?: string })
+        : (ev.payload as { html_url?: string } | null);
+    return payload?.html_url || "";
+  } catch {
+    return "";
+  }
 }
 
 function HeaderButton({

@@ -7,9 +7,14 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 )
 
 const githubIssueCreatedKind = "github_issue_created"
+
+// githubIssueCreateTimeout bounds the GitHub calls (token + create issue) for
+// one "Create issue" click, so the API answers before nginx gives up at 60s.
+const githubIssueCreateTimeout = 45 * time.Second
 
 type ExternalIssue struct {
 	Number  int    `json:"number"`
@@ -88,6 +93,26 @@ func (s *Store) CreateGitHubIssueForTicket(
 	if err != nil {
 		return GitHubIssueResult{}, err
 	}
+
+	// One create per ticket at a time. Without this, a second click while the
+	// first request is still talking to GitHub misses the not-yet-saved event
+	// and opens a duplicate issue (seen on prod 2026-12-07, #100 and #101).
+	// The browser going away must not stop us either: once GitHub has the issue
+	// we have to save the link, or the next click makes a duplicate. So the
+	// transaction runs on a context that ignores client cancel, capped below
+	// nginx's 60s proxy_read_timeout.
+	work, cancel := context.WithTimeout(context.WithoutCancel(ctx), githubIssueCreateTimeout)
+	defer cancel()
+	tx, err := s.DB.BeginTx(work, nil)
+	if err != nil {
+		return GitHubIssueResult{}, err
+	}
+	defer func() { _ = tx.Rollback() }()
+	if _, err := tx.ExecContext(work,
+		`SELECT pg_advisory_xact_lock(hashtextextended('github_issue:' || $1::text, 0))`, ticketID); err != nil {
+		return GitHubIssueResult{}, err
+	}
+
 	if existing, ok, err := s.ExistingGitHubIssue(ctx, ticketID); err != nil {
 		return GitHubIssueResult{}, err
 	} else if ok {
@@ -143,13 +168,13 @@ func (s *Store) CreateGitHubIssueForTicket(
 Created from Saidloop ticket [%s](%s).
 `, ticket.Title, message, ticket.ID, ticketURL)
 
-	issue, err := creator.CreateIssue(ctx, ghCfg.InstallationID, owner, repo, ticket.Title, body)
+	issue, err := creator.CreateIssue(work, ghCfg.InstallationID, owner, repo, ticket.Title, body)
 	if err != nil {
 		return GitHubIssueResult{}, err
 	}
 	issue.Repo = ghCfg.RepoFullName
 
-	if _, err := s.DB.ExecContext(ctx, `
+	if _, err := tx.ExecContext(work, `
 		INSERT INTO ticket_events(ticket_id, actor, kind, payload)
 		VALUES ($1,'user',$2,$3)`,
 		ticketID, githubIssueCreatedKind, mustJSON(map[string]any{
@@ -157,6 +182,9 @@ Created from Saidloop ticket [%s](%s).
 			"html_url": issue.HTMLURL,
 			"repo":     issue.Repo,
 		})); err != nil {
+		return GitHubIssueResult{}, err
+	}
+	if err := tx.Commit(); err != nil {
 		return GitHubIssueResult{}, err
 	}
 	return GitHubIssueResult{Issue: issue, Existing: false}, nil
