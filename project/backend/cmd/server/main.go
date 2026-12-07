@@ -71,18 +71,15 @@ func main() {
 	defer stop()
 
 	var autoprExec application.AutoprExecutor
+	githubClient := newGitHubAppClient(cfg)
+	if githubClient != nil {
+		store.GitHubIssueCloser = application.GitHubAppIssueCloser{Client: githubClient}
+	}
 	// No executor while Auto PR is off: a stray queued run fails and refunds its credit.
 	if !cfg.AutoPREnabled {
 		log.Printf("auto PR disabled (set AUTOPR_ENABLED=true to turn it on)")
-	} else if pem, err := githubapp.LoadPrivateKey([]byte(cfg.GitHubAppPrivateKey), cfg.GitHubAppPrivateKeyPath); err == nil {
-		if gh, err := githubapp.New(githubapp.Config{
-			AppID:         cfg.GitHubAppID,
-			Slug:          cfg.GitHubAppSlug,
-			WebhookSecret: cfg.GitHubAppWebhookSecret,
-			PrivateKeyPEM: pem,
-		}); err == nil {
-			autoprExec = &application.GitHubAutoprExecutor{Client: gh}
-		}
+	} else if githubClient != nil {
+		autoprExec = &application.GitHubAutoprExecutor{Client: githubClient}
 	}
 
 	if *mode == "worker" || *mode == "all" {
@@ -109,4 +106,21 @@ func main() {
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 	_ = httpServer.Shutdown(shutdownCtx)
+}
+
+func newGitHubAppClient(cfg config.Config) *githubapp.Client {
+	pem, err := githubapp.LoadPrivateKey([]byte(cfg.GitHubAppPrivateKey), cfg.GitHubAppPrivateKeyPath)
+	if err != nil {
+		return nil
+	}
+	client, err := githubapp.New(githubapp.Config{
+		AppID:         cfg.GitHubAppID,
+		Slug:          cfg.GitHubAppSlug,
+		WebhookSecret: cfg.GitHubAppWebhookSecret,
+		PrivateKeyPEM: pem,
+	})
+	if err != nil {
+		return nil
+	}
+	return client
 }

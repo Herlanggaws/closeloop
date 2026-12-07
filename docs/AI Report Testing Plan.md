@@ -153,6 +153,13 @@ Format ID: `R-<area>-<nn>`. Tiap case punya **Given / When / Then**, **assert AP
 | R-GHISSUE-01 | Issues needs App | No github_app | POST github-issue | 400 | CreateGitHubIssueForTicket |
 | R-GHISSUE-02 | Create + idempotent | github_app + fake creator | POST twice | 201 then 200 existing; one upstream call | ticket_events github_issue_created |
 | R-GHISSUE-03 | Upstream error | Fake creator fails | POST github-issue | 502 | UPSTREAM_ERROR |
+| R-GHISSUE-09 | Mark fixed closes issue | Linked issue; fake GitHub API | PATCH status=fixed | One PATCH `state=closed` + `state_reason=completed`; note "GitHub issue #N closed" | Store.UpdateTicketStatus |
+| R-GHISSUE-10 | MCP mark_fixed closes issue | Linked issue; fake GitHub API | MCP mark_fixed | One PATCH completed | Store.UpdateTicketStatus |
+| R-GHISSUE-11 | Loop guard | Linked issue | GitHub `issues closed` webhook | Ticket fixed; no PATCH to GitHub | SyncTicketFixedFromGitHubIssue |
+| R-GHISSUE-12 | Already closed no-op | GitHub answers 422 / 200 closed | Mark fixed | Ticket fixed; no error; no failure note | CloseIssueCompleted |
+| R-GHISSUE-13 | Close failure never blocks | GitHub answers 500 / 403 / 404 | Mark fixed | Ticket fixed; note "Could not close GitHub issue #N" | closeLinkedGitHubIssue |
+| R-GHISSUE-14 | Plan gating skip | Org downgraded to Free | Mark fixed | Ticket fixed; no GitHub call | RequireIntegrationUse |
+| R-GHISSUE-15 | Real transition only | Linked + unlinked tickets | Mark fixed twice / unlinked | Exactly one PATCH | updateTicketStatus |
 
 ### 4.4c Public board (F9 · S-11 / S-24)
 
