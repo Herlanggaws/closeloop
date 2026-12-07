@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { AppSidebar } from "@/components/AppSidebar";
+import { SentryIssueCard, SentryTabEmptyState } from "@/components/SentryIssueCard";
 import { ReportDetailSkeleton } from "@/components/ReportDetailSkeleton";
 import { Tour } from "@/components/coach/Tour";
 import { SessionReplayPlayer } from "@/components/SessionReplayPlayer";
@@ -29,6 +30,12 @@ import {
   type TicketDetailResponse,
   type TicketStatus,
 } from "@/lib/tickets";
+import {
+  hasSentryAuthToken,
+  maxSentryUsers,
+  primarySentryLink,
+  sentrySidebarUsersSubtitle,
+} from "@/lib/sentry-enrich";
 import { AUTO_PR_VISIBLE, planAtLeast } from "@/lib/plans";
 import { repoPlatformLabel, shortRepo, type ProjectRepo, type ReposResponse } from "@/lib/repos";
 import type { MeResponse } from "@/lib/usage";
@@ -338,8 +345,12 @@ export function ReportDetail() {
   const reporterTotal = data?.reporters?.total ?? ticket?.report_count ?? 0;
   const events = data?.events || [];
   const sentryUrl = data ? buildSentryUrl(report, data.integrations) : null;
+  const sentryLinks = data?.sentry ?? [];
+  const primarySentry = primarySentryLink(sentryLinks);
+  const sentryUsersMax = maxSentryUsers(sentryLinks);
   const posthogUrl = data ? buildPosthogUrl(report, data.integrations) : null;
   const hasSentryConfig = !!data?.integrations?.some((i) => i.provider === "sentry");
+  const hasSentryToken = hasSentryAuthToken(data?.integrations);
   const hasPosthogConfig = !!data?.integrations?.some((i) => i.provider === "posthog");
   const replayPlanOk = plan === "studio" || plan === "business";
   const reporterItems = data?.reporters?.items || [];
@@ -603,7 +614,18 @@ export function ReportDetail() {
                   ))}
 
                 {detailTab === "sentry" &&
-                  (sentryUrl ? (
+                  (sentryLinks.length > 0 ? (
+                    <div className="flex flex-col gap-4">
+                      {sentryLinks.map((link, index) => (
+                        <SentryIssueCard
+                          key={link.short_id || link.permalink || `sentry-${index}`}
+                          link={link}
+                        />
+                      ))}
+                    </div>
+                  ) : hasSentryConfig && hasSentryToken ? (
+                    <SentryTabEmptyState />
+                  ) : sentryUrl ? (
                     <a
                       href={sentryUrl}
                       target="_blank"
@@ -774,7 +796,14 @@ export function ReportDetail() {
 
               <div className="flex flex-col gap-2.5">
                 <div className="font-ds-ui text-[11px] font-medium text-[#A3A3A3]">Linked</div>
-                {sentryUrl ? (
+                {primarySentry ? (
+                  <LinkedRow
+                    title={primarySentry.title || "Sentry error"}
+                    subtitle={sentrySidebarUsersSubtitle(primarySentry.users ?? sentryUsersMax)}
+                    actionLabel="Open"
+                    href={primarySentry.permalink || sentryUrl || undefined}
+                  />
+                ) : sentryUrl ? (
                   <LinkedRow
                     title="Sentry event"
                     subtitle="Sentry · open related error"

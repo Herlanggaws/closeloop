@@ -1067,7 +1067,22 @@ func (s *Server) listTickets(c *gin.Context) {
 		mapErr(c, err)
 		return
 	}
-	c.JSON(200, gin.H{"tickets": list})
+	ticketIDs := make([]string, len(list))
+	for i, t := range list {
+		ticketIDs[i] = t.ID
+	}
+	sentryUsers, _ := s.Store.MaxSentryUserCountsForTickets(c.Request.Context(), id, ticketIDs)
+	ticketsOut := make([]map[string]any, 0, len(list))
+	for _, t := range list {
+		var item map[string]any
+		b, _ := json.Marshal(t)
+		_ = json.Unmarshal(b, &item)
+		if n := sentryUsers[t.ID]; n > 0 {
+			item["sentry_users"] = n
+		}
+		ticketsOut = append(ticketsOut, item)
+	}
+	c.JSON(200, gin.H{"tickets": ticketsOut})
 }
 
 func (s *Server) listIntegrations(c *gin.Context) {
@@ -1169,12 +1184,14 @@ func (s *Server) getTicket(c *gin.Context) {
 	if integrations == nil {
 		integrations = []application.Integration{}
 	}
+	sentryOut := ticketSentryPayload(c.Request.Context(), s.Store, t, reports)
 	c.JSON(200, gin.H{
 		"ticket":       t,
 		"reports":      reports,
 		"attachments":  attOut,
 		"events":       events,
 		"integrations": integrations,
+		"sentry":       sentryOut,
 		"reporters": gin.H{
 			"total":       reporterTotal,
 			"with_email":  reporterEmail,

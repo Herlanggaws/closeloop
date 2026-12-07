@@ -516,6 +516,34 @@ func (s *Store) CountOtherTicketsForSentryIssue(ctx context.Context, projectID, 
 	return counts[sentryIssueID], nil
 }
 
+// OtherTicketIDsForSentryIssuesOnTicket lists distinct other ticket IDs per Sentry issue in one query.
+func (s *Store) OtherTicketIDsForSentryIssuesOnTicket(
+	ctx context.Context, projectID, excludeTicketID string, sentryIssueIDs []string,
+) (map[string][]string, error) {
+	out := make(map[string][]string)
+	if len(sentryIssueIDs) == 0 {
+		return out, nil
+	}
+	rows, err := s.DB.QueryContext(ctx, `
+		SELECT sentry_issue_id, array_agg(DISTINCT ticket_id::text ORDER BY ticket_id::text)
+		FROM ticket_sentry_links
+		WHERE project_id = $1 AND sentry_issue_id = ANY($2::text[]) AND ticket_id <> $3
+		GROUP BY sentry_issue_id`, projectID, asArray(sentryIssueIDs), excludeTicketID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var issueID string
+		var idArr StringArray
+		if err := rows.Scan(&issueID, &idArr); err != nil {
+			return nil, err
+		}
+		out[issueID] = []string(idArr)
+	}
+	return out, rows.Err()
+}
+
 // CountOtherTicketsForSentryIssuesOnTicket returns distinct other-ticket counts per issue ID in one query.
 func (s *Store) CountOtherTicketsForSentryIssuesOnTicket(
 	ctx context.Context, projectID, excludeTicketID string, sentryIssueIDs []string,

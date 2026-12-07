@@ -7,6 +7,11 @@ export type ChangelogEntry = {
 export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
   {
     date: "2026-12-07",
+    title: "Sentry error card on report detail and inbox",
+    body: "Report detail’s Sentry tab shows the linked error (match label, stats, top frames, and related reports) when enrichment has run. The inbox lists a Sentry user-count badge, and the ticket APIs return the same sentry fields agents see in MCP.",
+  },
+  {
+    date: "2026-12-07",
     title: "Sentry context in MCP feedback tools",
     body: "The Saidloop MCP get_feedback_context tool now returns linked Sentry issues with stack frames and breadcrumbs, and list_open_feedback includes sentry_users so agents can prioritize by affected users.",
   },
