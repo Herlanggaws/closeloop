@@ -27,11 +27,11 @@ require_ui() {
 
 echo "Checking report case coverage…"
 
-for n in 01 02 03 04 05 06 07 08; do require_go "R_ING_${n}"; done
+for n in 01 02 03 04 05 06 07 08 09 10; do require_go "R_ING_${n}"; done
 for n in 01 02 03 04 05 06 07; do require_go "R_INB_${n}"; done
 for n in 01 02 03; do require_go "R_MRG_${n}"; done
 for n in 01 02 03 04 05 06; do require_go "R_FIX_${n}"; done
-for n in 01 02 03 04; do require_go "R_MCP_${n}"; done
+for n in 01 02 03 04 05; do require_go "R_MCP_${n}"; done
 require_go "R_GOLDEN_SC2"
 
 for n in 01 02 03 04 05; do require_ui "R-UI-${n}"; done

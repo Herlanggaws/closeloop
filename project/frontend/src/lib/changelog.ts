@@ -6,6 +6,11 @@ export type ChangelogEntry = {
 
 export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
   {
+    date: "2026-12-10",
+    title: "Widget: reports send even when the screenshot fails",
+    body: "In in-app browsers like Threads and Instagram on iOS, the widget could sit on “Capturing…” forever and block Send. Capture now times out after 10 seconds, and if it fails the widget sends your report without a screenshot and tells the team why.",
+  },
+  {
     date: "2026-12-07",
     title: "GitHub issues: Linked panel and close on fixed",
     body: "Marking a ticket fixed now also closes its linked GitHub issue as completed. On report detail, creating or opening that issue now lives in the Linked sidebar next to Sentry, session replay, and pull request links instead of the header.",
