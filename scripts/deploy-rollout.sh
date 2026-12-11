@@ -1,12 +1,26 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# Reclaim dangling images before pulling so low disk space cannot stall layer extraction
+docker image prune -f || true
+
 # Ensure database is up and pull latest application images while existing containers serve traffic
 docker compose up -d db
 if [ -f ./.env.omniroute ]; then
   docker compose up -d --no-deps omniroute
 fi
-docker compose pull backend frontend
+
+pull_service() {
+  local svc="$1"
+  echo "Pulling $svc image..."
+  if ! timeout -k 15 240 docker compose --progress=plain pull "$svc"; then
+    echo "Initial pull for $svc failed or timed out; retrying once..." >&2
+    timeout -k 15 240 docker compose --progress=plain pull "$svc"
+  fi
+}
+
+pull_service backend
+pull_service frontend
 
 rollout_service() {
   local svc="$1"

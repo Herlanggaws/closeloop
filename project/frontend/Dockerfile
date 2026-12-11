@@ -4,11 +4,11 @@ RUN corepack enable && corepack prepare pnpm@10.13.1 --activate
 WORKDIR /app
 
 FROM base AS builder
-COPY pnpm-workspace.yaml package.json ./
+COPY pnpm-workspace.yaml pnpm-lock.yaml package.json ./
 COPY packages/widget/package.json ./packages/widget/package.json
 COPY packages/js-sdk/package.json ./packages/js-sdk/package.json
 COPY packages/emails/package.json ./packages/emails/package.json
-RUN pnpm install
+RUN pnpm install --frozen-lockfile
 
 COPY . .
 ARG NEXT_PUBLIC_API_URL=https://api.saidloop.com
@@ -44,7 +44,8 @@ RUN --mount=type=secret,id=SENTRY_AUTH_TOKEN,env=SENTRY_AUTH_TOKEN \
     CI=true pnpm build && \
     find .next/static -name '*.map' -type f -delete
 
-FROM base AS runner
+FROM node:20-alpine AS runner
+WORKDIR /app
 ARG NEXT_PUBLIC_SENTRY_DSN=
 ARG NEXT_PUBLIC_SENTRY_ENVIRONMENT=production
 ARG NEXT_PUBLIC_SENTRY_TRACES_SAMPLE_RATE=0.1
@@ -56,6 +57,8 @@ ENV HOSTNAME="0.0.0.0"
 ENV NEXT_PUBLIC_SENTRY_DSN=${NEXT_PUBLIC_SENTRY_DSN}
 ENV NEXT_PUBLIC_SENTRY_ENVIRONMENT=${NEXT_PUBLIC_SENTRY_ENVIRONMENT}
 ENV NEXT_PUBLIC_SENTRY_TRACES_SAMPLE_RATE=${NEXT_PUBLIC_SENTRY_TRACES_SAMPLE_RATE}
-COPY --from=builder /app ./
+COPY --from=builder /app/public ./public
+COPY --from=builder /app/.next/standalone ./
+COPY --from=builder /app/.next/static ./.next/static
 EXPOSE 3000
-CMD ["pnpm", "start"]
+CMD ["node", "server.js"]
