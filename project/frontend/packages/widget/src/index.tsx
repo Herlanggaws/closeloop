@@ -10,10 +10,21 @@ import {
   type Stroke,
 } from "./annotate";
 import {
+  CAPTURE_TIMEOUT_MS,
+  CONFIG_FETCH_TIMEOUT_MS,
+  SCREENSHOT_NOT_CAPTURED_REASON,
+  SCREENSHOT_UNAVAILABLE_COPY,
+  describeCaptureFailure,
+  isVideoNode,
+  withBlurredNodes,
+  withTimeout,
+} from "./capture";
+import {
   gzipEventsBase64,
   snapshotReplayEvents,
   startReplayRecording,
 } from "./replay";
+import { submitReport } from "./report";
 
 type State = "launcher" | "form" | "sent" | "banner" | "snip";
 
@@ -138,11 +149,31 @@ const TEXT_INPUT_MASK_SELECTORS = [
   "textarea",
 ];
 
-async function fetchProjectMaskConfig(cfg: Config): Promise<IngestMaskConfig> {
+/** Aborts after `timeoutMs`, or as soon as `parentSignal` aborts. */
+function abortableTimeout(timeoutMs: number, parentSignal?: AbortSignal) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  const abort = () => controller.abort();
+  parentSignal?.addEventListener("abort", abort, { once: true });
+  return {
+    signal: controller.signal,
+    dispose: () => {
+      clearTimeout(timer);
+      parentSignal?.removeEventListener("abort", abort);
+    },
+  };
+}
+
+async function fetchProjectMaskConfig(
+  cfg: Config,
+  parentSignal?: AbortSignal,
+): Promise<IngestMaskConfig> {
   if (!cfg.key) return NO_CONFIG;
+  const request = abortableTimeout(CONFIG_FETCH_TIMEOUT_MS, parentSignal);
   try {
     const res = await fetch(`${cfg.api}/v1/ingest/config`, {
       headers: { "X-Closeloop-Key": cfg.key },
+      signal: request.signal,
     });
     if (!res.ok) return NO_CONFIG;
     const data = await res.json();
@@ -160,6 +191,8 @@ async function fetchProjectMaskConfig(cfg: Config): Promise<IngestMaskConfig> {
     };
   } catch {
     return NO_CONFIG;
+  } finally {
+    request.dispose();
   }
 }
 
@@ -168,11 +201,9 @@ function isCloseloopWidgetNode(node: Node) {
   return node.id === "closeloop-root" || Boolean(node.closest("#closeloop-root"));
 }
 
-async function maskAndShot(
-  selectors: string[],
-  maskTextInputs: boolean,
-  cropRegion?: { x: number; y: number; w: number; h: number },
-) {
+type CropRegion = { x: number; y: number; w: number; h: number };
+
+function collectMaskedNodes(selectors: string[], maskTextInputs: boolean) {
   const nodes: HTMLElement[] = [];
   const seen = new Set<HTMLElement>();
   const pushNode = (n: Element) => {
@@ -192,71 +223,110 @@ async function maskAndShot(
       // ignore invalid selectors from project settings
     }
   }
-  const prev = nodes.map((n) => n.style.filter);
-  nodes.forEach((n) => (n.style.filter = "blur(8px)"));
-  try {
-    const fullCanvas = await domToCanvas(document.body, {
-      scale: 1,
-      timeout: 2500,
-      font: false,
-      filter: (node) => !isCloseloopWidgetNode(node),
-    });
-
-    const scrollX = Math.round(window.scrollX || window.pageXOffset || 0);
-    const scrollY = Math.round(window.scrollY || window.pageYOffset || 0);
-
-    let sx: number;
-    let sy: number;
-    let sw: number;
-    let sh: number;
-
-    if (cropRegion) {
-      sx = Math.max(0, Math.min(scrollX + cropRegion.x, fullCanvas.width - 1));
-      sy = Math.max(0, Math.min(scrollY + cropRegion.y, fullCanvas.height - 1));
-      sw = Math.max(1, Math.min(cropRegion.w, fullCanvas.width - sx));
-      sh = Math.max(1, Math.min(cropRegion.h, fullCanvas.height - sy));
-    } else {
-      const vw = Math.round(window.innerWidth || document.documentElement.clientWidth || 1024);
-      const vh = Math.round(window.innerHeight || document.documentElement.clientHeight || 768);
-      sx = Math.max(0, Math.min(scrollX, fullCanvas.width - 1));
-      sy = Math.max(0, Math.min(scrollY, fullCanvas.height - 1));
-      sw = Math.max(1, Math.min(vw, fullCanvas.width - sx));
-      sh = Math.max(1, Math.min(vh, fullCanvas.height - sy));
-    }
-
-    // Cap max dimensions so 4K / retina displays don't produce oversized images
-    const MAX_W = 1920;
-    const MAX_H = 1080;
-    let dw = sw;
-    let dh = sh;
-    if (dw > MAX_W || dh > MAX_H) {
-      const ratio = Math.min(MAX_W / dw, MAX_H / dh);
-      dw = Math.round(dw * ratio);
-      dh = Math.round(dh * ratio);
-    }
-
-    const crop = document.createElement("canvas");
-    crop.width = dw;
-    crop.height = dh;
-    const ctx = crop.getContext("2d");
-    if (!ctx) {
-      return fullCanvas.toDataURL("image/jpeg", 0.85);
-    }
-
-    // Fill white background in case the document body has a transparent backdrop
-    ctx.fillStyle = "#ffffff";
-    ctx.fillRect(0, 0, dw, dh);
-    ctx.drawImage(fullCanvas, sx, sy, sw, sh, 0, 0, dw, dh);
-    return crop.toDataURL("image/jpeg", 0.85);
-  } finally {
-    nodes.forEach((n, i) => (n.style.filter = prev[i]));
-  }
+  return nodes;
 }
 
-function screenshotBase64(dataUrl: string) {
-  const marker = ";base64,";
-  const i = dataUrl.indexOf(marker);
-  return i >= 0 ? dataUrl.slice(i + marker.length) : dataUrl;
+function cropToDataUrl(fullCanvas: HTMLCanvasElement, cropRegion?: CropRegion) {
+  const scrollX = Math.round(window.scrollX || window.pageXOffset || 0);
+  const scrollY = Math.round(window.scrollY || window.pageYOffset || 0);
+
+  let sx: number;
+  let sy: number;
+  let sw: number;
+  let sh: number;
+
+  if (cropRegion) {
+    sx = Math.max(0, Math.min(scrollX + cropRegion.x, fullCanvas.width - 1));
+    sy = Math.max(0, Math.min(scrollY + cropRegion.y, fullCanvas.height - 1));
+    sw = Math.max(1, Math.min(cropRegion.w, fullCanvas.width - sx));
+    sh = Math.max(1, Math.min(cropRegion.h, fullCanvas.height - sy));
+  } else {
+    const vw = Math.round(window.innerWidth || document.documentElement.clientWidth || 1024);
+    const vh = Math.round(window.innerHeight || document.documentElement.clientHeight || 768);
+    sx = Math.max(0, Math.min(scrollX, fullCanvas.width - 1));
+    sy = Math.max(0, Math.min(scrollY, fullCanvas.height - 1));
+    sw = Math.max(1, Math.min(vw, fullCanvas.width - sx));
+    sh = Math.max(1, Math.min(vh, fullCanvas.height - sy));
+  }
+
+  // Cap max dimensions so 4K / retina displays don't produce oversized images
+  const MAX_W = 1920;
+  const MAX_H = 1080;
+  let dw = sw;
+  let dh = sh;
+  if (dw > MAX_W || dh > MAX_H) {
+    const ratio = Math.min(MAX_W / dw, MAX_H / dh);
+    dw = Math.round(dw * ratio);
+    dh = Math.round(dh * ratio);
+  }
+
+  const crop = document.createElement("canvas");
+  crop.width = dw;
+  crop.height = dh;
+  const ctx = crop.getContext("2d");
+  if (!ctx) {
+    return fullCanvas.toDataURL("image/jpeg", 0.85);
+  }
+
+  // Fill white background in case the document body has a transparent backdrop
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(0, 0, dw, dh);
+  ctx.drawImage(fullCanvas, sx, sy, sw, sh, 0, 0, dw, dh);
+  return crop.toDataURL("image/jpeg", 0.85);
+}
+
+function renderBodyToCanvas() {
+  return domToCanvas(document.body, {
+    scale: 1,
+    timeout: 2500,
+    font: false,
+    filter: (node) => !isCloseloopWidgetNode(node) && !isVideoNode(node),
+  });
+}
+
+async function maskAndShot(
+  selectors: string[],
+  maskTextInputs: boolean,
+  signal: AbortSignal,
+  cropRegion?: CropRegion,
+) {
+  const nodes = collectMaskedNodes(selectors, maskTextInputs);
+  const fullCanvas = await withBlurredNodes(nodes, signal, renderBodyToCanvas);
+  return cropToDataUrl(fullCanvas, cropRegion);
+}
+
+/** Config fetch + render share one abort signal so a stalled step cannot outlive the capture timeout. */
+async function captureScreenshot(
+  cfg: Config,
+  maskConfigRef: { current: IngestMaskConfig | null },
+  signal: AbortSignal,
+  cropRegion?: CropRegion,
+) {
+  // A fallback config has no project selectors, so keep retrying it instead of trusting it.
+  const cachedConfig = maskConfigRef.current;
+  const maskCfg =
+    cachedConfig && cachedConfig !== NO_CONFIG
+      ? cachedConfig
+      : await fetchProjectMaskConfig(cfg, signal);
+  if (maskCfg !== NO_CONFIG) maskConfigRef.current = maskCfg;
+  const selectors = uniqueSelectors(cfg.selectors, maskCfg.selectors);
+  cfg.selectors = selectors;
+  return maskAndShot(selectors, maskCfg.maskTextInputs, signal, cropRegion);
+}
+
+/** Page-session flag: after one failed capture the form stops auto-capturing and hides Snip. */
+let captureUnavailable = false;
+let captureUnavailableReason = "";
+
+function markCaptureUnavailable(error: unknown) {
+  captureUnavailableReason = describeCaptureFailure(error);
+  captureUnavailable = true;
+  console.warn("saidloop: screenshot capture failed:", captureUnavailableReason);
+}
+
+function markCaptureAvailable() {
+  captureUnavailable = false;
+  captureUnavailableReason = "";
 }
 
 function harvestContextIds() {
@@ -297,61 +367,18 @@ function harvestContextIds() {
   return context;
 }
 
-async function submitReport(
-  cfg: Config,
-  payload: { type: string; message: string; email: string; screenshot: string },
-) {
-  const res = await fetch(`${cfg.api}/v1/ingest/reports`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      "X-Closeloop-Key": cfg.key,
-    },
-    body: JSON.stringify({
-      type: payload.type,
-      message: payload.message,
-      platform: "web",
-      email: payload.email || cfg.email,
-      user_id: cfg.userId,
-      app_version: cfg.appVersion,
-      context: harvestContextIds(),
-    }),
+async function uploadReplayEvents(replayUploadUrl: string) {
+  const replayEvents = snapshotReplayEvents();
+  if (replayEvents.length === 0) return;
+  const gzipped = await gzipEventsBase64(replayEvents);
+  const up = await fetch(replayUploadUrl, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ data: gzipped }),
   });
-  if (!res.ok) throw new Error(await res.text());
-  const data = await res.json();
-  if (data.upload_url) {
-    // DNSCloud WAF blocks raw image bodies and any JSON that contains the
-    // literal "image/png" (including data URLs). Send bare base64 only.
-    const up = await fetch(data.upload_url, {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ data: screenshotBase64(payload.screenshot) }),
-    });
-    if (!up.ok) throw new Error(await up.text());
+  if (!up.ok) {
+    console.warn("closeloop: replay upload failed", await up.text());
   }
-  if (data.replay_upload_url) {
-    try {
-      const replayEvents = snapshotReplayEvents();
-      if (replayEvents.length > 0) {
-        const gzipped = await gzipEventsBase64(replayEvents);
-        const up = await fetch(data.replay_upload_url, {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ data: gzipped }),
-        });
-        if (!up.ok) {
-          console.warn("closeloop: replay upload failed", await up.text());
-        }
-      }
-    } catch (err) {
-      console.warn("closeloop: replay upload skipped", err);
-    }
-  }
-  await fetch(`${cfg.api}/v1/ingest/reports/${data.report_id}/complete`, {
-    method: "POST",
-    headers: { "X-Closeloop-Key": cfg.key },
-  });
-  return data as { ticket_id: string; report_id: string };
 }
 
 async function fetchUpdates(cfg: Config): Promise<BannerUpdate | null> {
@@ -389,6 +416,9 @@ function Widget({ cfg }: { cfg: Config }) {
   const [strokes, setStrokes] = useState<Stroke[]>([]);
   const [draft, setDraft] = useState<Stroke | null>(null);
   const [sentTicketId, setSentTicketId] = useState("");
+  const [sentWithScreenshot, setSentWithScreenshot] = useState(true);
+  const [isScreenshotUnavailable, setIsScreenshotUnavailable] = useState(captureUnavailable);
+  const latestCaptureId = useRef(0);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const previewRef = useRef<HTMLDivElement | null>(null);
   const drawing = useRef(false);
@@ -442,6 +472,7 @@ function Widget({ cfg }: { cfg: Config }) {
       void loadConfigAndUpdates();
     };
     const onShow = () => {
+      invalidateCapture();
       setSentTicketId("");
       setError("");
       setShot("");
@@ -459,7 +490,7 @@ function Widget({ cfg }: { cfg: Config }) {
   }, [cfg]);
 
   useEffect(() => {
-    if (state !== "form" || shot || capturing) return;
+    if (state !== "form" || shot || capturing || captureUnavailable) return;
     void captureShot();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state]);
@@ -506,26 +537,50 @@ function Widget({ cfg }: { cfg: Config }) {
 
   useEffect(() => () => host.remove(), [host]);
 
-  async function captureShot() {
+  function invalidateCapture() {
+    latestCaptureId.current += 1;
+    setCapturing(false);
+  }
+
+  async function runCapture(cropRegion?: CropRegion) {
+    latestCaptureId.current += 1;
+    const captureId = latestCaptureId.current;
+    const isLatestCapture = () => captureId === latestCaptureId.current;
     setCapturing(true);
     setError("");
     try {
-      const maskCfg = maskConfigRef.current ?? (await fetchProjectMaskConfig(cfg));
-      maskConfigRef.current = maskCfg;
-      const selectors = uniqueSelectors(cfg.selectors, maskCfg.selectors);
-      cfg.selectors = selectors;
-      const next = await maskAndShot(selectors, maskCfg.maskTextInputs);
+      const next = await withTimeout(
+        (signal) => captureScreenshot(cfg, maskConfigRef, signal, cropRegion),
+        CAPTURE_TIMEOUT_MS,
+      );
+      if (!isLatestCapture()) return;
+      markCaptureAvailable();
+      setIsScreenshotUnavailable(false);
       setShot(next);
       setStrokes([]);
       setDraft(null);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Screenshot failed");
+      if (!isLatestCapture()) return;
+      markCaptureUnavailable(e);
+      setIsScreenshotUnavailable(true);
+      setShot("");
     } finally {
-      setCapturing(false);
+      if (isLatestCapture()) setCapturing(false);
     }
   }
 
+  function closeForm() {
+    invalidateCapture();
+    setState("launcher");
+    setDraft(null);
+  }
+
+  function captureShot() {
+    return runCapture();
+  }
+
   function openForm() {
+    invalidateCapture();
     setError("");
     setSentTicketId("");
     setShot("");
@@ -594,21 +649,9 @@ function Widget({ cfg }: { cfg: Config }) {
     setSnipFlash(false);
 
     setState("form");
-    setCapturing(true);
-    setError("");
     try {
-      const maskCfg = maskConfigRef.current ?? (await fetchProjectMaskConfig(cfg));
-      maskConfigRef.current = maskCfg;
-      const selectors = uniqueSelectors(cfg.selectors, maskCfg.selectors);
-      cfg.selectors = selectors;
-      const next = await maskAndShot(selectors, maskCfg.maskTextInputs, rect);
-      setShot(next);
-      setStrokes([]);
-      setDraft(null);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Snip capture failed");
+      await runCapture(rect);
     } finally {
-      setCapturing(false);
       setSnipRect(null);
     }
   }
@@ -653,27 +696,31 @@ function Widget({ cfg }: { cfg: Config }) {
     setDraft(null);
   }
 
+  async function annotatedScreenshot() {
+    if (!shot) return undefined;
+    const canvas = canvasRef.current;
+    return compositeAnnotatedPng(shot, strokes, canvas?.width || 360, canvas?.height || 200);
+  }
+
   async function send() {
-    if (!shot) {
-      setError("Screenshot missing — tap Retake");
-      return;
-    }
     setBusy(true);
     setError("");
     try {
-      const canvas = canvasRef.current;
-      const annotated = await compositeAnnotatedPng(
-        shot,
-        strokes,
-        canvas?.width || 360,
-        canvas?.height || 200,
+      const screenshot = await annotatedScreenshot();
+      const data = await submitReport(
+        cfg,
+        {
+          type,
+          message,
+          email,
+          screenshot,
+          screenshotUnavailable: screenshot
+            ? undefined
+            : captureUnavailableReason || SCREENSHOT_NOT_CAPTURED_REASON,
+        },
+        { context: harvestContextIds(), uploadReplay: uploadReplayEvents },
       );
-      const data = await submitReport(cfg, {
-        type,
-        message,
-        email,
-        screenshot: annotated,
-      });
+      setSentWithScreenshot(Boolean(screenshot));
       setSentTicketId(data.ticket_id || "");
       setState("sent");
       setMessage("");
@@ -1096,10 +1143,14 @@ function Widget({ cfg }: { cfg: Config }) {
       )}
       {state === "form" && (
         <>
-          <div class="scrim" onClick={() => setState("launcher")} />
+          <div class="scrim" onClick={closeForm} />
           <div class={look.position === "bottom_left" ? "panel left" : "panel"}>
             <p class="title">Send feedback</p>
-            <p class="sub">Screenshot is attached automatically. Annotate before you send.</p>
+            <p class="sub">
+              {isScreenshotUnavailable
+                ? "Describe what happened. We will send your report with page context."
+                : "Screenshot is attached automatically. Annotate before you send."}
+            </p>
             <div class="row">
               {(["bug", "idea", "question"] as const).map((t) => (
                 <button key={t} type="button" class={`chip ${type === t ? "on" : ""}`} onClick={() => setType(t)}>
@@ -1111,9 +1162,11 @@ function Widget({ cfg }: { cfg: Config }) {
             <div class="shot-head">
               <span class="shot-label">Screenshot</span>
               <div class="shot-actions">
-                <button type="button" class="link" disabled={capturing || busy} onClick={startSnip}>
-                  ✂ Snip area
-                </button>
+                {!isScreenshotUnavailable && (
+                  <button type="button" class="link" disabled={capturing || busy} onClick={startSnip}>
+                    ✂ Snip area
+                  </button>
+                )}
                 <button type="button" class="link" disabled={capturing || busy} onClick={() => void captureShot()}>
                   {capturing ? "Capturing…" : "Visible area"}
                 </button>
@@ -1126,7 +1179,11 @@ function Widget({ cfg }: { cfg: Config }) {
                   <span>Processing capture…</span>
                 </div>
               )}
-              {!shot && !capturing && <div class="empty">No screenshot yet</div>}
+              {!shot && !capturing && (
+                <div class="empty">
+                  {isScreenshotUnavailable ? SCREENSHOT_UNAVAILABLE_COPY : "No screenshot yet"}
+                </div>
+              )}
               {shot && (
                 <>
                   <canvas
@@ -1168,16 +1225,13 @@ function Widget({ cfg }: { cfg: Config }) {
             />
             {error && <div class="err">{error}</div>}
             <div class="row actions-row">
-              <button class="btn" disabled={busy || capturing || !message || !shot} onClick={() => void send()}>
+              <button class="btn" disabled={busy || capturing || !message} onClick={() => void send()}>
                 {busy ? "Sending…" : "Send report"}
               </button>
               <button
                 type="button"
                 class="chip"
-                onClick={() => {
-                  setState("launcher");
-                  setDraft(null);
-                }}
+                onClick={closeForm}
               >
                 Cancel
               </button>
@@ -1199,7 +1253,11 @@ function Widget({ cfg }: { cfg: Config }) {
       {state === "sent" && (
         <div class={look.position === "bottom_left" ? "panel sent-panel left" : "panel sent-panel"}>
           <p class="title">Report sent</p>
-          <p class="muted">Thanks — we attached a screenshot and context for your team.</p>
+          <p class="muted">
+            {sentWithScreenshot
+              ? "Thanks — we attached a screenshot and context for your team."
+              : "Thanks — we sent your report and context to your team."}
+          </p>
           {sentTicketId && <div class="pill">Report #{shortId(sentTicketId)}</div>}
           <button
             class="btn"
