@@ -1,6 +1,11 @@
 node_modules
+packages/*/node_modules
 .next
 test-results
+e2e
+playwright.config.ts
+tsconfig.tsbuildinfo
+.agents
 .env
 .env.*
 !.env.example
