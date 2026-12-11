@@ -104,6 +104,7 @@ Format ID: `R-<area>-<nn>`. Tiap case punya **Given / When / Then**, **assert AP
 | R-ING-07 | Context JSON | context.url / browser set | Create report | Stored in report.context; detail API returns it | JSONB round-trip |
 | R-ING-08 | Platform tag | platform=web | Create | Inbox filter `?platform=web` includes it | listTickets filter |
 | R-ING-09 | JSON base64 upload | Report created | PUT upload `Content-Type: application/json` + `{data}` (bare base64; no `image/png` literal) | attachment uploaded (DNSCloud WAF-safe) | decodeAttachmentBody |
+| R-ING-10 | Report without screenshot | Widget capture failed or timed out | Create report with `context.screenshot_unavailable`, never PUT the upload | Report accepted; attachment `uploaded=false` with no `url`; context keeps the reason | ingestReport + getTicket |
 
 ### 4.2 Inbox & detail (F4 · S-06 / S-07)
 
@@ -186,6 +187,7 @@ Format ID: `R-<area>-<nn>`. Tiap case punya **Given / When / Then**, **assert AP
 | R-MCP-02 | get_feedback_context | Ticket id | tools/call | Message, context, attachments meta | mcp get |
 | R-MCP-03 | update_status / add_note | Write scope | tools/call | Persisted like dashboard | mcp write |
 | R-MCP-04 | Bad MCP token | Garbage bearer | Any call | 401 | auth |
+| R-MCP-05 | get_feedback_context without screenshot | Report with no uploaded screenshot | tools/call | Message + context returned; `screenshot_urls` empty | mcp get |
 
 ### 4.5b Replay, audit, Linear/Jira (M3/M4)
 

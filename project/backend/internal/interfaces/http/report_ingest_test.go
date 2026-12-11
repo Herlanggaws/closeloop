@@ -208,3 +208,28 @@ func TestR_ING_09_JSONBase64Upload(t *testing.T) {
 		t.Fatalf("expected uploaded=true, got %v", att)
 	}
 }
+
+func TestR_ING_10_ReportWithoutScreenshot(t *testing.T) {
+	h := newReportHarness(t)
+	seed := h.seedUserProject("indie")
+	ticketID, _, _, _, _ := h.ingestReport(seed.PublicKey, map[string]any{
+		"type": "bug", "message": "capture hung in in-app browser", "platform": "web",
+		"context": map[string]any{"url": "/home", "screenshot_unavailable": "timeout"},
+	})
+
+	code, detail := h.do(http.MethodGet, "/api/tickets/"+ticketID, nil, h.authHeaders(seed.AccessToken))
+	if code != 200 {
+		t.Fatalf("detail: %d %v", code, detail)
+	}
+	ctx := detail["reports"].([]any)[0].(map[string]any)["context"].(map[string]any)
+	if ctx["screenshot_unavailable"] != "timeout" {
+		t.Fatalf("context=%v", ctx)
+	}
+	att := detail["attachments"].([]any)[0].(map[string]any)
+	if att["uploaded"] != false {
+		t.Fatalf("expected uploaded=false, got %v", att)
+	}
+	if _, hasURL := att["url"]; hasURL {
+		t.Fatalf("pending attachment must not expose a url: %v", att)
+	}
+}

@@ -193,3 +193,33 @@ func TestR_GOLDEN_SC2_ReportFixNotify(t *testing.T) {
 		t.Fatalf("mark_fixed payload not useful: %s", text)
 	}
 }
+
+func TestR_MCP_05_GetFeedbackContextWithoutScreenshot(t *testing.T) {
+	h := newReportHarness(t)
+	seed := h.seedUserProject("indie")
+	mcpToken, _ := h.createMCPToken(seed.AccessToken, seed.ProjectID)
+	ticketID, _, _, _, _ := h.ingestReport(seed.PublicKey, map[string]any{
+		"type": "bug", "message": "no shot attached", "platform": "web",
+		"context": map[string]any{"screenshot_unavailable": "timeout"},
+	})
+
+	code, body := h.mcpCall(mcpToken, "get_feedback_context", map[string]any{"ticket_id": ticketID})
+	if code != 200 {
+		t.Fatalf("mcp: %d", code)
+	}
+	text, isErr := h.mcpResultText(body)
+	if isErr {
+		t.Fatalf("error: %s", text)
+	}
+	mustContain(t, text, "no shot attached")
+	mustContain(t, text, "screenshot_unavailable")
+	var payload struct {
+		ScreenshotURLs []string `json:"screenshot_urls"`
+	}
+	if err := json.Unmarshal([]byte(text), &payload); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+	if len(payload.ScreenshotURLs) != 0 {
+		t.Fatalf("expected no screenshot urls, got %v", payload.ScreenshotURLs)
+	}
+}

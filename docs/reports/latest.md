@@ -1,16 +1,15 @@
-# Report test run — 2026-12-07T061920Z
+# Report test run — 2026-12-10T131830Z
 
-Branch: feat/sentry-enrich-e5 @ (E-5 commit pending)
+Branch: fix/widget-capture-timeout @ 354d57d (uncommitted)
 Result: PASS
-Duration: ~69s
+Duration: 55s
 
 ## Summary
 
-- Suite: Playwright report UI (`R-UI-01`…`R-UI-25`, 24 tests)
-- Base URL: `http://localhost:3000`
-- API: `http://localhost:8080` (backend restarted from this worktree before run)
-- Command: `cd project/frontend && pnpm test:e2e`
-- Note: First run reused a stale API binary without `sentry` on ticket detail; failed 6/24 (R-UI-25). After migrate + restart backend, 24/24 passed.
+- Suite: `go test` report L0/L1/L2 (+ existing package tests)
+- Database: `closeloop_test`
+- New cases: `R-ING-10` (report without screenshot), `R-MCP-05` (MCP context without screenshot)
+- Command: `pnpm test:reports` / `bash scripts/test-reports.sh`
 
 ## Next human action
 
