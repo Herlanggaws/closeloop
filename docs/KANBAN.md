@@ -31,6 +31,7 @@ Design source: `closeloop.pen`, read via Pencil MCP. **Code work to match the No
 | TECH | Report test automation | `pnpm test:reports` / `:ui` / `:all`; CI `report-tests.yml`. Last UI run Nov 17: 5/5 pass ([Report UI Issues](./Report%20UI%20Issues.md)) |
 | OPS | GitHub App production guide | [GitHub App Production Setup](./GitHub%20App%20Production%20Setup.md) |
 | OPS | Deploy failure alert | Timeout koneksi SSH 60s + retry sekali di rollout production. Deploy yang gagal buka GitHub issue berlabel `deploy-failed` (nama commit, link run, step yang gagal); kalau issue open dengan label itu sudah ada, tambah comment. Deploy yang sukses nutup issue tersebut (1 Dec). 2 Dec: konflik sama perubahan devops di-resolve, kedua step SSH (termasuk retry) pakai `secrets.SSH_PORT || 22`. Merged ke dev 2 Dec (PR #77) |
+| OPS | govulncheck fix | Go toolchain 1.27.5 + `golang.org/x/net` v0.64.0 (GO-2026-7052/7051/7049/7038) |
 
 ### Screens (UI + wiring status)
 
