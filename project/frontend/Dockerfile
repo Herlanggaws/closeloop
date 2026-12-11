@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
-FROM node:20-alpine AS base
-RUN corepack enable && corepack prepare pnpm@10.13.1 --activate
+FROM node:24-alpine AS base
+RUN corepack enable && corepack prepare pnpm@10.34.10 --activate
 WORKDIR /app
 
 FROM base AS builder
@@ -44,7 +44,7 @@ RUN --mount=type=secret,id=SENTRY_AUTH_TOKEN,env=SENTRY_AUTH_TOKEN \
     CI=true pnpm build && \
     find .next/static -name '*.map' -type f -delete
 
-FROM node:20-alpine AS runner
+FROM node:24-alpine AS runner
 WORKDIR /app
 ARG NEXT_PUBLIC_SENTRY_DSN=
 ARG NEXT_PUBLIC_SENTRY_ENVIRONMENT=production
