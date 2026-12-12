@@ -2658,3 +2658,63 @@ func mustJSON(v any) []byte {
 	b, _ := json.Marshal(v)
 	return b
 }
+
+const Early50GrantLimit = 50
+
+// early50LockKey serializes slot claims so concurrent signups cannot exceed Early50GrantLimit.
+const early50LockKey int64 = 5050501
+
+// CountEarly50Grants returns how many users have been issued the EARLY50 registration coupon.
+func (s *Store) CountEarly50Grants(ctx context.Context) (int, error) {
+	var n int
+	if err := s.DB.QueryRowContext(ctx, `SELECT COUNT(*) FROM early50_grants`).Scan(&n); err != nil {
+		return 0, err
+	}
+	return n, nil
+}
+
+// ClaimEarly50Grant atomically reserves one of the first `limit` EARLY50 coupon slots for a newly
+// registered user. Returns granted=false once all slots are taken or if the user/email already has one.
+func (s *Store) ClaimEarly50Grant(ctx context.Context, userID, rawEmail string, limit int) (granted bool, claimed int, err error) {
+	if limit <= 0 {
+		limit = Early50GrantLimit
+	}
+	addr := strings.ToLower(strings.TrimSpace(rawEmail))
+	if userID == "" || addr == "" {
+		return false, 0, nil
+	}
+	tx, err := s.DB.BeginTx(ctx, nil)
+	if err != nil {
+		return false, 0, err
+	}
+	defer func() { _ = tx.Rollback() }()
+
+	if _, err := tx.ExecContext(ctx, `SELECT pg_advisory_xact_lock($1)`, early50LockKey); err != nil {
+		return false, 0, err
+	}
+	var count int
+	if err := tx.QueryRowContext(ctx, `SELECT COUNT(*) FROM early50_grants`).Scan(&count); err != nil {
+		return false, 0, err
+	}
+	if count >= limit {
+		return false, count, nil
+	}
+	res, err := tx.ExecContext(ctx, `
+		INSERT INTO early50_grants (user_id, email)
+		VALUES ($1, $2)
+		ON CONFLICT DO NOTHING`, userID, addr)
+	if err != nil {
+		return false, 0, err
+	}
+	n, err := res.RowsAffected()
+	if err != nil {
+		return false, 0, err
+	}
+	if err := tx.Commit(); err != nil {
+		return false, 0, err
+	}
+	if n == 0 {
+		return false, count, nil
+	}
+	return true, count + 1, nil
+}

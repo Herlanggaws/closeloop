@@ -19,3 +19,11 @@ If there is no `.codegraph/` directory, skip CodeGraph entirely — indexing is 
 
 - Decided by Herlangga on 23 Nov 2026 (replaces the 22 Nov rule): the inline `"Feedback by Saidloop"` (`.fab-sub`) hover slider on the widget launcher (`button.fab` in `project/frontend/packages/widget/src/index.tsx`) shows **on Free only**, gated by `badge.on` like every other Saidloop badge.
 - `badge.on` (Free only) controls the launcher hover, the `"Powered by Saidloop"` link in the feedback form, sent confirmation and notification banner, reporter emails, and the public board footer. Paid plans show no Saidloop branding.
+
+## UI Design (`closeloop.pen`) & Project Knowledge
+
+- `closeloop.pen` (Pencil / pen.dev) is the **only** source of truth for user-facing UI; `docs/UI-KNOWLEDGE.md` maps its `S-*` frame IDs, reusable components, and 67 design tokens to `project/frontend/` routes, components, and `docs/` product specs.
+- **When adding or changing UI (in `closeloop.pen` or in `project/frontend/`)**:
+  1. Read `docs/UI-KNOWLEDGE.md` first for the frame ID ↔ route ↔ component map, design tokens, and governing `docs/` specs.
+  2. Query CodeGraph (`codegraph_explore`) on the target route, components, and `src/lib/*` modules so designs and edits stay grounded in live API fields, plan limits, and caller blast radius.
+  3. Inspect the matching `S-*` frame in `closeloop.pen` via Pencil MCP (`get_app_state` → `execute` `Get` / `TakeScreenshot`; fall back to reading `closeloop.pen` JSON by frame ID if MCP is unavailable). Never drop designed chrome; stub unwired blocks instead.
