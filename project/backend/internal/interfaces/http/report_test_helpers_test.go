@@ -235,6 +235,8 @@ func (h *reportHarness) seedUserProject(plan string) seededProject {
 		h.t.Fatalf("create project: %d %v", code, proj)
 	}
 	project := proj["project"].(map[string]any)
+	// Clear any signup emails (e.g. EARLY50 coupon) so tests only observe emails triggered under test.
+	h.mailer.Reset()
 	return seededProject{
 		AccessToken: token,
 		OrgID:       orgID,

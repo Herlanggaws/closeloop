@@ -1,52 +1,128 @@
 /* Auto-converted from closeloop.pen S-01 Landing Page for pixel-perfect review */
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { BeforeAfterWorkflow } from "@/components/BeforeAfterWorkflow";
+import { FeaturesBentoSlideshow } from "@/components/FeaturesBentoSlideshow";
+import { HeroInteractiveDemo } from "@/components/HeroInteractiveDemo";
+import { HowItWorksLoop } from "@/components/HowItWorksLoop";
+import { McpToolsShowcase } from "@/components/McpToolsShowcase";
 import { LandingNav } from "@/components/LandingNav";
 import { MarketingFooter } from "@/components/MarketingFooter";
 import { WaitlistForm } from "@/components/WaitlistForm";
 import { LANDING_FAQ_ITEMS } from "@/lib/landing-faq";
 import { AUTO_PR_VISIBLE, visiblePlans, type PlanInfo } from "@/lib/plans";
 
+const MCP_SNIPPETS = {
+  claude: `claude mcp add saidloop \\\n  --transport http https://api.saidloop.com/mcp \\\n  --header "Authorization: Bearer cl_live_••••••••3f9a"`,
+  cursor: `{\n  "mcpServers": {\n    "saidloop": {\n      "url": "https://api.saidloop.com/mcp",\n      "headers": { "Authorization": "Bearer cl_live_••••••••3f9a" }\n    }\n  }\n}`,
+} as const;
+
+function McpSnippetBox() {
+  const [tab, setTab] = useState<"claude" | "cursor">("claude");
+  const [copied, setCopied] = useState(false);
+
+  function copySnippet() {
+    if (typeof navigator !== "undefined" && navigator.clipboard) {
+      navigator.clipboard.writeText(MCP_SNIPPETS[tab]).catch(() => {});
+    }
+    setCopied(true);
+    window.setTimeout(() => setCopied(false), 1800);
+  }
+
+  return (
+    <div
+      data-pencil-name="Install Snippet"
+      className="box-border w-full h-fit shrink-0 flex flex-col gap-0 justify-start items-start bg-[#171717] [outline:1px_solid_#FFFFFF1A] [outline-offset:-0.5px] rounded-[12px] overflow-hidden"
+    >
+      <div
+        data-pencil-name="Tabs"
+        role="tablist"
+        aria-label="MCP client setup"
+        className="box-border w-full h-[38.5px] shrink-0 flex flex-row gap-[4px] px-3 justify-start items-center overflow-x-auto [border-width:0px_0px_1px_0px] [border-style:solid] [border-color:#FFFFFF1A] [margin:0px_0px_-0.5px_0px]"
+      >
+        <button
+          type="button"
+          role="tab"
+          aria-selected={tab === "claude"}
+          data-pencil-name="Claude Code"
+          onClick={() => setTab("claude")}
+          className={`box-border shrink-0 h-[38.25px] flex flex-row gap-0 p-[12px_8px] justify-start items-center cursor-pointer transition-colors ${
+            tab === "claude"
+              ? "text-[#FFFFFF] [border-width:0px_0px_1.5px_0px] [border-style:solid] [border-color:#FFFFFF] [margin:0px_0px_-0.75px_0px]"
+              : "text-[#FFFFFFB3] hover:text-[#FFFFFF]"
+          }`}
+        >
+          <span className="text-[12px]/[normal] font-ds-ui font-medium whitespace-nowrap">
+            Claude Code
+          </span>
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={tab === "cursor"}
+          data-pencil-name="Cursor"
+          onClick={() => setTab("cursor")}
+          className={`box-border shrink-0 h-[38.25px] flex flex-row gap-0 p-[12px_8px] justify-start items-center cursor-pointer transition-colors ${
+            tab === "cursor"
+              ? "text-[#FFFFFF] [border-width:0px_0px_1.5px_0px] [border-style:solid] [border-color:#FFFFFF] [margin:0px_0px_-0.75px_0px]"
+              : "text-[#FFFFFFB3] hover:text-[#FFFFFF]"
+          }`}
+        >
+          <span className="text-[12px]/[normal] font-ds-ui font-medium whitespace-nowrap">
+            Cursor
+          </span>
+        </button>
+        <div className="flex-1" />
+        <button
+          type="button"
+          onClick={copySnippet}
+          aria-label="Copy MCP snippet"
+          className="inline-flex items-center gap-1.5 text-[11px] font-ds-mono text-[#FFFFFFB3] hover:text-[#FFFFFF] cursor-pointer px-2 py-1 rounded transition-colors"
+        >
+          {copied ? (
+            <span className="text-[#22C55E]">Copied</span>
+          ) : (
+            <span>Copy</span>
+          )}
+        </button>
+      </div>
+      <div
+        data-pencil-name="Code"
+        className="box-border w-full h-fit shrink-0 flex flex-row gap-0 p-4 sm:p-[20px] justify-start items-start overflow-x-auto"
+      >
+        <pre
+          data-pencil-name="Line"
+          className="m-0 text-[11.5px]/[20px] sm:text-[13px]/[22px] box-border [flex:1_1_0] text-[#E5E5E5] font-ds-mono font-normal text-left whitespace-pre"
+        >
+          {MCP_SNIPPETS[tab]}
+        </pre>
+      </div>
+    </div>
+  );
+}
+
 type Props = {
   onJoinWaitlist?: () => void;
 };
 
 function FaqChevron({ open }: { open: boolean }) {
-  if (open) {
-    return (
-      <svg
-        data-pencil-name="Chevron"
-        data-icon-name="chevron-up"
-        data-icon-set="lucide"
-        viewBox="0 0 14 14"
-        preserveAspectRatio="xMidYMid meet"
-        xmlns="http://www.w3.org/2000/svg"
-        className="box-border w-[16px] shrink-0 h-[16px] transition-transform duration-200 ease-[cubic-bezier(0.23,1,0.32,1)]"
-        aria-hidden
-      >
-        <path
-          d="M6.84619 4.68945q-0.08545 0.02734-0.19482 0.1128-0.14014 0.12646-0.53321 0.51611l-1.28857 1.2749q-1.81836 1.82178-1.86279 1.90723-0.04102 0.08203-0.04102 0.23584 0 0.15381 0.03418 0.23926 0.0376 0.08203 0.1333 0.18115 0.09912 0.0957 0.18115 0.1333 0.08545 0.03418 0.23926 0.03418 0.15381 0 0.23584-0.04102 0.08545-0.04443 1.66797-1.62353l1.58252-1.58252 1.58252 1.58252q1.58252 1.5791 1.66455 1.62353 0.08545 0.04102 0.23926 0.04102 0.15381 0 0.23584-0.03418 0.08545-0.0376 0.18115-0.1333 0.09912-0.09912 0.1333-0.18115 0.0376-0.08545 0.0376-0.23926 0-0.15381-0.04443-0.23584-0.04101-0.08545-1.85938-1.90723l-1.44238-1.42871q-0.33496-0.33496-0.46143-0.41699-0.09912-0.07178-0.19824-0.07178l-0.04102 0q-0.14014 0-0.18115 0.01367z"
-          fill="#171717"
-        />
-      </svg>
-    );
-  }
-
   return (
     <svg
       data-pencil-name="Chevron"
-      data-icon-name="chevron-down"
+      data-icon-name={open ? "chevron-up" : "chevron-down"}
       data-icon-set="lucide"
       viewBox="0 0 14 14"
       preserveAspectRatio="xMidYMid meet"
       xmlns="http://www.w3.org/2000/svg"
-      className="box-border w-[16px] shrink-0 h-[16px] transition-transform duration-200 ease-[cubic-bezier(0.23,1,0.32,1)]"
+      className={`box-border w-[16px] shrink-0 h-[16px] transition-[transform,color] duration-250 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none ${
+        open ? "rotate-180 text-[#171717]" : "rotate-0 text-[#A3A3A3]"
+      }`}
       aria-hidden
     >
       <path
         d="M3.34619 4.68945q-0.25293 0.08545-0.37939 0.30762-0.04102 0.08545-0.04102 0.25293 0 0.16748 0.04785 0.25977 0.05127 0.08887 1.8628 1.9038 1.81494 1.81152 1.9038 1.8628 0.09229 0.04785 0.25977 0.04785 0.16748 0 0.25635-0.04785 0.09229-0.05127 1.90381-1.8628 1.81494-1.81494 1.86279-1.9038 0.05127-0.09229 0.05127-0.25977 0-0.16748-0.04102-0.25293-0.09912-0.16748-0.28027-0.2666-0.05811-0.02734-0.09912-0.04102-0.04102-0.01367-0.15381-0.01367-0.11279 0-0.15381 0.01367-0.04101 0.01367-0.11279 0.04102-0.09912 0.05811-1.66455 1.62695l-1.56885 1.56543-2.82666-2.81299q-0.31104-0.29395-0.42041-0.37939-0.08545-0.05469-0.19824-0.05469l-0.02735 0q-0.14014 0-0.18115 0.01367z"
-        fill="#A3A3A3"
+        fill="currentColor"
       />
     </svg>
   );
@@ -72,9 +148,7 @@ function FaqList() {
           <div
             key={item.question}
             data-pencil-name={item.question}
-            className={`box-border w-full max-w-[800px] h-fit shrink-0 flex flex-col p-[20px_0px] justify-start items-start [border-width:0px_0px_1px_0px] [border-style:solid] [border-color:#1717171F] [margin:0px_0px_-0.5px_0px] ${
-              isOpen ? "gap-[10px]" : "gap-0"
-            }`}
+            className="box-border w-full max-w-[800px] h-fit shrink-0 flex flex-col p-[20px_0px] justify-start items-start [border-width:0px_0px_1px_0px] [border-style:solid] [border-color:#1717171F] [margin:0px_0px_-0.5px_0px]"
           >
             <button
               type="button"
@@ -82,26 +156,33 @@ function FaqList() {
               aria-expanded={isOpen}
               aria-controls={answerId}
               onClick={() => toggle(index)}
-              className="cursor-pointer border-0 bg-transparent p-0 box-border w-full h-fit shrink-0 flex flex-row gap-[16px] justify-start items-center text-left"
+              className="group cursor-pointer border-0 bg-transparent p-0 box-border w-full h-fit shrink-0 flex flex-row gap-[16px] justify-start items-center text-left"
             >
               <div
                 data-pencil-name="Question"
-                className="text-[16px]/[normal] box-border [flex:1_1_0] text-[#171717] font-ds-sans font-medium tracking-[-0.2px] text-left"
+                className="text-[16px]/[normal] box-border [flex:1_1_0] text-[#171717] group-hover:text-[#525252] font-ds-sans font-medium tracking-[-0.2px] text-left transition-colors duration-150"
               >
                 {item.question}
               </div>
               <FaqChevron open={isOpen} />
             </button>
-            {isOpen ? (
-              <div
-                id={answerId}
-                data-pencil-name="Answer"
-                role="region"
-                className="text-[14px]/[21px] box-border w-full text-[#737373] font-ds-sans font-normal tracking-[-0.2px] text-left transition-opacity duration-200 ease-[cubic-bezier(0.23,1,0.32,1)]"
-              >
-                {item.answer}
+            <div
+              id={answerId}
+              role="region"
+              aria-hidden={!isOpen}
+              className={`grid w-full transition-[grid-template-rows,opacity] duration-250 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none ${
+                isOpen ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"
+              }`}
+            >
+              <div className="overflow-hidden">
+                <div
+                  data-pencil-name="Answer"
+                  className="pt-[10px] text-[14px]/[21px] box-border w-full text-[#737373] font-ds-sans font-normal tracking-[-0.2px] text-left"
+                >
+                  {item.answer}
+                </div>
               </div>
-            ) : null}
+            </div>
           </div>
         );
       })}
@@ -121,45 +202,74 @@ const PLAN_PRICES = {
 const PRICING_CHECK_PATH =
   "M11.48096 2.95313q-0.07178 0.01367-0.12989 0.0581-0.05469 0.04102-3.07617 3.06592l-3.0249 3.00781-1.28857-1.28857q-1.28857-1.28516-1.38086-1.32618-0.08887-0.04443-0.22217-0.04443-0.1333 0-0.23242 0.0376-0.0957 0.03418-0.18799 0.11279-0.08887 0.0752-0.1333 0.1709-0.02734 0.07178-0.03418 0.11279-0.00684 0.04102-0.00684 0.14014l0 0.04102q-0.01367 0.11279 0.04102 0.19824 0.07178 0.10938 0.36572 0.40332 0.19482 0.21191 0.96729 0.98096l1.49707 1.48339q0.28027 0.2666 0.38964 0.33838 0.07178 0.05469 0.18457 0.04102l0.09571 0.01367q0.07178 0 0.14013-0.02734 0.08545-0.07178 0.32129-0.28711 0.23926-0.21875 0.79981-0.76221l2.2832-2.2832q2.08496-2.09863 2.7002-2.71387 0.61524-0.61865 0.64599-0.68701 0.04102-0.08545 0.04102-0.23926 0-0.09912-0.00684-0.14014-0.00684-0.04102-0.03418-0.11279-0.04443-0.08203-0.13672-0.16406-0.08887-0.08545-0.18115-0.11963-0.08887-0.0376-0.20849-0.0376-0.11963 0-0.18799 0.02734z";
 
+type Early50Promo = {
+  limit: number;
+  claimed: number;
+  remaining: number;
+  available: boolean;
+};
+
+const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080";
+
 const PRICING_CARD_COPY: Record<
   PlanInfo["id"],
-  { period: string; cta: string; badge?: string; dark?: boolean }
+  { period: string; cta: string; badge?: string; dark?: boolean; comingSoon?: boolean }
 > = {
   free: { period: "forever", cta: "Start free" },
   indie: {
     period: "/ month",
-    cta: "Join the waitlist",
-    badge: "First 50 waitlist builders get Indie free for 3 months. Check your invite email for your code.",
+    cta: "Claim 3 months free",
+    badge: "First 50 · 3 months free",
     dark: true,
   },
-  studio: { period: "/ month", cta: "Join the waitlist" },
+  studio: { period: "/ month", cta: "Coming soon", badge: "Coming soon", comingSoon: true },
   business: { period: "/ month and up", cta: "Talk to us" },
 };
 
 function PricingCard({
   plan,
   billingPeriod,
+  promo,
   onCta,
 }: {
   plan: PlanInfo;
   billingPeriod: BillingPeriod;
+  promo: Early50Promo | null;
   onCta: () => void;
 }) {
   const copy = PRICING_CARD_COPY[plan.id];
   const dark = Boolean(copy.dark);
+  const comingSoon = Boolean(copy.comingSoon);
   const amount = plan.id === "free" ? "$0" : `$${PLAN_PRICES[plan.id][billingPeriod]}`;
+  const isIndie = plan.id === "indie";
+  const indiePromoOpen = isIndie && (promo === null || promo.available);
+  const badgeText = isIndie
+    ? indiePromoOpen
+      ? promo
+        ? `${promo.remaining}/${promo.limit} left · 3 mo free`
+        : copy.badge
+      : "Most popular"
+    : copy.badge;
+  const ctaLabel = isIndie
+    ? indiePromoOpen
+      ? "Claim 3 months free"
+      : "Start Indie"
+    : copy.cta;
+
   return (
     <div
       data-pencil-name={plan.name}
-      className={`box-border [flex:1_1_0] h-auto flex flex-col gap-[24px] p-6 sm:p-[28px] justify-start items-start rounded-[16px] ${
+      className={`box-border [flex:1_1_0] h-auto flex flex-col gap-[24px] p-6 sm:p-[28px] justify-start items-start rounded-[16px] transition-all duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] ${
         dark
-          ? "[box-shadow:0px_16px_40px_#1717172E] bg-[#0A0A0A]"
-          : "[box-shadow:0px_4px_4px_#1717170A] bg-[#FFFFFF] [outline:1px_solid_#17171714] [outline-offset:-0.5px]"
+          ? "[box-shadow:0px_16px_40px_#1717172E] bg-[#0A0A0A] [outline:1px_solid_#22C55E40] [outline-offset:-0.5px] hover:-translate-y-1.5"
+          : comingSoon
+            ? "[box-shadow:0px_4px_4px_#1717170A] bg-[#FAFAFA] [outline:1px_solid_#17171714] [outline-offset:-0.5px] opacity-85"
+            : "[box-shadow:0px_4px_4px_#1717170A] bg-[#FFFFFF] [outline:1px_solid_#17171714] [outline-offset:-0.5px] hover:-translate-y-1"
       }`}
     >
       <div
         data-pencil-name="Head"
-        className="box-border w-full h-fit shrink-0 flex flex-row gap-2 justify-between items-center"
+        className="box-border w-full h-fit shrink-0 flex flex-row flex-wrap gap-2 justify-between items-center"
       >
         <div
           data-pencil-name="Name"
@@ -169,23 +279,42 @@ function PricingCard({
         >
           {plan.name}
         </div>
-        {copy.badge && (
+        {badgeText && (
           <div
             data-pencil-name="Badge"
-            className="box-border w-fit shrink-0 h-fit flex flex-row gap-0 p-[3px_8px] justify-start items-start bg-[#22C55E26] rounded-[999px]"
+            className={`box-border w-fit shrink-0 h-fit flex flex-row gap-1.5 p-[3px_8px] justify-start items-center rounded-[999px] ${
+              dark && indiePromoOpen
+                ? "bg-[#22C55E26]"
+                : dark
+                  ? "bg-[#FFFFFF1A]"
+                  : "bg-[#F5F5F5] [outline:1px_solid_#17171714]"
+            }`}
           >
+            {dark && indiePromoOpen && (
+              <span
+                aria-hidden="true"
+                className="w-[6px] h-[6px] rounded-full bg-[#22C55E] animate-status-pulse"
+              />
+            )}
             <span
               data-pencil-name="L"
-              className="text-[11px]/[normal] box-border text-[#22C55E] font-ds-ui font-medium text-left [white-space:nowrap]"
+              className={`text-[11px]/[normal] box-border font-ds-ui font-medium text-left [white-space:nowrap] ${
+                dark && indiePromoOpen
+                  ? "text-[#22C55E]"
+                  : dark
+                    ? "text-[#FFFFFF]"
+                    : "text-[#737373]"
+              }`}
             >
-              {copy.badge}
+              {badgeText}
             </span>
           </div>
         )}
       </div>
       <div
+        key={`${plan.id}-${billingPeriod}`}
         data-pencil-name="Price"
-        className="box-border w-fit h-fit shrink-0 flex flex-row gap-[6px] justify-start items-end"
+        className="box-border w-fit h-fit shrink-0 flex flex-row gap-[6px] justify-start items-end animate-terminal-step"
       >
         <div
           data-pencil-name="Amount"
@@ -225,21 +354,56 @@ function PricingCard({
           {plan.landing.limits}
         </div>
       </div>
-      <button
-        type="button"
-        onClick={onCta}
-        data-pencil-name="CTA"
-        className={`cursor-pointer border-0 no-underline transition-transform duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97] box-border w-full h-[40px] shrink-0 [box-shadow:0px_4px_4px_#1717170A] flex flex-row gap-[8px] p-[0px_16px] justify-center items-center bg-[#FFFFFF] rounded-[6px] ${
-          dark ? "" : "[outline:1px_solid_#1717171F] [outline-offset:-0.5px]"
-        }`}
-      >
-        <div
-          data-pencil-name="Label"
-          className="text-[14px]/[normal] box-border text-[#171717] font-ds-sans font-medium tracking-[-0.2px] text-left [white-space:nowrap]"
+
+      {comingSoon ? (
+        <button
+          type="button"
+          disabled
+          aria-disabled="true"
+          data-pencil-name="CTA"
+          className="cursor-not-allowed border-0 box-border w-full h-[40px] shrink-0 flex flex-row gap-[8px] p-[0px_16px] justify-center items-center bg-[#F5F5F5] [outline:1px_solid_#17171714] [outline-offset:-0.5px] rounded-[6px]"
         >
-          {copy.cta}
-        </div>
-      </button>
+          <div
+            data-pencil-name="Label"
+            className="text-[14px]/[normal] box-border text-[#A3A3A3] font-ds-sans font-medium tracking-[-0.2px] text-left [white-space:nowrap]"
+          >
+            {ctaLabel}
+          </div>
+        </button>
+      ) : plan.id === "free" || plan.id === "indie" ? (
+        <a
+          href={indiePromoOpen ? "#cta" : "/signup"}
+          data-pencil-name="CTA"
+          className={`cursor-pointer border-0 no-underline transition-all duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97] box-border w-full h-[40px] shrink-0 [box-shadow:0px_4px_4px_#1717170A] flex flex-row gap-[8px] p-[0px_16px] justify-center items-center rounded-[6px] ${
+            dark
+              ? "bg-[#FFFFFF] hover:bg-[#F5F5F5]"
+              : "bg-[#FFFFFF] hover:bg-[#FAFAFA] [outline:1px_solid_#1717171F] [outline-offset:-0.5px]"
+          }`}
+        >
+          <div
+            data-pencil-name="Label"
+            className="text-[14px]/[normal] box-border text-[#171717] font-ds-sans font-medium tracking-[-0.2px] text-left [white-space:nowrap]"
+          >
+            {ctaLabel}
+          </div>
+        </a>
+      ) : (
+        <button
+          type="button"
+          onClick={onCta}
+          data-pencil-name="CTA"
+          className={`cursor-pointer border-0 no-underline transition-transform duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97] box-border w-full h-[40px] shrink-0 [box-shadow:0px_4px_4px_#1717170A] flex flex-row gap-[8px] p-[0px_16px] justify-center items-center bg-[#FFFFFF] rounded-[6px] ${
+            dark ? "" : "[outline:1px_solid_#1717171F] [outline-offset:-0.5px]"
+          }`}
+        >
+          <div
+            data-pencil-name="Label"
+            className="text-[14px]/[normal] box-border text-[#171717] font-ds-sans font-medium tracking-[-0.2px] text-left [white-space:nowrap]"
+          >
+            {ctaLabel}
+          </div>
+        </button>
+      )}
       <div
         data-pencil-name="Features"
         className={`box-border w-full h-fit shrink-0 flex flex-col gap-[12px] p-[24px_0px_0px_0px] justify-start items-start [border-width:1px_0px_0px_0px] [border-style:solid] [margin:-0.5px_0px_0px_0px] ${
@@ -281,7 +445,23 @@ function PricingCard({
 export function LandingPageDesign({ onJoinWaitlist }: Props) {
   const openWaitlist = onJoinWaitlist ?? (() => {});
   const [billingPeriod, setBillingPeriod] = useState<BillingPeriod>("monthly");
+  const [promo, setPromo] = useState<Early50Promo | null>(null);
   const isYearly = billingPeriod === "yearly";
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch(`${API_BASE}/api/promo/early50`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: Early50Promo | null) => {
+        if (!cancelled && data && typeof data.remaining === "number") {
+          setPromo(data);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   return (
     <>
@@ -358,7 +538,6 @@ export function LandingPageDesign({ onJoinWaitlist }: Props) {
           ready for Cursor or Claude Code over MCP. When the fix ships, the person who reported it
           hears back.
         </div>
-        <WaitlistForm variant="hero" />
         <div
           data-pencil-name="Meta"
           className="box-border w-full max-w-[640px] h-fit shrink-0 flex flex-col sm:flex-row gap-3 sm:gap-[20px] justify-center items-center flex-wrap"
@@ -441,722 +620,9 @@ export function LandingPageDesign({ onJoinWaitlist }: Props) {
         </div>
         <div
           data-pencil-name="Product Visual"
-          className="@container box-border relative w-full max-w-[1280px] aspect-[780/1128] sm:aspect-[1280/600] shrink-0 overflow-hidden"
+          className="box-border relative w-full max-w-[1280px] shrink-0"
         >
-          {/* Fixed-size canvas scaled to its container (tan(atan2()) turns the length ratio into a number); panels stack on phones. */}
-          <div className="absolute left-0 top-0 origin-top-left [--fit-width:100cqw] w-[780px] h-[1128px] [scale:tan(atan2(var(--fit-width),780px))] sm:w-[1280px] sm:h-[600px] sm:[scale:min(1,tan(atan2(var(--fit-width),1280px)))]">
-            <div className="relative h-full w-full">
-          <div
-            data-pencil-name="App Window"
-            className="box-border w-[780px] h-[540px] [box-shadow:0px_24px_60px_#17171714] absolute left-0 top-0 sm:top-[48px] flex flex-col gap-0 justify-start items-start bg-[#FFFFFF] [outline:1px_solid_#17171714] [outline-offset:-0.5px] rounded-[16px_16px_0px_0px] overflow-hidden [z-index:0]"
-          >
-            <div
-              data-pencil-name="Window Bar"
-              className="box-border w-[780px] h-[43.5px] shrink-0 flex flex-row gap-[16px] p-[0px_16px] justify-start items-center bg-[#FAFAFA] [border-width:0px_0px_1px_0px] [border-style:solid] [border-color:#17171714] [margin:0px_0px_-0.5px_0px]"
-            >
-              <div
-                data-pencil-name="Dots"
-                className="box-border w-fit shrink-0 h-fit flex flex-row gap-[6px] justify-start items-start"
-              >
-                <div
-                  data-pencil-name="Dot"
-                  className="box-border w-[10px] shrink-0 h-[10px] bg-[#E5E5E5] rounded-[50%]"
-                ></div>
-                <div
-                  data-pencil-name="Dot"
-                  className="box-border w-[10px] shrink-0 h-[10px] bg-[#E5E5E5] rounded-[50%]"
-                ></div>
-                <div
-                  data-pencil-name="Dot"
-                  className="box-border w-[10px] shrink-0 h-[10px] bg-[#E5E5E5] rounded-[50%]"
-                ></div>
-              </div>
-              <div
-                data-pencil-name="Filters"
-                className="box-border w-fit shrink-0 h-fit flex flex-row gap-[6px] justify-start items-center"
-              >
-                <div
-                  data-pencil-name="Type"
-                  className="box-border w-fit shrink-0 h-[28px] flex flex-row gap-[6px] p-[0px_8px] justify-start items-center bg-[#FFFFFF] [outline:1px_solid_#1717171F] [outline-offset:-0.5px] rounded-[6px]"
-                >
-                  <svg
-                    data-pencil-name="Icon"
-                    data-icon-name="bug"
-                    data-icon-set="lucide"
-                    viewBox="0 0 13.99993896484375 14"
-                    preserveAspectRatio="xMidYMid meet"
-                    xmlns="http://www.w3.org/2000/svg"
-                    className="box-border w-[14px] shrink-0 h-[14px]"
-                  >
-                    <path
-                      d="M4.57666 0.58789q-0.29395 0.04102-0.42725 0.31445-0.12988 0.27344 0.01026 0.54004 0.02734 0.06836 0.43066 0.4751l0.39307 0.40674-0.05469 0.11279q-0.12646 0.23584-0.19824 0.52979-0.04102 0.1709-0.05469 0.47851l-0.01367 0.30762-0.09912 0.04102q-0.40332 0.18115-0.81006 0.58789l-0.19824 0.20849-0.14014-0.05469q-0.26318-0.11279-0.50928-0.34179-0.24609-0.23242-0.38623-0.5127-0.14014-0.28027-0.18115-0.65625-0.01367-0.23926-0.05127-0.32129-0.03418-0.08545-0.11279-0.17431-0.0752-0.09229-0.15723-0.13672-0.11279-0.05469-0.2666-0.05469-0.15381 0-0.2666 0.05469-0.08203 0.04443-0.16065 0.13672-0.0752 0.08887-0.11963 0.17431-0.05469 0.18115-0.01367 0.56055 0.04102 0.37598 0.16748 0.68359 0.42041 1.06299 1.42871 1.58252l0.23926 0.1128-0.01367 0.05468q-0.08545 0.28027-0.08545 0.88184l0 0.42041-1.90381 0.01367-0.09912 0.04102q-0.08203 0.04443-0.16064 0.11621-0.0752 0.06836-0.11963 0.13672-0.12305 0.2666 0 0.5332 0.12646 0.2666 0.42041 0.30762 0.09912 0.02734 0.98096 0.02734l0.86816 0 0.01367 0.22559q0.01367 0.41699 0.14014 0.8374l0.05469 0.21191q0.01709 0.04102-0.05469 0.06836-0.14014 0.04443-0.35889 0.16407-0.21533 0.11621-0.32812 0.20166-0.15381 0.11279-0.35889 0.30761-0.20166 0.19482-0.31104 0.36231-0.25293 0.36572-0.3999 0.82031-0.14697 0.45459-0.1333 0.86133 0 0.15381 0.03418 0.24609 0.0376 0.08887 0.1333 0.18115 0.09912 0.08887 0.18115 0.12647 0.08545 0.03418 0.22559 0.03418 0.14014 0 0.22217-0.03418 0.08545-0.0376 0.18115-0.12647 0.09912-0.09229 0.1333-0.18798 0.0376-0.09912 0.05811-0.33496 0.02051-0.23926 0.04785-0.36573 0.08545-0.28027 0.25976-0.5332 0.17432-0.25293 0.41358-0.42041 0.09912-0.06836 0.2666-0.14356 0.16748-0.07861 0.2666-0.10937 0.05469-0.01367 0.0752-0.01367 0.02051 0 0.05127 0.04443 0.10938 0.16748 0.3247 0.39307 0.21875 0.22217 0.40332 0.37597 0.44775 0.34863 1.01172 0.58106 0.56738 0.23242 1.1416 0.28711 1.02197 0.09912 2.00293-0.32129 0.98096-0.42041 1.60987-1.23389 0.09912-0.12646 0.12646-0.12646 0.02734 0 0.14697 0.04443 0.11963 0.04102 0.21534 0.0957 0.31104 0.15381 0.5332 0.41358 0.22559 0.25977 0.33496 0.58105 0.04443 0.15381 0.09912 0.57422 0.01367 0.14014 0.04785 0.22559 0.0376 0.08203 0.12647 0.17431 0.09229 0.08887 0.17431 0.12647 0.08545 0.03418 0.22559 0.03418 0.14014 0 0.22217-0.03418 0.08545-0.0376 0.18115-0.12647 0.09912-0.09229 0.1333-0.18115 0.0376-0.09229 0.0376-0.24609 0.01367-0.40674-0.1333-0.86133-0.14697-0.45459-0.3999-0.82031-0.10938-0.16748-0.31446-0.36231-0.20166-0.19482-0.35547-0.30761-0.11279-0.08545-0.33154-0.20166-0.21533-0.11963-0.35547-0.16407-0.07178-0.02734-0.05468-0.06836l0.05468-0.21191q0.12646-0.42041 0.14014-0.8374l0.01367-0.22559 0.86816 0q0.88184 0 0.98096-0.02734 0.23584-0.04102 0.36914-0.23584 0.1333-0.19824 0.09229-0.4375-0.01367-0.0957-0.05127-0.16406-0.03418-0.07178-0.1128-0.14014-0.0752-0.07178-0.15722-0.11621l-0.09912-0.04102-1.90381-0.01367 0-0.42041q0-0.60156-0.08545-0.88184l-0.01367-0.05468 0.23925-0.1128q0.42041-0.22559 0.75538-0.56054 0.43408-0.43408 0.65967-0.98096 0.14014-0.34863 0.18798-0.72461 0.04785-0.37939-0.02051-0.56055-0.04443-0.08545-0.12304-0.17431-0.0752-0.09229-0.15723-0.13672-0.11279-0.05469-0.2666-0.05469-0.15381 0-0.2666 0.05469-0.08203 0.04443-0.16065 0.13672-0.07519 0.08887-0.11279 0.17431-0.03418 0.08203-0.04785 0.32129-0.04101 0.37598-0.18115 0.65625-0.14014 0.28027-0.38623 0.5127-0.24609 0.229-0.50928 0.34179l-0.14014 0.05469-0.19824-0.20849q-0.40674-0.40674-0.81006-0.58789l-0.09912-0.04102-0.01367-0.30762q-0.01367-0.30762-0.05469-0.47851-0.07178-0.29395-0.19824-0.52979l-0.05469-0.11279 0.39307-0.40674q0.40332-0.40674 0.43066-0.4751 0.11279-0.21191 0.04102-0.44775-0.06836-0.23926-0.27686-0.33496-0.12646-0.07178-0.28711-0.07178-0.16064 0-0.27343 0.07178-0.06836 0.04102-0.4751 0.43066l-0.39307 0.39307-0.12646-0.06836q-0.25293-0.12646-0.58789-0.19824-0.15381-0.04102-0.46143-0.04102-0.30762 0-0.44775 0.04102-0.34863 0.07178-0.60157 0.19824l-0.12646 0.06836-0.39307-0.39307q-0.40674-0.38965-0.48535-0.43066-0.0752-0.04443-0.24268-0.07178-0.04102 0-0.12646 0z m2.71729 1.77734q0.22559 0.05811 0.42724 0.21875 0.20166 0.16064 0.31445 0.38282 0.09912 0.18457 0.1128 0.40674l0.01367 0.12646-2.32422 0 0.01367-0.12646q0.01367-0.22217 0.1128-0.39307 0.18115-0.34863 0.52978-0.52979 0.35205-0.18115 0.79981-0.08545z m1.32959 2.36524q0.76904 0.22559 1.12109 0.92627 0.12646 0.2666 0.15381 0.56738 0.02734 0.30078 0.01367 1.26465 0 0.75879-0.01367 0.96045-0.01367 0.20166-0.08545 0.45459-0.18115 0.75537-0.75537 1.32275-0.57422 0.56738-1.30225 0.74854l-0.15381 0.04443q-0.01367 0-0.01367-0.33838l-0.01367-4.08789q0-0.32129-0.0376-0.39648-0.03418-0.07861-0.11279-0.16748-0.0752-0.09229-0.15723-0.13672-0.11279-0.05469-0.2666-0.05469-0.15381 0-0.2666 0.05469-0.08203 0.04443-0.16065 0.13672-0.0752 0.08887-0.11279 0.16748-0.03418 0.0752-0.03418 0.39648l-0.01367 4.08789q0 0.33838-0.01367 0.33838l-0.15381-0.04443q-0.72803-0.18115-1.30225-0.74854-0.57422-0.56738-0.75537-1.32275-0.07178-0.25293-0.08545-0.45459-0.01367-0.20166-0.01367-0.96045-0.01367-0.97754 0.01367-1.27148 0.02734-0.29395 0.15381-0.56055 0.15381-0.30762 0.41358-0.53662 0.25977-0.23242 0.56738-0.34522l0.02734 0q0.19482-0.07178 0.40332-0.08545 0.21191-0.01367 1.27832-0.01367l1.51074 0 0.16749 0.05469z"
-                      fill="#737373"
-                     />
-                  </svg>
-                  <div
-                    data-pencil-name="Label"
-                    className="text-[12px]/[normal] box-border text-[#171717] font-ds-ui font-medium text-left [white-space:nowrap]"
-                  >
-                    Bug
-                  </div>
-                </div>
-                <div
-                  data-pencil-name="Status"
-                  className="box-border w-fit shrink-0 h-[28px] flex flex-row gap-[6px] p-[0px_8px] justify-start items-center bg-[#FFFFFF] [outline:1px_solid_#1717171F] [outline-offset:-0.5px] rounded-[6px]"
-                >
-                  <svg
-                    data-pencil-name="Icon"
-                    data-icon-name="circle-dot"
-                    data-icon-set="lucide"
-                    viewBox="0 0 13.99993896484375 14"
-                    preserveAspectRatio="xMidYMid meet"
-                    xmlns="http://www.w3.org/2000/svg"
-                    className="box-border w-[14px] shrink-0 h-[14px]"
-                  >
-                    <path
-                      d="M6.69238 0.60156q-1.16211 0.04102-2.22851 0.50586-1.06299 0.46143-1.90381 1.26807-0.8374 0.80322-1.34326 1.85254-0.48877 1.0083-0.60157 2.15674-0.02734 0.19482-0.02734 0.61523 0 0.42041 0.02734 0.61523 0.11279 1.14844 0.60157 2.15674 0.65967 1.40137 1.89697 2.33789 1.24072 0.93652 2.75146 1.20313 0.5332 0.09912 1.13477 0.09912 0.75537 0 1.43213-0.15381 0.68018-0.15381 1.35351-0.4751 1.26123-0.61865 2.16358-1.70215 0.90234-1.0835 1.25439-2.44384 0.29395-1.11768 0.18116-2.25244-0.11279-1.13477-0.60157-2.17041-0.58789-1.20313-1.62011-2.08497-1.02881-0.88184-2.31397-1.2749-1.0083-0.30762-2.15674-0.25293z m0.96729 1.18946q1.07666 0.14014 1.99267 0.68017 0.91602 0.54004 1.56201 1.4082 0.82715 1.104 1.00831 2.54639 0.01367 0.16748 0.01367 0.57422 0 0.40674-0.01367 0.57422-0.14014 1.16211-0.7212 2.12939-0.58105 0.96387-1.53466 1.62354-0.4751 0.33496-1.04932 0.56055-0.57422 0.22217-1.18945 0.30761-0.25293 0.04102-0.72803 0.04102-0.4751 0-0.72803-0.04102-1.07666-0.15381-1.95849-0.68701-0.88184-0.5332-1.52784-1.3877-0.82715-1.104-1.0083-2.54638-0.01367-0.16748-0.01367-0.57422 0-0.40674 0.01367-0.57422 0.14014-1.12109 0.66993-2.05078 0.5332-0.92969 1.43212-1.58936 0.54346-0.40674 1.20655-0.66992 0.6665-0.2666 1.32617-0.3247l0.25293-0.02735q0.0957-0.01367 0.4751 0 0.37939 0.01367 0.51953 0.02735z m-0.78613 4.06054q-0.2085 0.01367-0.37598 0.09912-0.23926 0.11279-0.3999 0.31446-0.16064 0.20166-0.23243 0.44091-0.02734 0.11279-0.02734 0.29395 0 0.18115 0.02734 0.29395 0.08545 0.30762 0.30762 0.5332 0.22559 0.22217 0.5332 0.30762 0.11279 0.02734 0.29395 0.02734 0.18115 0 0.29395-0.02734 0.30762-0.08545 0.52978-0.30762 0.22559-0.22559 0.31104-0.5332 0.02734-0.11279 0.02734-0.29395 0-0.18115-0.02734-0.29395-0.07178-0.23926-0.23243-0.44091-0.16064-0.20166-0.3999-0.31446-0.26318-0.14014-0.6289-0.09912z"
-                      fill="#737373"
-                     />
-                  </svg>
-                  <div
-                    data-pencil-name="Label"
-                    className="text-[12px]/[normal] box-border text-[#171717] font-ds-ui font-medium text-left [white-space:nowrap]"
-                  >
-                    Open
-                  </div>
-                </div>
-                <div
-                  data-pencil-name="Platform"
-                  className="box-border w-fit shrink-0 h-[28px] flex flex-row gap-[6px] p-[0px_8px] justify-start items-center bg-[#FFFFFF] [outline:1px_solid_#1717171F] [outline-offset:-0.5px] rounded-[6px]"
-                >
-                  <svg
-                    data-pencil-name="Icon"
-                    data-icon-name="monitor-smartphone"
-                    data-icon-set="lucide"
-                    viewBox="0 0 13.99993896484375 14"
-                    preserveAspectRatio="xMidYMid meet"
-                    xmlns="http://www.w3.org/2000/svg"
-                    className="box-border w-[14px] shrink-0 h-[14px]"
-                  >
-                    <path
-                      d="M2.05762 1.77734q-0.46143 0.07178-0.83399 0.37256-0.36914 0.30078-0.53662 0.74854l-0.01367 0.02734q-0.04443 0.14014-0.05811 0.23926-0.01367 0.15381-0.02734 0.57422l0 1.69189q-0.01367 2.15674 0.01367 2.32422 0.02734 0.30762 0.16748 0.60156 0.15381 0.32471 0.44092 0.56397 0.28711 0.23584 0.65283 0.34863l0.15381 0.05469 3.2334 0 0 1.17578-0.60156 0q-0.60156 0-0.68701 0.01367-0.2666 0.05469-0.39307 0.30762-0.12305 0.25293-0.01367 0.50586 0.04443 0.08203 0.11279 0.16064 0.07178 0.0752 0.16064 0.11963 0.09229 0.04102 0.34864 0.05469 0.25977 0.01367 1.43554 0.01367l1.51416-0.01367 0.1128-0.04102q0.2085-0.11279 0.29053-0.32129 0.08545-0.21191 0.00683-0.4204-0.0752-0.21192-0.28369-0.32471-0.08545-0.02734-0.14356-0.03418-0.05469-0.00684-0.31787-0.02051l-0.36572 0 0-1.17578 0.36572 0q0.26318 0 0.33155-0.00684 0.07178-0.00684 0.1333-0.04101 0.06494-0.0376 0.14697-0.11963 0.08545-0.08545 0.12647-0.16065 0.04443-0.07861 0.04443-0.24609 0-0.16748-0.04102-0.25293-0.09912-0.16748-0.28027-0.2666l-0.08545-0.05469-2.47803 0q-2.47803-0.01367-2.53271-0.02734-0.23926-0.09912-0.35205-0.32129l-0.04102-0.09912 0-4.38184 0.04102-0.09912q0.04443-0.08203 0.1333-0.16406 0.09229-0.08545 0.17431-0.11963 0.08545-0.0376 0.56055-0.0376l6.00879 0q0.61523 0 0.78272 0.02735 0.12646 0.01367 0.18115 0.0581l0.02734 0.02734q0.08545 0.05469 0.12647 0.12647 0.08545 0.10938 0.09912 0.229 0.01367 0.11963 0.02734 0.70752 0 0.5332 0.00684 0.63916 0.00684 0.10254 0.04101 0.18116 0.0376 0.0752 0.11963 0.16064 0.08545 0.08203 0.17432 0.12646 0.09229 0.04102 0.23926 0.03418 0.14697-0.00684 0.24609-0.04785 0.2085-0.11279 0.29394-0.3247 0.02734-0.06836 0.02735-0.18116l0-0.64257q0-0.7417-0.02735-0.88184-0.09912-0.50586-0.44433-0.86816-0.3418-0.36572-0.85791-0.50586l-0.14014-0.02735-3.71191-0.01367q-3.69482 0-3.83496 0.02734z m8.18945 4.66211q-0.34863 0.04102-0.67334 0.2461-0.32129 0.20166-0.51611 0.4956-0.16748 0.25293-0.25293 0.54688l-0.04102 0.15381-0.01367 1.94482q0 1.94824 0.01367 2.08838 0.07178 0.4751 0.3794 0.85449 0.30762 0.37598 0.75537 0.54346 0.19482 0.07178 0.36914 0.08545 0.17773 0.01367 0.83398 0.01367l0.81348 0 0.16748-0.04102q0.25293-0.07178 0.44092-0.18115 0.18799-0.11279 0.36914-0.29394 0.18457-0.18457 0.29394-0.37256 0.11279-0.18799 0.18457-0.44092l0.04102-0.16748 0.01367-1.87647q0-1.46973-0.01367-1.81152-0.01367-0.34521-0.05469-0.52637-0.11279-0.39307-0.39307-0.70068-0.28027-0.30762-0.65966-0.46143-0.2085-0.08545-0.39307-0.09912-0.18115-0.01367-0.8374-0.01367-0.76904 0-0.82715 0.01367z m1.51416 1.16211q0.30762 0.04102 0.43408 0.32129l0.04102 0.09912 0 3.78028-0.02735 0.08545q-0.12646 0.27686-0.39306 0.34863-0.08545 0.01367-0.76905 0.01367l-0.70068-0.01367-0.09912-0.04102q-0.08203-0.04443-0.16748-0.1333-0.08203-0.09228-0.11963-0.17431-0.03418-0.08545-0.03418-0.33838l0-3.54102 0.04102-0.08545q0.07178-0.12646 0.18115-0.21533 0.11279-0.09229 0.25293-0.10596 0.09912-0.02734 0.68017-0.02734 0.58105 0 0.68018 0.02734z"
-                      fill="#737373"
-                     />
-                  </svg>
-                  <div
-                    data-pencil-name="Label"
-                    className="text-[12px]/[normal] box-border text-[#171717] font-ds-ui font-medium text-left [white-space:nowrap]"
-                  >
-                    All platforms
-                  </div>
-                </div>
-              </div>
-            </div>
-            <div
-              data-pencil-name="Inbox"
-              className="box-border w-full [flex:1_1_0] flex flex-col gap-0 justify-start items-start"
-            >
-              <div
-                data-pencil-name="Transaction filter doesn't refresh after changing dates"
-                className="box-border w-[780px] h-[62.5px] shrink-0 flex flex-row gap-[14px] p-[14px_20px] justify-start items-center bg-[#FAFAFA] [border-width:0px_0px_1px_0px] [border-style:solid] [border-color:#17171714] [margin:0px_0px_-0.5px_0px]"
-              >
-                <div
-                  data-pencil-name="Type"
-                  className="box-border w-fit shrink-0 h-fit flex flex-row gap-0 p-[2px_6px] justify-start items-start bg-[#FEF2F2] [outline:1px_solid_#00000014] [outline-offset:-0.5px] rounded-[4px]"
-                >
-                  <div
-                    data-pencil-name="Label"
-                    className="text-[11px]/[normal] box-border text-[#DA314A] font-ds-ui font-medium text-left [white-space:nowrap]"
-                  >
-                    Bug
-                  </div>
-                </div>
-                <div
-                  data-pencil-name="Text"
-                  className="box-border [flex:1_1_0] h-fit flex flex-col gap-[3px] justify-start items-start"
-                >
-                  <div
-                    data-pencil-name="Title"
-                    className="text-[14px]/[normal] box-border text-[#171717] font-ds-ui font-medium tracking-[-0.2px] text-left [white-space:nowrap]"
-                  >
-                    Transaction filter doesn't refresh after changing dates
-                  </div>
-                  <div
-                    data-pencil-name="Meta"
-                    className="text-[12px]/[normal] box-border text-[#A3A3A3] font-ds-ui font-normal text-left [white-space:nowrap]"
-                  >
-                    Rina · Web · Safari 18 · v2.4.1
-                  </div>
-                </div>
-                <div
-                  data-pencil-name="Reporters"
-                  className="box-border w-fit shrink-0 h-fit flex flex-row gap-[4px] justify-start items-center"
-                >
-                  <svg
-                    data-pencil-name="Icon"
-                    data-icon-name="users"
-                    data-icon-set="lucide"
-                    viewBox="0 0 13.99993896484375 14"
-                    preserveAspectRatio="xMidYMid meet"
-                    xmlns="http://www.w3.org/2000/svg"
-                    className="box-border w-[12px] shrink-0 h-[12px]"
-                  >
-                    <path
-                      d="M4.84326 1.20313q-0.81006 0.11279-1.42871 0.61865-0.61523 0.50244-0.89551 1.24414-0.18115 0.48877-0.18115 1.02197 0 0.28027 0.04102 0.50586 0.04443 0.22217 0.14013 0.48877 0.15381 0.46143 0.46826 0.84766 0.31787 0.38281 0.7212 0.63574 0.36572 0.22559 0.73486 0.32471 0.37256 0.0957 0.80664 0.0957 0.22559 0 0.3623-0.01367 0.14014-0.01367 0.35206-0.05811 0.60156-0.15381 1.104-0.55713 0.50586-0.40674 0.7998-0.98096 0.19482-0.39307 0.26661-0.88183 0.02734-0.14014 0.02734-0.40674 0-0.2666-0.02734-0.40674-0.09912-0.65625-0.46485-1.20312-0.3623-0.54688-0.93652-0.89551-0.43408-0.2666-0.98096-0.36572-0.15381-0.02734-0.45459-0.03418-0.30078-0.00684-0.45459 0.02051z m4.34082 0.0581q-0.14014 0.04102-0.25293 0.14014-0.11279 0.0957-0.15381 0.2666-0.04102 0.16748 0 0.32129 0.04102 0.15381 0.15381 0.25293 0.11279 0.0957 0.33838 0.18115 0.24951 0.08203 0.40332 0.17432 0.15381 0.08887 0.30762 0.25976 0.33838 0.33496 0.45459 0.76904 0.11963 0.43408 0.01367 0.86817-0.10254 0.43408-0.41699 0.76904-0.31445 0.33496-0.7793 0.48877-0.19482 0.07178-0.28711 0.14356-0.08887 0.06836-0.16064 0.20849-0.05469 0.09912-0.05469 0.23926 0 0.13672 0.05469 0.23584 0.08545 0.19482 0.28027 0.29395 0.12646 0.05811 0.25293 0.05126 0.12646-0.01025 0.33496-0.07861 0.35205-0.11279 0.6084-0.27344 0.25977-0.16064 0.5127-0.42724 0.78271-0.78271 0.85449-1.84912 0.09912-1.18945-0.70069-2.12598-0.48877-0.58789-1.2749-0.85449-0.33496-0.11279-0.48877-0.05469z m-3.73926 1.09033q0.40674 0.02734 0.78272 0.28711 0.37939 0.25977 0.58105 0.65967 0.20508 0.39648 0.18457 0.88184-0.02051 0.48193-0.28711 0.86132-0.15381 0.23584-0.37939 0.41358-0.22217 0.17432-0.46143 0.27002-0.19482 0.05811-0.2871 0.07861-0.08887 0.02051-0.32813 0.02051-0.23926 0-0.33154-0.02051-0.08887-0.02051-0.28369-0.07861-0.39307-0.14014-0.68018-0.46826-0.28711-0.32813-0.3999-0.73487-0.10938-0.46143 0.01367-0.90918 0.12646-0.44775 0.45459-0.76904 0.33154-0.32471 0.79297-0.45117 0.08545-0.02734 0.24609-0.04785 0.16064-0.02051 0.21533-0.00684l0.16748 0.01367z m-2.35156 5.85156q-0.96387 0.14014-1.65088 0.82715-0.54687 0.54688-0.75537 1.31592-0.07178 0.23926-0.08545 0.44092-0.01367 0.20166-0.01367 0.82031l0 0.76904 0.04102 0.1128q0.05811 0.0957 0.14013 0.18115 0.21191 0.19482 0.50586 0.14697 0.29395-0.04785 0.42041-0.31445l0.04102-0.09912 0.01367-0.79639q0.01367-0.61865 0.02734-0.77246 0.01367-0.15381 0.07178-0.34863 0.14014-0.37939 0.46826-0.68018 0.32813-0.30078 0.73487-0.41357 0.15381-0.04102 0.53662-0.05469 0.38623-0.01367 1.66113-0.01367 1.2749 0 1.65771 0.01367 0.38623 0.01367 0.54004 0.05469 0.42041 0.11279 0.75538 0.43066 0.33838 0.31445 0.46142 0.71778 0.05811 0.16748 0.06494 0.3247 0.00684 0.15381 0.02051 0.7417l0.01367 0.79639 0.04102 0.09912q0.12646 0.2666 0.42041 0.31445 0.29395 0.04785 0.50586-0.14697 0.08203-0.08545 0.14013-0.18115l0.04102-0.1128 0-0.76904q0-0.61865-0.01367-0.82031-0.01367-0.20166-0.08545-0.44092-0.08203-0.32129-0.23584-0.61523-0.2666-0.51953-0.73828-0.90235-0.46826-0.38623-1.02539-0.54004l-0.04444-0.01367q-0.16748-0.05811-0.29394-0.07178-0.15381-0.01367-0.56055-0.01367l-1.60986-0.01367q-2.05762 0-2.21143 0.02734z m7.85449 0.05811q-0.23926 0.05469-0.36572 0.27344-0.12305 0.21533-0.05469 0.45459 0.05811 0.19482 0.21192 0.30761 0.06836 0.04102 0.28027 0.12647 0.24951 0.08203 0.40332 0.17432 0.15381 0.08887 0.32471 0.27343 0.33496 0.34863 0.44775 0.78272 0.02734 0.11279 0.03418 0.24609 0.00684 0.1333 0.02051 0.70752l0.01367 0.79639 0.04102 0.09912q0.12646 0.2666 0.42041 0.31445 0.29395 0.04785 0.50586-0.14697 0.08203-0.08545 0.14013-0.18115l0.04102-0.1128 0.01367-0.64599q0-0.64258-0.02734-0.95703-0.02734-0.31445-0.12647-0.59473-0.14014-0.42041-0.42724-0.81006-0.28711-0.39307-0.64942-0.65967-0.31103-0.22559-0.69726-0.35888-0.38281-0.1333-0.5503-0.08887z"
-                      fill="#A3A3A3"
-                     />
-                  </svg>
-                  <div
-                    data-pencil-name="N"
-                    className="text-[11px]/[normal] box-border text-[#737373] font-ds-mono font-normal text-left [white-space:nowrap]"
-                  >
-                    3
-                  </div>
-                </div>
-                <div
-                  data-pencil-name="Status"
-                  className="box-border w-fit shrink-0 h-[22px] flex flex-row gap-[6px] p-[0px_8px] justify-start items-center bg-[#FFFFFF] [outline:1px_solid_#1717171F] [outline-offset:-0.5px] rounded-[999px]"
-                >
-                  <div
-                    data-pencil-name="Dot"
-                    className="box-border w-[6px] shrink-0 h-[6px] bg-[#266DF0] rounded-[50%]"
-                  ></div>
-                  <div
-                    data-pencil-name="Label"
-                    className="text-[11px]/[normal] box-border text-[#171717] font-ds-ui font-medium text-left [white-space:nowrap]"
-                  >
-                    Open
-                  </div>
-                </div>
-                <div
-                  data-pencil-name="Time"
-                  className="text-[11px]/[normal] box-border w-[28px] shrink-0 text-[#A3A3A3] font-ds-mono font-normal text-right"
-                >
-                  2m
-                </div>
-              </div>
-              <div
-                data-pencil-name="Save button does nothing when offline"
-                className="box-border w-[780px] h-[62.5px] shrink-0 flex flex-row gap-[14px] p-[14px_20px] justify-start items-center bg-[#FFFFFF00] [border-width:0px_0px_1px_0px] [border-style:solid] [border-color:#17171714] [margin:0px_0px_-0.5px_0px]"
-              >
-                <div
-                  data-pencil-name="Type"
-                  className="box-border w-fit shrink-0 h-fit flex flex-row gap-0 p-[2px_6px] justify-start items-start bg-[#FEF2F2] [outline:1px_solid_#00000014] [outline-offset:-0.5px] rounded-[4px]"
-                >
-                  <div
-                    data-pencil-name="Label"
-                    className="text-[11px]/[normal] box-border text-[#DA314A] font-ds-ui font-medium text-left [white-space:nowrap]"
-                  >
-                    Bug
-                  </div>
-                </div>
-                <div
-                  data-pencil-name="Text"
-                  className="box-border [flex:1_1_0] h-fit flex flex-col gap-[3px] justify-start items-start"
-                >
-                  <div
-                    data-pencil-name="Title"
-                    className="text-[14px]/[normal] box-border text-[#171717] font-ds-ui font-medium tracking-[-0.2px] text-left [white-space:nowrap]"
-                  >
-                    Save button does nothing when offline
-                  </div>
-                  <div
-                    data-pencil-name="Meta"
-                    className="text-[12px]/[normal] box-border text-[#A3A3A3] font-ds-ui font-normal text-left [white-space:nowrap]"
-                  >
-                    Dimas · Android 14 · Pixel 7 · build 241
-                  </div>
-                </div>
-                <div
-                  data-pencil-name="Status"
-                  className="box-border w-fit shrink-0 h-[22px] flex flex-row gap-[6px] p-[0px_8px] justify-start items-center bg-[#FFFFFF] [outline:1px_solid_#1717171F] [outline-offset:-0.5px] rounded-[999px]"
-                >
-                  <div
-                    data-pencil-name="Dot"
-                    className="box-border w-[6px] shrink-0 h-[6px] bg-[#EA6C0C] rounded-[50%]"
-                  ></div>
-                  <div
-                    data-pencil-name="Label"
-                    className="text-[11px]/[normal] box-border text-[#171717] font-ds-ui font-medium text-left [white-space:nowrap]"
-                  >
-                    In progress
-                  </div>
-                </div>
-                <div
-                  data-pencil-name="Time"
-                  className="text-[11px]/[normal] box-border w-[28px] shrink-0 text-[#A3A3A3] font-ds-mono font-normal text-right"
-                >
-                  18m
-                </div>
-              </div>
-              <div
-                data-pencil-name="Export budgets to Google Sheets"
-                className="box-border w-[780px] h-[62.5px] shrink-0 flex flex-row gap-[14px] p-[14px_20px] justify-start items-center bg-[#FFFFFF00] [border-width:0px_0px_1px_0px] [border-style:solid] [border-color:#17171714] [margin:0px_0px_-0.5px_0px]"
-              >
-                <div
-                  data-pencil-name="Type"
-                  className="box-border w-fit shrink-0 h-fit flex flex-row gap-0 p-[2px_6px] justify-start items-start bg-[#FAF5FF] [outline:1px_solid_#00000014] [outline-offset:-0.5px] rounded-[4px]"
-                >
-                  <div
-                    data-pencil-name="Label"
-                    className="text-[11px]/[normal] box-border text-[#9333EA] font-ds-ui font-medium text-left [white-space:nowrap]"
-                  >
-                    Idea
-                  </div>
-                </div>
-                <div
-                  data-pencil-name="Text"
-                  className="box-border [flex:1_1_0] h-fit flex flex-col gap-[3px] justify-start items-start"
-                >
-                  <div
-                    data-pencil-name="Title"
-                    className="text-[14px]/[normal] box-border text-[#171717] font-ds-ui font-medium tracking-[-0.2px] text-left [white-space:nowrap]"
-                  >
-                    Export budgets to Google Sheets
-                  </div>
-                  <div
-                    data-pencil-name="Meta"
-                    className="text-[12px]/[normal] box-border text-[#A3A3A3] font-ds-ui font-normal text-left [white-space:nowrap]"
-                  >
-                    Ayu · iOS 18 · v2.4.0
-                  </div>
-                </div>
-                <div
-                  data-pencil-name="Reporters"
-                  className="box-border w-fit shrink-0 h-fit flex flex-row gap-[4px] justify-start items-center"
-                >
-                  <svg
-                    data-pencil-name="Icon"
-                    data-icon-name="users"
-                    data-icon-set="lucide"
-                    viewBox="0 0 13.99993896484375 14"
-                    preserveAspectRatio="xMidYMid meet"
-                    xmlns="http://www.w3.org/2000/svg"
-                    className="box-border w-[12px] shrink-0 h-[12px]"
-                  >
-                    <path
-                      d="M4.84326 1.20313q-0.81006 0.11279-1.42871 0.61865-0.61523 0.50244-0.89551 1.24414-0.18115 0.48877-0.18115 1.02197 0 0.28027 0.04102 0.50586 0.04443 0.22217 0.14013 0.48877 0.15381 0.46143 0.46826 0.84766 0.31787 0.38281 0.7212 0.63574 0.36572 0.22559 0.73486 0.32471 0.37256 0.0957 0.80664 0.0957 0.22559 0 0.3623-0.01367 0.14014-0.01367 0.35206-0.05811 0.60156-0.15381 1.104-0.55713 0.50586-0.40674 0.7998-0.98096 0.19482-0.39307 0.26661-0.88183 0.02734-0.14014 0.02734-0.40674 0-0.2666-0.02734-0.40674-0.09912-0.65625-0.46485-1.20312-0.3623-0.54688-0.93652-0.89551-0.43408-0.2666-0.98096-0.36572-0.15381-0.02734-0.45459-0.03418-0.30078-0.00684-0.45459 0.02051z m4.34082 0.0581q-0.14014 0.04102-0.25293 0.14014-0.11279 0.0957-0.15381 0.2666-0.04102 0.16748 0 0.32129 0.04102 0.15381 0.15381 0.25293 0.11279 0.0957 0.33838 0.18115 0.24951 0.08203 0.40332 0.17432 0.15381 0.08887 0.30762 0.25976 0.33838 0.33496 0.45459 0.76904 0.11963 0.43408 0.01367 0.86817-0.10254 0.43408-0.41699 0.76904-0.31445 0.33496-0.7793 0.48877-0.19482 0.07178-0.28711 0.14356-0.08887 0.06836-0.16064 0.20849-0.05469 0.09912-0.05469 0.23926 0 0.13672 0.05469 0.23584 0.08545 0.19482 0.28027 0.29395 0.12646 0.05811 0.25293 0.05126 0.12646-0.01025 0.33496-0.07861 0.35205-0.11279 0.6084-0.27344 0.25977-0.16064 0.5127-0.42724 0.78271-0.78271 0.85449-1.84912 0.09912-1.18945-0.70069-2.12598-0.48877-0.58789-1.2749-0.85449-0.33496-0.11279-0.48877-0.05469z m-3.73926 1.09033q0.40674 0.02734 0.78272 0.28711 0.37939 0.25977 0.58105 0.65967 0.20508 0.39648 0.18457 0.88184-0.02051 0.48193-0.28711 0.86132-0.15381 0.23584-0.37939 0.41358-0.22217 0.17432-0.46143 0.27002-0.19482 0.05811-0.2871 0.07861-0.08887 0.02051-0.32813 0.02051-0.23926 0-0.33154-0.02051-0.08887-0.02051-0.28369-0.07861-0.39307-0.14014-0.68018-0.46826-0.28711-0.32813-0.3999-0.73487-0.10938-0.46143 0.01367-0.90918 0.12646-0.44775 0.45459-0.76904 0.33154-0.32471 0.79297-0.45117 0.08545-0.02734 0.24609-0.04785 0.16064-0.02051 0.21533-0.00684l0.16748 0.01367z m-2.35156 5.85156q-0.96387 0.14014-1.65088 0.82715-0.54687 0.54688-0.75537 1.31592-0.07178 0.23926-0.08545 0.44092-0.01367 0.20166-0.01367 0.82031l0 0.76904 0.04102 0.1128q0.05811 0.0957 0.14013 0.18115 0.21191 0.19482 0.50586 0.14697 0.29395-0.04785 0.42041-0.31445l0.04102-0.09912 0.01367-0.79639q0.01367-0.61865 0.02734-0.77246 0.01367-0.15381 0.07178-0.34863 0.14014-0.37939 0.46826-0.68018 0.32813-0.30078 0.73487-0.41357 0.15381-0.04102 0.53662-0.05469 0.38623-0.01367 1.66113-0.01367 1.2749 0 1.65771 0.01367 0.38623 0.01367 0.54004 0.05469 0.42041 0.11279 0.75538 0.43066 0.33838 0.31445 0.46142 0.71778 0.05811 0.16748 0.06494 0.3247 0.00684 0.15381 0.02051 0.7417l0.01367 0.79639 0.04102 0.09912q0.12646 0.2666 0.42041 0.31445 0.29395 0.04785 0.50586-0.14697 0.08203-0.08545 0.14013-0.18115l0.04102-0.1128 0-0.76904q0-0.61865-0.01367-0.82031-0.01367-0.20166-0.08545-0.44092-0.08203-0.32129-0.23584-0.61523-0.2666-0.51953-0.73828-0.90235-0.46826-0.38623-1.02539-0.54004l-0.04444-0.01367q-0.16748-0.05811-0.29394-0.07178-0.15381-0.01367-0.56055-0.01367l-1.60986-0.01367q-2.05762 0-2.21143 0.02734z m7.85449 0.05811q-0.23926 0.05469-0.36572 0.27344-0.12305 0.21533-0.05469 0.45459 0.05811 0.19482 0.21192 0.30761 0.06836 0.04102 0.28027 0.12647 0.24951 0.08203 0.40332 0.17432 0.15381 0.08887 0.32471 0.27343 0.33496 0.34863 0.44775 0.78272 0.02734 0.11279 0.03418 0.24609 0.00684 0.1333 0.02051 0.70752l0.01367 0.79639 0.04102 0.09912q0.12646 0.2666 0.42041 0.31445 0.29395 0.04785 0.50586-0.14697 0.08203-0.08545 0.14013-0.18115l0.04102-0.1128 0.01367-0.64599q0-0.64258-0.02734-0.95703-0.02734-0.31445-0.12647-0.59473-0.14014-0.42041-0.42724-0.81006-0.28711-0.39307-0.64942-0.65967-0.31103-0.22559-0.69726-0.35888-0.38281-0.1333-0.5503-0.08887z"
-                      fill="#A3A3A3"
-                     />
-                  </svg>
-                  <div
-                    data-pencil-name="N"
-                    className="text-[11px]/[normal] box-border text-[#737373] font-ds-mono font-normal text-left [white-space:nowrap]"
-                  >
-                    12
-                  </div>
-                </div>
-                <div
-                  data-pencil-name="Status"
-                  className="box-border w-fit shrink-0 h-[22px] flex flex-row gap-[6px] p-[0px_8px] justify-start items-center bg-[#FFFFFF] [outline:1px_solid_#1717171F] [outline-offset:-0.5px] rounded-[999px]"
-                >
-                  <div
-                    data-pencil-name="Dot"
-                    className="box-border w-[6px] shrink-0 h-[6px] bg-[#266DF0] rounded-[50%]"
-                  ></div>
-                  <div
-                    data-pencil-name="Label"
-                    className="text-[11px]/[normal] box-border text-[#171717] font-ds-ui font-medium text-left [white-space:nowrap]"
-                  >
-                    Open
-                  </div>
-                </div>
-                <div
-                  data-pencil-name="Time"
-                  className="text-[11px]/[normal] box-border w-[28px] shrink-0 text-[#A3A3A3] font-ds-mono font-normal text-right"
-                >
-                  1h
-                </div>
-              </div>
-              <div
-                data-pencil-name="How do I split a shared expense?"
-                className="box-border w-[780px] h-[62.5px] shrink-0 flex flex-row gap-[14px] p-[14px_20px] justify-start items-center bg-[#FFFFFF00] [border-width:0px_0px_1px_0px] [border-style:solid] [border-color:#17171714] [margin:0px_0px_-0.5px_0px]"
-              >
-                <div
-                  data-pencil-name="Type"
-                  className="box-border w-fit shrink-0 h-fit flex flex-row gap-0 p-[2px_6px] justify-start items-start bg-[#F5F5F5] [outline:1px_solid_#1717171F] [outline-offset:-0.5px] rounded-[4px]"
-                >
-                  <div
-                    data-pencil-name="Label"
-                    className="text-[11px]/[normal] box-border text-[#737373] font-ds-ui font-medium text-left [white-space:nowrap]"
-                  >
-                    Question
-                  </div>
-                </div>
-                <div
-                  data-pencil-name="Text"
-                  className="box-border [flex:1_1_0] h-fit flex flex-col gap-[3px] justify-start items-start"
-                >
-                  <div
-                    data-pencil-name="Title"
-                    className="text-[14px]/[normal] box-border text-[#171717] font-ds-ui font-medium tracking-[-0.2px] text-left [white-space:nowrap]"
-                  >
-                    How do I split a shared expense?
-                  </div>
-                  <div
-                    data-pencil-name="Meta"
-                    className="text-[12px]/[normal] box-border text-[#A3A3A3] font-ds-ui font-normal text-left [white-space:nowrap]"
-                  >
-                    guest · Web · Chrome 131
-                  </div>
-                </div>
-                <div
-                  data-pencil-name="Status"
-                  className="box-border w-fit shrink-0 h-[22px] flex flex-row gap-[6px] p-[0px_8px] justify-start items-center bg-[#FFFFFF] [outline:1px_solid_#1717171F] [outline-offset:-0.5px] rounded-[999px]"
-                >
-                  <div
-                    data-pencil-name="Dot"
-                    className="box-border w-[6px] shrink-0 h-[6px] bg-[#266DF0] rounded-[50%]"
-                  ></div>
-                  <div
-                    data-pencil-name="Label"
-                    className="text-[11px]/[normal] box-border text-[#171717] font-ds-ui font-medium text-left [white-space:nowrap]"
-                  >
-                    Open
-                  </div>
-                </div>
-                <div
-                  data-pencil-name="Time"
-                  className="text-[11px]/[normal] box-border w-[28px] shrink-0 text-[#A3A3A3] font-ds-mono font-normal text-right"
-                >
-                  3h
-                </div>
-              </div>
-              <div
-                data-pencil-name="Chart labels overlap on small screens"
-                className="box-border w-[780px] h-[62.5px] shrink-0 flex flex-row gap-[14px] p-[14px_20px] justify-start items-center bg-[#FFFFFF00] [border-width:0px_0px_1px_0px] [border-style:solid] [border-color:#17171714] [margin:0px_0px_-0.5px_0px]"
-              >
-                <div
-                  data-pencil-name="Type"
-                  className="box-border w-fit shrink-0 h-fit flex flex-row gap-0 p-[2px_6px] justify-start items-start bg-[#FEF2F2] [outline:1px_solid_#00000014] [outline-offset:-0.5px] rounded-[4px]"
-                >
-                  <div
-                    data-pencil-name="Label"
-                    className="text-[11px]/[normal] box-border text-[#DA314A] font-ds-ui font-medium text-left [white-space:nowrap]"
-                  >
-                    Bug
-                  </div>
-                </div>
-                <div
-                  data-pencil-name="Text"
-                  className="box-border [flex:1_1_0] h-fit flex flex-col gap-[3px] justify-start items-start"
-                >
-                  <div
-                    data-pencil-name="Title"
-                    className="text-[14px]/[normal] box-border text-[#171717] font-ds-ui font-medium tracking-[-0.2px] text-left [white-space:nowrap]"
-                  >
-                    Chart labels overlap on small screens
-                  </div>
-                  <div
-                    data-pencil-name="Meta"
-                    className="text-[12px]/[normal] box-border text-[#A3A3A3] font-ds-ui font-normal text-left [white-space:nowrap]"
-                  >
-                    Bayu · iOS 18 · iPhone SE
-                  </div>
-                </div>
-                <div
-                  data-pencil-name="Status"
-                  className="box-border w-fit shrink-0 h-[22px] flex flex-row gap-[6px] p-[0px_8px] justify-start items-center bg-[#FFFFFF] [outline:1px_solid_#1717171F] [outline-offset:-0.5px] rounded-[999px]"
-                >
-                  <div
-                    data-pencil-name="Dot"
-                    className="box-border w-[6px] shrink-0 h-[6px] bg-[#16A34A] rounded-[50%]"
-                  ></div>
-                  <div
-                    data-pencil-name="Label"
-                    className="text-[11px]/[normal] box-border text-[#171717] font-ds-ui font-medium text-left [white-space:nowrap]"
-                  >
-                    Fixed
-                  </div>
-                </div>
-                <div
-                  data-pencil-name="Time"
-                  className="text-[11px]/[normal] box-border w-[28px] shrink-0 text-[#A3A3A3] font-ds-mono font-normal text-right"
-                >
-                  5h
-                </div>
-              </div>
-              <div
-                data-pencil-name="Category icons missing after update"
-                className="box-border w-[780px] h-[62.5px] shrink-0 flex flex-row gap-[14px] p-[14px_20px] justify-start items-center bg-[#FFFFFF00] [border-width:0px_0px_1px_0px] [border-style:solid] [border-color:#17171714] [margin:0px_0px_-0.5px_0px]"
-              >
-                <div
-                  data-pencil-name="Type"
-                  className="box-border w-fit shrink-0 h-fit flex flex-row gap-0 p-[2px_6px] justify-start items-start bg-[#FEF2F2] [outline:1px_solid_#00000014] [outline-offset:-0.5px] rounded-[4px]"
-                >
-                  <div
-                    data-pencil-name="Label"
-                    className="text-[11px]/[normal] box-border text-[#DA314A] font-ds-ui font-medium text-left [white-space:nowrap]"
-                  >
-                    Bug
-                  </div>
-                </div>
-                <div
-                  data-pencil-name="Text"
-                  className="box-border [flex:1_1_0] h-fit flex flex-col gap-[3px] justify-start items-start"
-                >
-                  <div
-                    data-pencil-name="Title"
-                    className="text-[14px]/[normal] box-border text-[#171717] font-ds-ui font-medium tracking-[-0.2px] text-left [white-space:nowrap]"
-                  >
-                    Category icons missing after update
-                  </div>
-                  <div
-                    data-pencil-name="Meta"
-                    className="text-[12px]/[normal] box-border text-[#A3A3A3] font-ds-ui font-normal text-left [white-space:nowrap]"
-                  >
-                    Sari · Android 13 · v2.3.9
-                  </div>
-                </div>
-                <div
-                  data-pencil-name="Status"
-                  className="box-border w-fit shrink-0 h-[22px] flex flex-row gap-[6px] p-[0px_8px] justify-start items-center bg-[#FFFFFF] [outline:1px_solid_#1717171F] [outline-offset:-0.5px] rounded-[999px]"
-                >
-                  <div
-                    data-pencil-name="Dot"
-                    className="box-border w-[6px] shrink-0 h-[6px] bg-[#16A34A] rounded-[50%]"
-                  ></div>
-                  <div
-                    data-pencil-name="Label"
-                    className="text-[11px]/[normal] box-border text-[#171717] font-ds-ui font-medium text-left [white-space:nowrap]"
-                  >
-                    Fixed
-                  </div>
-                </div>
-                <div
-                  data-pencil-name="Time"
-                  className="text-[11px]/[normal] box-border w-[28px] shrink-0 text-[#A3A3A3] font-ds-mono font-normal text-right"
-                >
-                  1d
-                </div>
-              </div>
-            </div>
-          </div>
-          <div
-            data-pencil-name="Agent Terminal"
-            className="box-border w-[540px] h-fit [box-shadow:0px_24px_60px_#17171740] absolute left-0 top-[564px] origin-top-left scale-[1.4444] sm:left-[740px] sm:top-[24px] sm:[scale:none] flex flex-col gap-0 justify-start items-start bg-[#0A0A0A] [outline:1px_solid_#FFFFFF1A] [outline-offset:-0.5px] rounded-[16px] overflow-hidden [z-index:1]"
-          >
-            <div
-              data-pencil-name="Terminal Bar"
-              className="box-border w-[540px] h-[39.5px] shrink-0 flex flex-row gap-[8px] p-[12px_16px] justify-start items-center [border-width:0px_0px_1px_0px] [border-style:solid] [border-color:#FFFFFF1A] [margin:0px_0px_-0.5px_0px]"
-            >
-              <svg
-                data-pencil-name="Icon"
-                data-icon-name="square-terminal"
-                data-icon-set="lucide"
-                viewBox="0 0 13.99993896484375 14"
-                preserveAspectRatio="xMidYMid meet"
-                xmlns="http://www.w3.org/2000/svg"
-                className="box-border w-[14px] shrink-0 h-[14px]"
-              >
-                <path
-                  d="M2.60449 1.20313q-0.50586 0.08545-0.87842 0.43749-0.36914 0.34863-0.50927 0.86475-0.02734 0.08545-0.02735 0.71436l-0.01367 3.78027 0.01367 3.78027q0 0.62891 0.02735 0.71436 0.14014 0.48877 0.46826 0.82031 0.33154 0.32813 0.82031 0.46826 0.08545 0.02734 0.71436 0.02735l3.78027 0.01367 3.78027-0.01367q0.62891 0 0.71436-0.02735 0.48877-0.14014 0.81689-0.46826 0.33154-0.33154 0.47168-0.82031 0.02734-0.08545 0.02735-0.71436l0.01367-3.78027-0.01367-3.78027q0-0.62891-0.02735-0.71436-0.12646-0.48877-0.458-0.81689-0.32813-0.33154-0.80323-0.47168l-0.14013-0.04102-4.32715 0q-4.3374 0-4.4502 0.02734z m8.70899 1.17578q0.2085 0.09912 0.30761 0.30761l0.04102 0.09912 0 8.42871-0.04102 0.09913q-0.14014 0.27685-0.43408 0.33496-0.09912 0.02734-4.18701 0.02734-4.08789 0-4.18701-0.02734-0.29395-0.05811-0.43408-0.33496l-0.04102-0.09913 0-8.42871 0.04102-0.09912q0.07178-0.14014 0.18798-0.229 0.11963-0.09229 0.25977-0.11963 0.08545 0 4.22803 0l4.15967 0 0.09912 0.04102z m-7.36573 1.13476q-0.19482 0.05469-0.32812 0.23242-0.1333 0.17432-0.11963 0.36914 0.01367 0.15381 0.08887 0.27344 0.07861 0.11963 0.41357 0.45459l0.40674 0.40674-0.38965 0.40674q-0.2666 0.25293-0.35205 0.35205-0.08203 0.0957-0.11279 0.16406-0.10938 0.23926-0.01367 0.46485 0.09912 0.22217 0.32128 0.32128 0.22559 0.0957 0.46485-0.01367 0.06836-0.03076 0.20166-0.15381 0.1333-0.12646 0.55371-0.54687l0.04102-0.04102q0.39307-0.39307 0.48876-0.50586 0.14014-0.15381 0.17432-0.22216 0.0376-0.07178 0.0376-0.21192l0-0.02734q0-0.14014-0.0376-0.2085-0.03418-0.07178-0.17432-0.22558-0.0957-0.11279-0.48876-0.50586l-0.04102-0.04102q-0.40674-0.42041-0.54688-0.54346-0.14014-0.12646-0.21191-0.1538-0.06836-0.03076-0.18115-0.04444-0.10938-0.01367-0.19483 0z m2.32422 3.5q-0.14014 0.04102-0.2666 0.16748-0.16748 0.15381-0.17432 0.37256-0.00684 0.21533 0.12647 0.39307 0.1333 0.17432 0.36914 0.21533 0.09912 0.01367 1.31592 0l1.23388 0 0.1128-0.04102q0.2085-0.11279 0.29053-0.32129 0.08545-0.21191 0.00683-0.42041-0.0752-0.21191-0.28369-0.3247l-0.09912-0.04102-1.28858-0.01367q-1.2749 0-1.34326 0.01367z"
-                  fill="#FFFFFFB3"
-                 />
-              </svg>
-              <div
-                data-pencil-name="Title"
-                className="text-[12px]/[normal] box-border text-[#FFFFFFB3] font-ds-mono font-normal text-left [white-space:nowrap]"
-              >
-                Claude Code · your-saas
-              </div>
-            </div>
-            <div
-              data-pencil-name="Terminal Body"
-              className="box-border w-full h-fit shrink-0 flex flex-col gap-[14px] p-[20px] justify-start items-start"
-            >
-              <div
-                data-pencil-name="Line"
-                className="text-[12.5px]/[19px] box-border w-full text-[#FFFFFF] font-ds-mono font-medium text-left"
-              >
-                &gt; fix the newest bug from users
-              </div>
-              <div
-                data-pencil-name="saidloop.list_open_feedback()"
-                className="box-border w-full h-fit shrink-0 flex flex-col gap-[4px] justify-start items-start"
-              >
-                <div
-                  data-pencil-name="Head"
-                  className="box-border w-fit h-fit shrink-0 flex flex-row gap-[8px] justify-start items-center"
-                >
-                  <div
-                    data-pencil-name="Bullet"
-                    className="box-border w-[7px] shrink-0 h-[7px] bg-[#737373] rounded-[50%]"
-                  ></div>
-                  <div
-                    data-pencil-name="Tool"
-                    className="text-[12.5px]/[normal] box-border text-[#FFFFFF] font-ds-mono font-medium text-left [white-space:nowrap]"
-                  >
-                    saidloop.list_open_feedback()
-                  </div>
-                </div>
-                <div
-                  data-pencil-name="Detail"
-                  className="box-border w-full h-fit shrink-0 flex flex-row gap-0 p-[0px_0px_0px_15px] justify-start items-start"
-                >
-                  <div
-                    data-pencil-name="Line"
-                    className="text-[12.5px]/[19px] box-border [flex:1_1_0] text-[#FFFFFF8C] font-ds-mono font-normal text-left"
-                  >
-                    3 open bugs · newest #142 from Rina, 2 min ago
-                  </div>
-                </div>
-              </div>
-              <div
-                data-pencil-name="saidloop.get_feedback_context(142)"
-                className="box-border w-full h-fit shrink-0 flex flex-col gap-[4px] justify-start items-start"
-              >
-                <div
-                  data-pencil-name="Head"
-                  className="box-border w-fit h-fit shrink-0 flex flex-row gap-[8px] justify-start items-center"
-                >
-                  <div
-                    data-pencil-name="Bullet"
-                    className="box-border w-[7px] shrink-0 h-[7px] bg-[#737373] rounded-[50%]"
-                  ></div>
-                  <div
-                    data-pencil-name="Tool"
-                    className="text-[12.5px]/[normal] box-border text-[#FFFFFF] font-ds-mono font-medium text-left [white-space:nowrap]"
-                  >
-                    saidloop.get_feedback_context(142)
-                  </div>
-                </div>
-                <div
-                  data-pencil-name="Detail"
-                  className="box-border w-full h-fit shrink-0 flex flex-row gap-0 p-[0px_0px_0px_15px] justify-start items-start"
-                >
-                  <div
-                    data-pencil-name="Line"
-                    className="text-[12.5px]/[19px] box-border [flex:1_1_0] text-[#FFFFFF8C] font-ds-mono font-normal text-left"
-                  >
-                    Filter doesn't refresh after changing dates
-                    <br />
-                    Safari 18 · /transactions?range=7d · v2.4.1 · screenshot attached
-                    <br />
-                    Sentry: TypeError in useFilteredTransactions
-                  </div>
-                </div>
-              </div>
-              <div
-                data-pencil-name="Edit src/transactions/useFilter.ts"
-                className="box-border w-full h-fit shrink-0 flex flex-col gap-[4px] justify-start items-start"
-              >
-                <div
-                  data-pencil-name="Head"
-                  className="box-border w-fit h-fit shrink-0 flex flex-row gap-[8px] justify-start items-center"
-                >
-                  <div
-                    data-pencil-name="Bullet"
-                    className="box-border w-[7px] shrink-0 h-[7px] bg-[#737373] rounded-[50%]"
-                  ></div>
-                  <div
-                    data-pencil-name="Tool"
-                    className="text-[12.5px]/[normal] box-border text-[#FFFFFF] font-ds-mono font-medium text-left [white-space:nowrap]"
-                  >
-                    Edit src/transactions/useFilter.ts
-                  </div>
-                </div>
-                <div
-                  data-pencil-name="Detail"
-                  className="box-border w-full h-fit shrink-0 flex flex-row gap-0 p-[0px_0px_0px_15px] justify-start items-start"
-                >
-                  <div
-                    data-pencil-name="Line"
-                    className="text-[12.5px]/[19px] box-border [flex:1_1_0] text-[#FFFFFF8C] font-ds-mono font-normal text-left"
-                  >
-                    +4 −1 re-run query when dateRange changes
-                  </div>
-                </div>
-              </div>
-              <div
-                data-pencil-name="saidloop.mark_fixed(142)"
-                className="box-border w-full h-fit shrink-0 flex flex-col gap-[4px] justify-start items-start"
-              >
-                <div
-                  data-pencil-name="Head"
-                  className="box-border w-fit h-fit shrink-0 flex flex-row gap-[8px] justify-start items-center"
-                >
-                  <div
-                    data-pencil-name="Bullet"
-                    className="box-border w-[7px] shrink-0 h-[7px] bg-[#22C55E] rounded-[50%]"
-                  ></div>
-                  <div
-                    data-pencil-name="Tool"
-                    className="text-[12.5px]/[normal] box-border text-[#FFFFFF] font-ds-mono font-medium text-left [white-space:nowrap]"
-                  >
-                    saidloop.mark_fixed(142)
-                  </div>
-                </div>
-                <div
-                  data-pencil-name="Detail"
-                  className="box-border w-full h-fit shrink-0 flex flex-row gap-0 p-[0px_0px_0px_15px] justify-start items-start"
-                >
-                  <div
-                    data-pencil-name="Line"
-                    className="text-[12.5px]/[19px] box-border [flex:1_1_0] text-[#FFFFFF8C] font-ds-mono font-normal text-left"
-                  >
-                    note: "Filters now refresh when you change dates."
-                    <br />
-                    → 3 reporters notified by email and in-app banner
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-          <div
-            data-pencil-name="Reporter Notified"
-            className="box-border w-[340px] h-fit [box-shadow:0px_16px_40px_#1717171F,_0px_4px_8px_#1717170F] absolute left-[40px] top-[382px] sm:top-[430px] flex flex-col gap-[10px] p-[16px] justify-start items-start bg-[#FFFFFF] [outline:1px_solid_#17171714] [outline-offset:-0.5px] rounded-[12px] [z-index:2]"
-          >
-            <div
-              data-pencil-name="Head"
-              className="box-border w-full h-fit shrink-0 flex flex-row gap-[10px] justify-start items-center"
-            >
-              <div
-                data-pencil-name="Icon Wrap"
-                className="box-border w-[28px] shrink-0 h-[28px] flex flex-row gap-0 justify-center items-center bg-[#F0FDF4] rounded-[999px]"
-              >
-                <svg
-                  data-pencil-name="Icon"
-                  data-icon-name="check"
-                  data-icon-set="lucide"
-                  viewBox="0 0 13.99993896484375 14"
-                  preserveAspectRatio="xMidYMid meet"
-                  xmlns="http://www.w3.org/2000/svg"
-                  className="box-border w-[14px] shrink-0 h-[14px]"
-                >
-                  <path
-                    d="M11.48096 2.95313q-0.07178 0.01367-0.12989 0.0581-0.05469 0.04102-3.07617 3.06592l-3.0249 3.00781-1.28857-1.28857q-1.28857-1.28516-1.38086-1.32618-0.08887-0.04443-0.22217-0.04443-0.1333 0-0.23242 0.0376-0.0957 0.03418-0.18799 0.11279-0.08887 0.0752-0.1333 0.1709-0.02734 0.07178-0.03418 0.11279-0.00684 0.04102-0.00684 0.14014l0 0.04102q-0.01367 0.11279 0.04102 0.19824 0.07178 0.10938 0.36572 0.40332 0.19482 0.21191 0.96729 0.98096l1.49707 1.48339q0.28027 0.2666 0.38964 0.33838 0.07178 0.05469 0.18457 0.04102l0.09571 0.01367q0.07178 0 0.14013-0.02734 0.08545-0.07178 0.32129-0.28711 0.23926-0.21875 0.79981-0.76221l2.2832-2.2832q2.08496-2.09863 2.7002-2.71387 0.61524-0.61865 0.64599-0.68701 0.04102-0.08545 0.04102-0.23926 0-0.09912-0.00684-0.14014-0.00684-0.04102-0.03418-0.11279-0.04443-0.08203-0.13672-0.16406-0.08887-0.08545-0.18115-0.11963-0.08887-0.0376-0.20849-0.0376-0.11963 0-0.18799 0.02734z"
-                    fill="#16A34A"
-                   />
-                </svg>
-              </div>
-              <div
-                data-pencil-name="Text"
-                className="box-border [flex:1_1_0] h-fit flex flex-col gap-[1px] justify-start items-start"
-              >
-                <div
-                  data-pencil-name="Title"
-                  className="text-[13px]/[normal] box-border text-[#171717] font-ds-ui font-semibold text-left [white-space:nowrap]"
-                >
-                  Your report was fixed
-                </div>
-                <div
-                  data-pencil-name="Meta"
-                  className="text-[11px]/[normal] box-border text-[#A3A3A3] font-ds-ui font-normal text-left [white-space:nowrap]"
-                >
-                  Your SaaS · just now
-                </div>
-              </div>
-            </div>
-            <div
-              data-pencil-name="Body"
-              className="text-[13px]/[19px] box-border w-full text-[#737373] font-ds-ui font-normal text-left"
-            >
-              Hi Rina, filters now refresh when you change dates. Thanks for reporting it!
-            </div>
-          </div>
-            </div>
-          </div>
+          <HeroInteractiveDemo />
         </div>
       </section>
       <section
@@ -1489,379 +955,7 @@ export function LandingPageDesign({ onJoinWaitlist }: Props) {
             </div>
           </div>
         </div>
-        <div
-          data-pencil-name="Steps"
-          className="box-border w-full h-fit shrink-0 grid grid-cols-1 sm:grid-cols-2 xl:flex xl:flex-row gap-0 justify-start items-stretch bg-[#FFFFFF] [outline:1px_solid_#17171714] [outline-offset:-0.5px] rounded-[16px] overflow-hidden"
-        >
-          <div
-            data-pencil-name="Step 01"
-            className="box-border [flex:1_1_0] h-auto min-[1440px]:h-fit flex flex-col gap-[20px] p-[28px] justify-start items-start bg-[#FFFFFF00]"
-          >
-            <div
-              data-pencil-name="Top"
-              className="box-border w-full h-fit shrink-0 flex flex-row gap-0 justify-between items-center"
-            >
-              <div
-                data-pencil-name="Icon Tile"
-                className="box-border w-[36px] shrink-0 h-[36px] flex flex-row gap-0 justify-center items-center bg-[#F5F5F5] rounded-[10px]"
-              >
-                <svg
-                  data-pencil-name="Icon"
-                  data-icon-name="message-square-warning"
-                  data-icon-set="lucide"
-                  viewBox="0 0 13.99993896484375 14"
-                  preserveAspectRatio="xMidYMid meet"
-                  xmlns="http://www.w3.org/2000/svg"
-                  className="box-border w-[18px] shrink-0 h-[18px]"
-                >
-                  <path
-                    d="M1.97559 1.20313q-0.39307 0.08545-0.71778 0.33837-0.32129 0.24951-0.50244 0.61524-0.12646 0.28027-0.16748 0.58789-0.01367 0.16748 0 5.01074l0 4.17334q0.01367 0.68359 0.02734 0.75537 0.11279 0.33496 0.37256 0.5332 0.25977 0.19482 0.58106 0.19483 0.23584 0 0.46142-0.11279 0.09912-0.04101 0.22217-0.16065 0.12646-0.11963 0.65967-0.63574 0.7417-0.7417 0.82715-0.78613l0.08203-0.04102 8.09375-0.01367 0.16748-0.04102q0.25293-0.07178 0.44092-0.18115 0.18799-0.11279 0.36914-0.29394 0.18457-0.18457 0.29394-0.37256 0.11279-0.18799 0.18457-0.44092l0.04102-0.16748 0.01367-6.29932q-0.01367-0.81348-0.02734-1.08008-0.01367-0.19482-0.04102-0.33496-0.14014-0.4751-0.50586-0.81006-0.3623-0.33838-0.84082-0.4375-0.10938-0.02734-0.81006-0.02734l-4.21435 0-4.17334 0q-0.72803 0.01367-0.8374 0.02734z m9.78564 1.14843q0.30762 0.04102 0.43408 0.32129l0.04102 0.09912 0 7.28028-0.02735 0.08544q-0.12646 0.24951-0.35205 0.33497-0.05469 0.01367-4.10156 0.02734l-4.02978 0.01367-0.15723 0.02735q-0.13672 0.04443-0.26318 0.09912-0.21191 0.08545-0.36573 0.21191-0.15381 0.12305-0.60156 0.58447l-0.58789 0.57422 0.01367-9.23877 0.04102-0.09912q0.05811-0.12646 0.16748-0.21533 0.11279-0.09229 0.23242-0.11279 0.11963-0.02051 4.78174-0.02051 4.66211 0 4.7749 0.02734z m-4.90137 1.16211q-0.12646 0.02734-0.23925 0.1333-0.10938 0.10596-0.16749 0.23242-0.02734 0.06836-0.02734 0.24952l0 1.12109 0 1.12109q0 0.18115 0.02734 0.24952 0.08545 0.21191 0.29395 0.3247 0.09912 0.04102 0.25293 0.04102 0.15381 0 0.25293-0.04102 0.2085-0.11279 0.29394-0.3247 0.02734-0.06836 0.02735-0.24952l0-1.12109 0-1.12109q0-0.18115-0.02735-0.24952-0.08545-0.19824-0.28369-0.30078-0.19482-0.10596-0.40332-0.06494z m-0.01367 4.67578q-0.25293 0.08545-0.37939 0.30762-0.04102 0.08545-0.04102 0.23926 0 0.15381 0.03418 0.23926 0.0376 0.08203 0.1333 0.18115 0.15381 0.15381 0.3999 0.16748 0.24609 0.01367 0.42041-0.16065 0.17432-0.17432 0.17432-0.41357 0-0.23926-0.16748-0.3999-0.16748-0.16064-0.39307-0.17432-0.14014 0-0.18115 0.01367z"
-                    fill="#171717"
-                   />
-                </svg>
-              </div>
-              <div
-                data-pencil-name="Num"
-                className="text-[12px]/[normal] box-border text-[#A3A3A3] font-ds-mono font-normal text-left [white-space:nowrap]"
-              >
-                01
-              </div>
-            </div>
-            <div
-              data-pencil-name="Text"
-              className="box-border w-full h-fit shrink-0 flex flex-col gap-[8px] justify-start items-start"
-            >
-              <div
-                data-pencil-name="Title"
-                className="text-[18px]/[normal] box-border text-[#171717] font-ds-sans font-semibold tracking-[-0.36px] text-left [white-space:nowrap]"
-              >
-                Users report in context
-              </div>
-              <div
-                data-pencil-name="Desc"
-                className="text-[14px]/[21px] box-border w-full text-[#737373] font-ds-sans font-normal tracking-[-0.2px] text-left"
-              >
-                A Report button on web, a shake on mobile. Screenshot, device, app version, route
-                and user id are attached automatically.
-              </div>
-            </div>
-            <div
-              data-pencil-name="Chips"
-              className="box-border w-full h-fit shrink-0 flex flex-row gap-[6px] justify-start items-start"
-            >
-              <div
-                data-pencil-name="Bug"
-                className="box-border w-fit shrink-0 h-fit flex flex-row gap-0 p-[3px_7px] justify-start items-start bg-[#F5F5F5] [outline:1px_solid_#17171714] [outline-offset:-0.5px] rounded-[4px]"
-              >
-                <div
-                  data-pencil-name="Label"
-                  className="text-[11px]/[normal] box-border text-[#737373] font-ds-ui font-medium text-left [white-space:nowrap]"
-                >
-                  Bug
-                </div>
-              </div>
-              <div
-                data-pencil-name="Idea"
-                className="box-border w-fit shrink-0 h-fit flex flex-row gap-0 p-[3px_7px] justify-start items-start bg-[#F5F5F5] [outline:1px_solid_#17171714] [outline-offset:-0.5px] rounded-[4px]"
-              >
-                <div
-                  data-pencil-name="Label"
-                  className="text-[11px]/[normal] box-border text-[#737373] font-ds-ui font-medium text-left [white-space:nowrap]"
-                >
-                  Idea
-                </div>
-              </div>
-              <div
-                data-pencil-name="Question"
-                className="box-border w-fit shrink-0 h-fit flex flex-row gap-0 p-[3px_7px] justify-start items-start bg-[#F5F5F5] [outline:1px_solid_#17171714] [outline-offset:-0.5px] rounded-[4px]"
-              >
-                <div
-                  data-pencil-name="Label"
-                  className="text-[11px]/[normal] box-border text-[#737373] font-ds-ui font-medium text-left [white-space:nowrap]"
-                >
-                  Question
-                </div>
-              </div>
-            </div>
-          </div>
-          <div
-            data-pencil-name="Step 02"
-            className="box-border [flex:1_1_0] h-auto min-[1440px]:h-[266px] flex flex-col gap-[20px] p-[28px] justify-start items-start bg-[#FFFFFF00] [border-width:1px_0px_0px_0px] sm:[border-width:0px_0px_0px_1px] [border-style:solid] [border-color:#17171714] xl:[margin:0px_0px_0px_-0.5px] w-full xl:w-[319.5px]"
-          >
-            <div
-              data-pencil-name="Top"
-              className="box-border w-full h-fit shrink-0 flex flex-row gap-0 justify-between items-center"
-            >
-              <div
-                data-pencil-name="Icon Tile"
-                className="box-border w-[36px] shrink-0 h-[36px] flex flex-row gap-0 justify-center items-center bg-[#F5F5F5] rounded-[10px]"
-              >
-                <svg
-                  data-pencil-name="Icon"
-                  data-icon-name="inbox"
-                  data-icon-set="lucide"
-                  viewBox="0 0 13.99993896484375 14"
-                  preserveAspectRatio="xMidYMid meet"
-                  xmlns="http://www.w3.org/2000/svg"
-                  className="box-border w-[18px] shrink-0 h-[18px]"
-                >
-                  <path
-                    d="M3.9751 1.76367q-0.34863 0.05469-0.68018 0.25977-0.32813 0.20166-0.50928 0.48193-0.09912 0.14014-1.13476 2.22852-1.03564 2.08496-1.05615 2.16357-0.02051 0.0752-0.00684 1.96533l0 1.59619q0.01367 0.32129 0.02734 0.40332 0.12646 0.5332 0.50928 0.89893 0.38623 0.36231 0.91944 0.46143 0.16748 0.02734 4.95605 0.02734 4.78857 0 4.95605-0.02734 0.5332-0.09912 0.91602-0.46143 0.38623-0.36572 0.5127-0.89893 0.01367-0.08203 0.02734-0.40332l0-1.59619q0.01367-1.89014-0.00684-1.96533-0.02051-0.07861-1.05615-2.16357-1.03564-2.08838-1.12109-2.21485-0.19482-0.29395-0.53321-0.50244-0.33496-0.21191-0.68359-0.25293-0.14014-0.01367-3.0249-0.01367-2.88477 0-3.01123 0.01367z m6.00537 1.18945q0.09912 0.04443 0.18457 0.12647 0.06836 0.05811 0.19482 0.3042 0.12646 0.24268 0.71436 1.39111 0.81006 1.62354 0.81006 1.63721 0 0.01367-1.32959 0.01367l-1.16211 0q-0.19482 0-0.28028 0.0376-0.08203 0.03418-0.16064 0.10596-0.0752 0.06836-0.58105 0.8374l-0.51612 0.76904-1.70898 0-0.51612-0.76904q-0.50586-0.76904-0.58447-0.8374-0.0752-0.07178-0.16064-0.10596-0.08203-0.0376-0.27686-0.0376l-1.16211 0q-1.33301 0-1.33301-0.01367 0-0.01367 0.81348-1.63721 0.58789-1.14844 0.71436-1.39111 0.12646-0.24609 0.19482-0.3042 0.08545-0.08203 0.16065-0.10938 0.07861-0.03076 0.47168-0.04443l2.53271 0 2.53271 0q0.37939 0 0.44776 0.02735z m-5.10986 5.39014q0.50586 0.76904 0.58105 0.84082 0.07861 0.06836 0.16064 0.10596 0.08545 0.03418 0.26661 0.03418l1.12109 0 1.12109 0q0.18115 0 0.26319-0.03418 0.08545-0.0376 0.16064-0.10596 0.07861-0.07178 0.58447-0.84082l0.51612-0.76904 2.60449 0-0.01367 3.07959-0.04102 0.09912q-0.11279 0.2085-0.3247 0.29395l-0.09571 0.02734-9.5498 0-0.09571-0.02734q-0.21191-0.08545-0.3247-0.29395l-0.04102-0.09912-0.01367-3.07959 2.60449 0 0.51612 0.76904z"
-                    fill="#171717"
-                   />
-                </svg>
-              </div>
-              <div
-                data-pencil-name="Num"
-                className="text-[12px]/[normal] box-border text-[#A3A3A3] font-ds-mono font-normal text-left [white-space:nowrap]"
-              >
-                02
-              </div>
-            </div>
-            <div
-              data-pencil-name="Text"
-              className="box-border w-full h-fit shrink-0 flex flex-col gap-[8px] justify-start items-start"
-            >
-              <div
-                data-pencil-name="Title"
-                className="text-[18px]/[normal] box-border text-[#171717] font-ds-sans font-semibold tracking-[-0.36px] text-left [white-space:nowrap]"
-              >
-                You triage in one inbox
-              </div>
-              <div
-                data-pencil-name="Desc"
-                className="text-[14px]/[21px] box-border w-full text-[#737373] font-ds-sans font-normal tracking-[-0.2px] text-left"
-              >
-                Filter by type, status and platform. Merge duplicates so one ticket carries every
-                reporter. Sentry and PostHog context inline.
-              </div>
-            </div>
-            <div
-              data-pencil-name="Chips"
-              className="box-border w-full h-fit shrink-0 flex flex-row gap-[6px] justify-start items-start"
-            >
-              <div
-                data-pencil-name="3 reporters"
-                className="box-border w-fit shrink-0 h-fit flex flex-row gap-0 p-[3px_7px] justify-start items-start bg-[#F5F5F5] [outline:1px_solid_#17171714] [outline-offset:-0.5px] rounded-[4px]"
-              >
-                <div
-                  data-pencil-name="Label"
-                  className="text-[11px]/[normal] box-border text-[#737373] font-ds-ui font-medium text-left [white-space:nowrap]"
-                >
-                  3 reporters
-                </div>
-              </div>
-              <div
-                data-pencil-name="Sentry"
-                className="box-border w-fit shrink-0 h-fit flex flex-row gap-0 p-[3px_7px] justify-start items-start bg-[#F5F5F5] [outline:1px_solid_#17171714] [outline-offset:-0.5px] rounded-[4px]"
-              >
-                <div
-                  data-pencil-name="Label"
-                  className="text-[11px]/[normal] box-border text-[#737373] font-ds-ui font-medium text-left [white-space:nowrap]"
-                >
-                  Sentry
-                </div>
-              </div>
-              <div
-                data-pencil-name="Replay"
-                className="box-border w-fit shrink-0 h-fit flex flex-row gap-0 p-[3px_7px] justify-start items-start bg-[#F5F5F5] [outline:1px_solid_#17171714] [outline-offset:-0.5px] rounded-[4px]"
-              >
-                <div
-                  data-pencil-name="Label"
-                  className="text-[11px]/[normal] box-border text-[#737373] font-ds-ui font-medium text-left [white-space:nowrap]"
-                >
-                  Replay
-                </div>
-              </div>
-            </div>
-          </div>
-          <div
-            data-pencil-name="Step 03"
-            className="box-border [flex:1_1_0] h-auto min-[1440px]:h-[272px] flex flex-col gap-[20px] p-[28px] justify-start items-start bg-[#FFFFFF00] [border-width:1px_0px_0px_0px] xl:[border-width:0px_0px_0px_1px] [border-style:solid] [border-color:#17171714] xl:[margin:0px_0px_0px_-0.5px] w-full xl:w-[319.5px]"
-          >
-            <div
-              data-pencil-name="Top"
-              className="box-border w-full h-fit shrink-0 flex flex-row gap-0 justify-between items-center"
-            >
-              <div
-                data-pencil-name="Icon Tile"
-                className="box-border w-[36px] shrink-0 h-[36px] flex flex-row gap-0 justify-center items-center bg-[#F5F5F5] rounded-[10px]"
-              >
-                <svg
-                  data-pencil-name="Icon"
-                  data-icon-name="square-terminal"
-                  data-icon-set="lucide"
-                  viewBox="0 0 13.99993896484375 14"
-                  preserveAspectRatio="xMidYMid meet"
-                  xmlns="http://www.w3.org/2000/svg"
-                  className="box-border w-[18px] shrink-0 h-[18px]"
-                >
-                  <path
-                    d="M2.60449 1.20313q-0.50586 0.08545-0.87842 0.43749-0.36914 0.34863-0.50927 0.86475-0.02734 0.08545-0.02735 0.71436l-0.01367 3.78027 0.01367 3.78027q0 0.62891 0.02735 0.71436 0.14014 0.48877 0.46826 0.82031 0.33154 0.32813 0.82031 0.46826 0.08545 0.02734 0.71436 0.02735l3.78027 0.01367 3.78027-0.01367q0.62891 0 0.71436-0.02735 0.48877-0.14014 0.81689-0.46826 0.33154-0.33154 0.47168-0.82031 0.02734-0.08545 0.02735-0.71436l0.01367-3.78027-0.01367-3.78027q0-0.62891-0.02735-0.71436-0.12646-0.48877-0.458-0.81689-0.32813-0.33154-0.80323-0.47168l-0.14013-0.04102-4.32715 0q-4.3374 0-4.4502 0.02734z m8.70899 1.17578q0.2085 0.09912 0.30761 0.30761l0.04102 0.09912 0 8.42871-0.04102 0.09913q-0.14014 0.27685-0.43408 0.33496-0.09912 0.02734-4.18701 0.02734-4.08789 0-4.18701-0.02734-0.29395-0.05811-0.43408-0.33496l-0.04102-0.09913 0-8.42871 0.04102-0.09912q0.07178-0.14014 0.18798-0.229 0.11963-0.09229 0.25977-0.11963 0.08545 0 4.22803 0l4.15967 0 0.09912 0.04102z m-7.36573 1.13476q-0.19482 0.05469-0.32812 0.23242-0.1333 0.17432-0.11963 0.36914 0.01367 0.15381 0.08887 0.27344 0.07861 0.11963 0.41357 0.45459l0.40674 0.40674-0.38965 0.40674q-0.2666 0.25293-0.35205 0.35205-0.08203 0.0957-0.11279 0.16406-0.10938 0.23926-0.01367 0.46485 0.09912 0.22217 0.32128 0.32128 0.22559 0.0957 0.46485-0.01367 0.06836-0.03076 0.20166-0.15381 0.1333-0.12646 0.55371-0.54687l0.04102-0.04102q0.39307-0.39307 0.48876-0.50586 0.14014-0.15381 0.17432-0.22216 0.0376-0.07178 0.0376-0.21192l0-0.02734q0-0.14014-0.0376-0.2085-0.03418-0.07178-0.17432-0.22558-0.0957-0.11279-0.48876-0.50586l-0.04102-0.04102q-0.40674-0.42041-0.54688-0.54346-0.14014-0.12646-0.21191-0.1538-0.06836-0.03076-0.18115-0.04444-0.10938-0.01367-0.19483 0z m2.32422 3.5q-0.14014 0.04102-0.2666 0.16748-0.16748 0.15381-0.17432 0.37256-0.00684 0.21533 0.12647 0.39307 0.1333 0.17432 0.36914 0.21533 0.09912 0.01367 1.31592 0l1.23388 0 0.1128-0.04102q0.2085-0.11279 0.29053-0.32129 0.08545-0.21191 0.00683-0.42041-0.0752-0.21191-0.28369-0.3247l-0.09912-0.04102-1.28858-0.01367q-1.2749 0-1.34326 0.01367z"
-                    fill="#171717"
-                   />
-                </svg>
-              </div>
-              <div
-                data-pencil-name="Num"
-                className="text-[12px]/[normal] box-border text-[#A3A3A3] font-ds-mono font-normal text-left [white-space:nowrap]"
-              >
-                03
-              </div>
-            </div>
-            <div
-              data-pencil-name="Text"
-              className="box-border w-full h-fit shrink-0 flex flex-col gap-[8px] justify-start items-start"
-            >
-              <div
-                data-pencil-name="Title"
-                className="text-[18px]/[normal] box-border text-[#171717] font-ds-sans font-semibold tracking-[-0.36px] text-left [white-space:nowrap]"
-              >
-                Your agent fixes it
-              </div>
-              <div
-                data-pencil-name="Desc"
-                className="text-[14px]/[21px] box-border w-full text-[#737373] font-ds-sans font-normal tracking-[-0.2px] text-left"
-              >
-                Cursor or Claude Code reads open reports over MCP, pulls full context, finds the
-                root cause and edits the code.
-              </div>
-            </div>
-            <div
-              data-pencil-name="Chips"
-              className="box-border w-full h-fit shrink-0 flex flex-col gap-[6px] justify-start items-start"
-            >
-              <div
-                data-pencil-name="list_open_feedback"
-                className="box-border w-fit h-fit shrink-0 flex flex-row gap-0 p-[3px_7px] justify-start items-start bg-[#F5F5F5] [outline:1px_solid_#17171714] [outline-offset:-0.5px] rounded-[4px]"
-              >
-                <div
-                  data-pencil-name="Label"
-                  className="text-[11px]/[normal] box-border text-[#737373] font-ds-mono font-medium text-left [white-space:nowrap]"
-                >
-                  list_open_feedback
-                </div>
-              </div>
-              <div
-                data-pencil-name="get_feedback_context"
-                className="box-border w-fit h-fit shrink-0 flex flex-row gap-0 p-[3px_7px] justify-start items-start bg-[#F5F5F5] [outline:1px_solid_#17171714] [outline-offset:-0.5px] rounded-[4px]"
-              >
-                <div
-                  data-pencil-name="Label"
-                  className="text-[11px]/[normal] box-border text-[#737373] font-ds-mono font-medium text-left [white-space:nowrap]"
-                >
-                  get_feedback_context
-                </div>
-              </div>
-            </div>
-          </div>
-          <div
-            data-pencil-name="Step 04"
-            className="box-border [flex:1_1_0] h-auto min-[1440px]:h-[245px] flex flex-col gap-[20px] p-[28px] justify-start items-start bg-[#FAFAFA] [border-width:1px_0px_0px_0px] sm:[border-width:1px_0px_0px_1px] xl:[border-width:0px_0px_0px_1px] [border-style:solid] [border-color:#17171714] xl:[margin:0px_0px_0px_-0.5px] w-full xl:w-[319.5px]"
-          >
-            <div
-              data-pencil-name="Top"
-              className="box-border w-full h-fit shrink-0 flex flex-row gap-0 justify-between items-center"
-            >
-              <div
-                data-pencil-name="Icon Tile"
-                className="box-border w-[36px] shrink-0 h-[36px] flex flex-row gap-0 justify-center items-center bg-[#171717] rounded-[10px]"
-              >
-                <svg
-                  data-pencil-name="Icon"
-                  data-icon-name="bell-ring"
-                  data-icon-set="lucide"
-                  viewBox="0 0 13.99993896484375 14"
-                  preserveAspectRatio="xMidYMid meet"
-                  xmlns="http://www.w3.org/2000/svg"
-                  className="box-border w-[18px] shrink-0 h-[18px]"
-                >
-                  <path
-                    d="M2.21143 0.60156q-0.15381 0.02734-0.2461 0.1128-0.08887 0.08203-0.25635 0.34863-0.51953 0.77246-0.78613 1.57226-0.26318 0.79639-0.33496 1.6919-0.01367 0.33496 0.01367 0.48193 0.02734 0.14697 0.15381 0.25977 0.19824 0.19482 0.46143 0.17431 0.2666-0.02051 0.42041-0.24609 0.11279-0.15381 0.11279-0.3623 0-0.39307 0.08203-0.8545 0.08545-0.46143 0.22559-0.85449 0.08545-0.22217 0.25976-0.57764 0.17432-0.35889 0.31446-0.5708l0.19482-0.29394q0.04443-0.06836 0.07178-0.18115 0.05469-0.19482-0.0376-0.37598-0.08887-0.18457-0.27002-0.27344-0.18115-0.09229-0.39307-0.05127l0.01368 0z m4.54931 0q-0.62891 0.02734-1.22363 0.25293-0.59473 0.22217-1.0835 0.62891-0.63232 0.50586-1.03222 1.22705-0.39648 0.72119-0.48194 1.51758-0.01367 0.16748-0.03418 0.70068-0.02051 0.52979-0.0581 0.86817-0.03418 0.33496-0.12988 0.68359-0.09912 0.43408-0.28028 0.78613-0.14014 0.30762-0.29394 0.51953-0.15381 0.2085-0.50586 0.58448-0.22217 0.25293-0.30762 0.38623-0.08203 0.1333-0.12647 0.31445-0.04102 0.14014-0.02734 0.32471 0.01367 0.18115 0.05469 0.30761 0.1709 0.46143 0.60498 0.66993l0.04101 0.02734q0.09912 0.0581 0.28028 0.07178 0.23584 0.01367 1.04931 0.02734l7.5879 0q0.81348-0.01367 1.04931-0.02734 0.18115-0.01367 0.28027-0.07178l0.04102-0.02734q0.43408-0.2085 0.60498-0.66993 0.04102-0.12646 0.05469-0.30761 0.01367-0.18457-0.02735-0.32471-0.04443-0.18115-0.12988-0.32129-0.08203-0.14014-0.3042-0.37939-0.35205-0.37598-0.50586-0.58448-0.15381-0.21191-0.29394-0.51953-0.16748-0.33496-0.2666-0.69726-0.0957-0.36572-0.14014-0.72803-0.04102-0.36572-0.06836-0.9126-0.01367-0.72803-0.08545-1.04932-0.2085-1.08008-0.93652-1.9038-0.72803-0.82715-1.76367-1.1792-0.7417-0.23584-1.54151-0.19483z m4.80225-0.01367q-0.23584 0.04102-0.37598 0.25977-0.14014 0.21533-0.08545 0.45459 0.02734 0.11279 0.07178 0.18115l0.19482 0.29394q0.14014 0.21191 0.31446 0.5708 0.17432 0.35547 0.25976 0.57764 0.14014 0.39307 0.22217 0.85449 0.08545 0.46143 0.08545 0.8545 0 0.2085 0.11279 0.3623 0.15381 0.22559 0.417 0.24609 0.2666 0.02051 0.46484-0.17431 0.12646-0.11279 0.15381-0.25977 0.02734-0.14697 0.01367-0.48193-0.07178-0.89551-0.34521-1.6919-0.27002-0.7998-0.77588-1.57226-0.16748-0.2666-0.26661-0.34863-0.0957-0.08545-0.24951-0.1128l-0.11279-0.02734-0.09912 0.02734 0-0.01367z m-4.11524 1.20313q0.46143 0.07178 0.88184 0.28369 0.42041 0.2085 0.7417 0.55713 0.46143 0.46143 0.67334 1.06298 0.0957 0.25293 0.12988 0.49219 0.0376 0.23584 0.05127 0.7417 0.01367 0.58789 0.06836 1.01514 0.05811 0.42725 0.15723 0.84765 0.16748 0.68359 0.46826 1.2168 0.30078 0.5332 0.84766 1.12109l0.19482 0.19483-9.32422 0 0.19482-0.19483q0.54688-0.58789 0.84766-1.12109 0.30078-0.5332 0.46826-1.2168 0.09912-0.42041 0.15381-0.84765 0.05811-0.42725 0.07861-1.01514 0.02051-0.58789 0.06836-0.875 0.05127-0.28711 0.21192-0.63574 0.16064-0.35205 0.46142-0.68701 0.30078-0.33838 0.63575-0.54688 0.60498-0.36572 1.333-0.42041 0.08203-0.01367 0.31104 0 0.23242 0.01367 0.34521 0.02735z m-1.6372 9.89843q-0.22559 0.08545-0.33155 0.28028-0.10254 0.19482-0.04785 0.42041 0.01367 0.08545 0.11963 0.24609 0.10596 0.16065 0.21875 0.27344 0.50244 0.50244 1.23047 0.50244 0.72803 0 1.23047-0.50244 0.11279-0.11279 0.21875-0.27344 0.10596-0.16064 0.11963-0.24609 0.05469-0.19482-0.0376-0.38282-0.08887-0.19141-0.27002-0.29052-0.08545-0.04102-0.25293-0.04102-0.11279 0-0.15381 0.01367-0.04102 0.01367-0.11279 0.04102-0.09912 0.05811-0.18115 0.15723-0.11279 0.15381-0.17774 0.20849-0.06152 0.05469-0.14697 0.09912-0.08203 0.04102-0.23584 0.04102-0.15381 0-0.23926-0.04102-0.08203-0.04443-0.14697-0.09912-0.06152-0.05469-0.17432-0.20849-0.15381-0.19824-0.43408-0.21192-0.14014 0-0.19482 0.01367z"
-                    fill="#FFFFFF"
-                   />
-                </svg>
-              </div>
-              <div
-                data-pencil-name="Num"
-                className="text-[12px]/[normal] box-border text-[#A3A3A3] font-ds-mono font-normal text-left [white-space:nowrap]"
-              >
-                04
-              </div>
-            </div>
-            <div
-              data-pencil-name="Text"
-              className="box-border w-full h-fit shrink-0 flex flex-col gap-[8px] justify-start items-start"
-            >
-              <div
-                data-pencil-name="Title"
-                className="text-[18px]/[normal] box-border text-[#171717] font-ds-sans font-semibold tracking-[-0.36px] text-left [white-space:nowrap]"
-              >
-                Reporters hear back
-              </div>
-              <div
-                data-pencil-name="Desc"
-                className="text-[14px]/[21px] box-border w-full text-[#737373] font-ds-sans font-normal tracking-[-0.2px] text-left"
-              >
-                mark_fixed sends your release note to everyone who reported it — by email and as a
-                banner next time they open the app.
-              </div>
-            </div>
-            <div
-              data-pencil-name="Chips"
-              className="box-border w-full h-fit shrink-0 flex flex-row gap-[6px] justify-start items-start"
-            >
-              <div
-                data-pencil-name="Email"
-                className="box-border w-fit shrink-0 h-fit flex flex-row gap-0 p-[3px_7px] justify-start items-start bg-[#F5F5F5] [outline:1px_solid_#17171714] [outline-offset:-0.5px] rounded-[4px]"
-              >
-                <div
-                  data-pencil-name="Label"
-                  className="text-[11px]/[normal] box-border text-[#737373] font-ds-ui font-medium text-left [white-space:nowrap]"
-                >
-                  Email
-                </div>
-              </div>
-              <div
-                data-pencil-name="In-app banner"
-                className="box-border w-fit shrink-0 h-fit flex flex-row gap-0 p-[3px_7px] justify-start items-start bg-[#F5F5F5] [outline:1px_solid_#17171714] [outline-offset:-0.5px] rounded-[4px]"
-              >
-                <div
-                  data-pencil-name="Label"
-                  className="text-[11px]/[normal] box-border text-[#737373] font-ds-ui font-medium text-left [white-space:nowrap]"
-                >
-                  In-app banner
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-        <div
-          data-pencil-name="Loop Back"
-          className="box-border w-full h-fit shrink-0 flex flex-row gap-[10px] justify-center items-center"
-        >
-          <svg
-            data-pencil-name="Icon"
-            data-icon-name="undo-2"
-            data-icon-set="lucide"
-            viewBox="0 0 13.99993896484375 14"
-            preserveAspectRatio="xMidYMid meet"
-            xmlns="http://www.w3.org/2000/svg"
-            className="box-border w-[16px] shrink-0 h-[16px]"
-          >
-            <path
-              d="M5.09619 1.77734q-0.08545 0.01367-0.14014 0.05127-0.05469 0.03418-1.58251 1.57227-0.9502 0.93994-1.2544 1.24756-0.30078 0.30762-0.31445 0.3623-0.05469 0.09912-0.05469 0.23926 0 0.14014 0.04102 0.23926 0.02734 0.05469 0.32812 0.3623 0.3042 0.30762 1.2544 1.26123l0.23925 0.23584q0.76904 0.77246 0.99463 0.98096 0.29395 0.29395 0.40332 0.36572 0.08545 0.05469 0.19824 0.04102l0.04102 0q0.15381 0 0.25293-0.04102 0.19482-0.09912 0.27686-0.31445 0.08545-0.21875 0.01709-0.42725-0.02734-0.07178-0.18458-0.23925-0.15381-0.16748-0.86474-0.88184l-1.0083-1.0083 4.604 0.01367q0.43408 0.01367 0.5332 0.02734 0.82715 0.15381 1.39795 0.70752 0.57422 0.55371 0.75879 1.3501 0.02734 0.16748 0.04102 0.42725 0.01367 0.25977-0.01367 0.42724-0.11279 0.85449-0.70069 1.4834-0.57422 0.60156-1.44238 0.78613-0.08203 0.01367-1.35693 0.02735l-1.27491 0.01367-0.09912 0.04102q-0.23584 0.11279-0.32129 0.35205-0.08203 0.23584 0.02735 0.46142 0.04443 0.06836 0.11963 0.14014 0.07861 0.06836 0.16064 0.11279l0.09912 0.04102 1.17578 0.01367q1.17578 0 1.37061-0.01367 0.84082-0.08545 1.56201-0.5127 0.72119-0.42725 1.20996-1.12451 0.31104-0.46143 0.48535-1.01514 0.17432-0.55371 0.17432-1.11425 0-0.79639-0.31445-1.51075-0.31445-0.71436-0.88184-1.25439-0.56738-0.54004-1.30908-0.81689-0.29395-0.09912-0.68701-0.1709-0.11279-0.02734-0.53321-0.02735l-4.78515-0.01367 1.0083-1.0083q0.71094-0.72803 0.86474-0.88867 0.15723-0.16064 0.18458-0.23242 0.0957-0.27686-0.05811-0.52295-0.15381-0.24609-0.44775-0.25977-0.12646-0.01367-0.19483 0.01367z"
-              fill="#16A34A"
-             />
-          </svg>
-          <div
-            data-pencil-name="Text"
-            className="text-[14px]/[normal] box-border text-[#737373] font-ds-ui font-normal text-left [white-space:normal]"
-          >
-            Users who hear back report again — and that's how you find the next bug before it churns
-            someone.
-          </div>
-        </div>
+        <HowItWorksLoop />
       </section>
       <section
         id="features" data-pencil-name="Features"
@@ -1933,825 +1027,7 @@ export function LandingPageDesign({ onJoinWaitlist }: Props) {
             </div>
           </div>
         </div>
-        <div
-          data-pencil-name="Bento"
-          className="box-border w-full h-fit shrink-0 flex flex-col gap-[16px] justify-start items-start"
-        >
-          <div
-            data-pencil-name="Row A"
-            className="box-border w-full h-fit shrink-0 flex flex-col xl:min-h-[440px] min-[1440px]:h-[440px] xl:flex-row gap-4 justify-start items-stretch"
-          >
-            <div
-              data-pencil-name="In-app widget with annotated screenshots"
-              className="box-border flex-none xl:[flex:1_1_0] h-auto min-[1440px]:h-full [box-shadow:0px_4px_4px_#1717170A] flex flex-col gap-0 justify-start items-start bg-[#FFFFFF] [outline:1px_solid_#17171714] [outline-offset:-0.5px] rounded-[16px] overflow-hidden"
-            >
-              <div
-                data-pencil-name="Text"
-                className="box-border w-full h-fit shrink-0 flex flex-col gap-[8px] p-[28px_28px_20px_28px] justify-start items-start"
-              >
-                <div
-                  data-pencil-name="Title Row"
-                  className="box-border w-full h-fit shrink-0 flex flex-row gap-[8px] justify-start items-center"
-                >
-                  <div
-                    data-pencil-name="Title"
-                    className="text-[18px]/[normal] box-border text-[#171717] font-ds-sans font-semibold tracking-[-0.36px] text-left [white-space:normal]"
-                  >
-                    In-app widget with annotated screenshots
-                  </div>
-                </div>
-                <div
-                  data-pencil-name="Desc"
-                  className="text-[14px]/[21px] box-border w-full text-[#737373] font-ds-sans font-normal tracking-[-0.2px] text-left"
-                >
-                  One script tag or npm package. Users pick Bug, Idea or Question, mark up the
-                  screenshot, and send. Elements you flag as sensitive are blurred before upload.
-                </div>
-              </div>
-              <div
-                data-pencil-name="Visual"
-                className="box-border @container w-full flex-none xl:flex-auto min-[1440px]:[flex:1_1_0] flex flex-col gap-0 p-[0px_28px] justify-end items-start"
-              >
-                <div
-                  data-pencil-name="Browser"
-                  className="box-border w-full h-auto @min-[560px]:h-[250px] shrink-0 flex flex-col gap-5 p-6 @min-[560px]:block @min-[560px]:p-0 bg-[#FAFAFA] [outline:1px_solid_#17171714] [outline-offset:-0.5px] rounded-[12px_12px_0px_0px] overflow-hidden relative"
-                >
-                  <div
-                    data-pencil-name="App Content"
-                    className="box-border w-full @min-[560px]:w-[min(400px,calc(100%-324px))] h-fit relative @min-[560px]:absolute @min-[560px]:left-[24px] @min-[560px]:top-[24px] flex flex-col gap-[10px] justify-start items-start [z-index:0]"
-                  >
-                    <div
-                      data-pencil-name="H"
-                      className="text-[16px]/[normal] box-border text-[#171717] font-ds-sans font-semibold text-left [white-space:nowrap]"
-                    >
-                      Transactions
-                    </div>
-                    <div
-                      data-pencil-name="Groceries"
-                      className="box-border w-full h-fit shrink-0 flex flex-row gap-0 p-[10px_12px] justify-between items-start bg-[#FFFFFF] [outline:1px_solid_#17171714] [outline-offset:-0.5px] rounded-[6px]"
-                    >
-                      <div
-                        data-pencil-name="L"
-                        className="text-[12px]/[normal] box-border text-[#171717] font-ds-ui font-normal text-left [white-space:nowrap]"
-                      >
-                        Groceries
-                      </div>
-                      <div
-                        data-pencil-name="Amount Blur"
-                        className="box-border w-[64px] shrink-0 h-[12px] [filter:blur(1px)] flex flex-row gap-0 justify-start items-start bg-[#E5E5E5] rounded-[3px]"
-                      ></div>
-                    </div>
-                    <div
-                      data-pencil-name="Salary"
-                      className="box-border w-full h-fit shrink-0 flex flex-row gap-0 p-[10px_12px] justify-between items-start bg-[#FFFFFF] [outline:1px_solid_#17171714] [outline-offset:-0.5px] rounded-[6px]"
-                    >
-                      <div
-                        data-pencil-name="L"
-                        className="text-[12px]/[normal] box-border text-[#171717] font-ds-ui font-normal text-left [white-space:nowrap]"
-                      >
-                        Salary
-                      </div>
-                      <div
-                        data-pencil-name="Amount Blur"
-                        className="box-border w-[64px] shrink-0 h-[12px] [filter:blur(1px)] flex flex-row gap-0 justify-start items-start bg-[#E5E5E5] rounded-[3px]"
-                      ></div>
-                    </div>
-                    <div
-                      data-pencil-name="Coffee"
-                      className="box-border w-full h-fit shrink-0 flex flex-row gap-0 p-[10px_12px] justify-between items-start bg-[#FFFFFF] [outline:1px_solid_#17171714] [outline-offset:-0.5px] rounded-[6px]"
-                    >
-                      <div
-                        data-pencil-name="L"
-                        className="text-[12px]/[normal] box-border text-[#171717] font-ds-ui font-normal text-left [white-space:nowrap]"
-                      >
-                        Coffee
-                      </div>
-                      <div
-                        data-pencil-name="Amount Blur"
-                        className="box-border w-[64px] shrink-0 h-[12px] [filter:blur(1px)] flex flex-row gap-0 justify-start items-start bg-[#E5E5E5] rounded-[3px]"
-                      ></div>
-                    </div>
-                    <div
-                      data-pencil-name="Rent"
-                      className="box-border w-full h-fit shrink-0 flex flex-row gap-0 p-[10px_12px] justify-between items-start bg-[#FFFFFF] [outline:1px_solid_#17171714] [outline-offset:-0.5px] rounded-[6px]"
-                    >
-                      <div
-                        data-pencil-name="L"
-                        className="text-[12px]/[normal] box-border text-[#171717] font-ds-ui font-normal text-left [white-space:nowrap]"
-                      >
-                        Rent
-                      </div>
-                      <div
-                        data-pencil-name="Amount Blur"
-                        className="box-border w-[64px] shrink-0 h-[12px] [filter:blur(1px)] flex flex-row gap-0 justify-start items-start bg-[#E5E5E5] rounded-[3px]"
-                      ></div>
-                    </div>
-                  </div>
-                  <div
-                    data-pencil-name="Annotation"
-                    className="box-border w-[min(200px,calc(100%-32px))] h-[46px] absolute left-[16px] top-[56px] [outline:2px_solid_#DA314A] [outline-offset:-1px] rounded-[8px] [z-index:1]"
-                  ></div>
-                  <div
-                    data-pencil-name="Report Form"
-                    className="box-border w-full max-w-[240px] @min-[560px]:w-[240px] h-fit [box-shadow:0px_12px_30px_#1717171F] relative self-center @min-[560px]:absolute @min-[560px]:left-[min(460px,calc(100%-264px))] @min-[560px]:top-[24px] flex flex-col gap-[10px] p-[14px] justify-start items-start bg-[#FFFFFF] [outline:1px_solid_#17171714] [outline-offset:-0.5px] rounded-[12px] [z-index:2]"
-                  >
-                    <div
-                      data-pencil-name="Title"
-                      className="text-[13px]/[normal] box-border text-[#171717] font-ds-sans font-semibold text-left [white-space:nowrap]"
-                    >
-                      Report a problem
-                    </div>
-                    <div
-                      data-pencil-name="Types"
-                      className="box-border w-full h-fit shrink-0 flex flex-row gap-[2px] p-[2px] justify-start items-start bg-[#F5F5F5] rounded-[6px]"
-                    >
-                      <div
-                        data-pencil-name="Bug"
-                        className="box-border [flex:1_1_0] h-[24px] [box-shadow:0px_1px_2px_#0000000F] flex flex-row gap-0 justify-center items-center bg-[#FFFFFF] rounded-[4px]"
-                      >
-                        <div
-                          data-pencil-name="L"
-                          className="text-[11px]/[normal] box-border text-[#171717] font-ds-ui font-medium text-left [white-space:nowrap]"
-                        >
-                          Bug
-                        </div>
-                      </div>
-                      <div
-                        data-pencil-name="Idea"
-                        className="box-border [flex:1_1_0] h-[24px] flex flex-row gap-0 justify-center items-center bg-[#FFFFFF00] rounded-[4px]"
-                      >
-                        <div
-                          data-pencil-name="L"
-                          className="text-[11px]/[normal] box-border text-[#737373] font-ds-ui font-medium text-left [white-space:nowrap]"
-                        >
-                          Idea
-                        </div>
-                      </div>
-                      <div
-                        data-pencil-name="Question"
-                        className="box-border [flex:1_1_0] h-[24px] flex flex-row gap-0 justify-center items-center bg-[#FFFFFF00] rounded-[4px]"
-                      >
-                        <div
-                          data-pencil-name="L"
-                          className="text-[11px]/[normal] box-border text-[#737373] font-ds-ui font-medium text-left [white-space:nowrap]"
-                        >
-                          Question
-                        </div>
-                      </div>
-                    </div>
-                    <div
-                      data-pencil-name="Message"
-                      className="box-border w-full h-[52px] shrink-0 flex flex-row gap-0 p-[8px] justify-start items-start [outline:1px_solid_#1717171F] [outline-offset:-0.5px] rounded-[6px]"
-                    >
-                      <div
-                        data-pencil-name="T"
-                        className="text-[11px]/[normal] box-border [flex:1_1_0] text-[#171717] font-ds-ui font-normal text-left"
-                      >
-                        Filter doesn't refresh after I change the dates
-                      </div>
-                    </div>
-                    <div
-                      data-pencil-name="Screenshot"
-                      className="box-border w-full h-fit shrink-0 flex flex-row flex-wrap min-[1440px]:flex-nowrap gap-[8px] justify-start items-center"
-                    >
-                      <div
-                        data-pencil-name="Thumb"
-                        className="box-border w-[40px] shrink-0 h-[28px] flex flex-row gap-0 justify-start items-start bg-[#F5F5F5] [outline:1px_solid_#DA314A] [outline-offset:-0.5px] rounded-[4px]"
-                      ></div>
-                      <div
-                        data-pencil-name="L"
-                        className="text-[11px]/[normal] box-border text-[#737373] font-ds-ui font-normal text-left [white-space:nowrap]"
-                      >
-                        Screenshot · 1 mark
-                      </div>
-                    </div>
-                    <div
-                      data-pencil-name="Send"
-                      className="box-border w-full h-[30px] shrink-0 [box-shadow:0px_4px_4px_#1717170A] flex flex-row gap-[8px] p-[0px_16px] justify-center items-center bg-[#171717] rounded-[6px]"
-                    >
-                      <div
-                        data-pencil-name="Label"
-                        className="text-[12px]/[normal] box-border text-[#FFFFFF] font-ds-sans font-medium tracking-[-0.2px] text-left [white-space:nowrap]"
-                      >
-                        Send report
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-            <div
-              data-pencil-name="Native SDKs, offline-safe"
-              className="box-border w-full xl:w-[420px] shrink-0 h-auto min-[1440px]:h-full [box-shadow:0px_4px_4px_#1717170A] flex flex-col gap-0 justify-start items-start bg-[#FFFFFF] [outline:1px_solid_#17171714] [outline-offset:-0.5px] rounded-[16px] overflow-hidden"
-            >
-              <div
-                data-pencil-name="Text"
-                className="box-border w-full h-fit shrink-0 flex flex-col gap-[8px] p-[28px_28px_20px_28px] justify-start items-start"
-              >
-                <div
-                  data-pencil-name="Title Row"
-                  className="box-border w-full h-fit shrink-0 flex flex-row gap-[8px] justify-start items-center"
-                >
-                  <div
-                    data-pencil-name="Title"
-                    className="text-[18px]/[normal] box-border text-[#171717] font-ds-sans font-semibold tracking-[-0.36px] text-left [white-space:nowrap]"
-                  >
-                    Native SDKs, offline-safe
-                  </div>
-                </div>
-                <div
-                  data-pencil-name="Desc"
-                  className="text-[14px]/[21px] box-border w-full text-[#737373] font-ds-sans font-normal tracking-[-0.2px] text-left"
-                >
-                  Kotlin on Maven Central, Swift Package for iOS, wrappers for Flutter and React
-                  Native with Expo support. Shake to report; queued when offline.
-                </div>
-              </div>
-              <div
-                data-pencil-name="Visual"
-                className="box-border w-full flex-none xl:flex-auto min-[1440px]:[flex:1_1_0] flex flex-col gap-0 p-[0px_28px] justify-end items-center"
-              >
-                <div
-                  data-pencil-name="Phone"
-                  className="box-border w-[214px] h-[227px] shrink-0 flex flex-col gap-0 justify-end items-start bg-[#F5F5F5] [border-width:6px_6px_0px_6px] [border-style:solid] [border-color:#1717171F] [margin:-3px_-3px_0px_-3px] rounded-[28px_28px_0px_0px] overflow-hidden"
-                >
-                  <div
-                    data-pencil-name="Sheet"
-                    className="box-border w-full h-fit shrink-0 [box-shadow:0px_-4px_16px_#17171714] flex flex-col gap-[10px] p-[14px] justify-start items-start bg-[#FFFFFF] rounded-[16px_16px_0px_0px]"
-                  >
-                    <div
-                      data-pencil-name="Grabber"
-                      className="box-border w-[32px] h-[4px] shrink-0 bg-[#D4D4D4] rounded-[2px]"
-                    ></div>
-                    <div
-                      data-pencil-name="Title"
-                      className="text-[13px]/[normal] box-border text-[#171717] font-ds-sans font-semibold text-left [white-space:nowrap]"
-                    >
-                      Report a bug
-                    </div>
-                    <div
-                      data-pencil-name="Offline"
-                      className="box-border w-full h-fit shrink-0 flex flex-row gap-[8px] p-[10px] justify-start items-center bg-[#FFF7ED] rounded-[6px]"
-                    >
-                      <svg
-                        data-pencil-name="Icon"
-                        data-icon-name="wifi-off"
-                        data-icon-set="lucide"
-                        viewBox="0 0 13.99993896484375 14"
-                        preserveAspectRatio="xMidYMid meet"
-                        xmlns="http://www.w3.org/2000/svg"
-                        className="box-border w-[14px] shrink-0 h-[14px]"
-                      >
-                        <path
-                          d="M1.07666 0.60156q-0.29395 0.02734-0.42725 0.30078-0.12988 0.27344 0.01026 0.54004 0.02734 0.06836 0.97754 1.02198 0.95361 0.9502 0.95361 0.96728 0 0.01367-0.14014 0.08203-0.7998 0.44775-1.56884 1.10742-0.11279 0.0957-0.15381 0.14698-0.04102 0.04785-0.08545 0.1333-0.05469 0.10938-0.05469 0.23584 0 0.25293 0.17432 0.42041 0.17432 0.16748 0.44092 0.15381 0.12646 0 0.20849-0.04102 0.08545-0.04102 0.31104-0.22559 0.78271-0.65625 1.59619-1.06298l0.15381-0.08545 0.65625 0.67334q0.67334 0.65967 0.6665 0.6665-0.00684 0.00684-0.14697 0.06152-0.14014 0.05469-0.46485 0.21875-0.32129 0.16064-0.50244 0.25635-0.40674 0.25293-0.80664 0.58447-0.39648 0.32813-0.46826 0.46827-0.06836 0.13672-0.06836 0.27685 0 0.14014 0.06152 0.2666 0.06494 0.12646 0.19825 0.21192 0.1333 0.08203 0.28027 0.0957 0.14697 0.01367 0.25635-0.03418 0.11279-0.04785 0.29736-0.229 0.72803-0.646 1.59277-1.0083 0.15723-0.05811 0.40674-0.14014 0.25293-0.08545 0.28711-0.08545 0.03418 0 0.83399 0.7998l0.79638 0.79639-0.26318 0q-0.82715-0.01367-1.56885 0.32129-0.33496 0.15381-0.67334 0.41357-0.33496 0.25977-0.40674 0.42725-0.10938 0.25293 0 0.49219 0.11279 0.23584 0.3794 0.32129 0.29395 0.08203 0.58789-0.18457 0.68701-0.62891 1.59619-0.62891 0.90918 0 1.59619 0.62891 0.29395 0.2666 0.60156 0.18457l0.08545-0.03077 1.60987 1.5962q1.59619 1.59619 1.66455 1.64062 0.2666 0.12305 0.5332 0 0.2666-0.12646 0.30762-0.42041 0.04101-0.19824-0.04102-0.37939-0.04443-0.05469-5.88232-5.90625-5.83789-5.85498-5.96436-5.93701-0.18115-0.15381-0.43408-0.1128z m5.53027 1.75q-0.32129 0-0.44091 0.02051-0.11963 0.02051-0.20166 0.07861-0.21191 0.11279-0.27344 0.33838-0.06152 0.22217 0.04101 0.43408 0.10596 0.2085 0.34522 0.27686 0.06836 0.02734 0.13672 0.02734 0.07178 0 0.33838-0.01367 1.42871-0.08203 2.81298 0.33838 1.3877 0.41699 2.53614 1.28516 0.18115 0.12646 0.38965 0.31103 0.21191 0.18115 0.29394 0.22217 0.08545 0.04102 0.21191 0.04102 0.2666 0.01367 0.44092-0.15381 0.17432-0.16748 0.17432-0.42041 0-0.08203-0.00684-0.12305-0.00683-0.04443-0.05127-0.11963-0.04102-0.07861-0.08203-0.12646-0.04102-0.05127-0.16748-0.16065-0.92285-0.78613-1.96191-1.30224-0.86816-0.42041-1.79102-0.66651-0.92285-0.24609-1.81836-0.28711-0.54688-0.01367-0.92627 0z m3.09668 3.72559q-0.21191 0.06836-0.31103 0.27344-0.0957 0.20166-0.04102 0.41015 0.04102 0.15381 0.12647 0.23926 0.08545 0.08545 0.42041 0.3042 0.33496 0.21533 0.65625 0.50928 0.19824 0.16748 0.30761 0.22216 0.11279 0.05469 0.25977 0.04102 0.14697-0.01367 0.28027-0.0957 0.1333-0.08545 0.19483-0.20166 0.06494-0.11963 0.06494-0.27344 0-0.15723-0.05811-0.2666-0.05469-0.11279-0.32129-0.3418-0.26318-0.23242-0.57421-0.45801-0.16748-0.12646-0.35547-0.23584-0.18799-0.11279-0.25977-0.14013-0.06836-0.03076-0.18799-0.02393-0.11963 0.00684-0.20166 0.0376z m-2.80273 5.02441q-0.18115 0.02734-0.32129 0.16748-0.2085 0.21191-0.15381 0.50586 0.05469 0.29395 0.32129 0.42041 0.09912 0.04102 0.25293 0.04102 0.25293 0 0.42041-0.16748 0.12646-0.12646 0.15381-0.29395 0.05469-0.30762-0.15723-0.51611-0.2085-0.21191-0.51611-0.15723z"
-                          fill="#EA6C0C"
-                         />
-                      </svg>
-                      <div
-                        data-pencil-name="T"
-                        className="text-[10.5px]/[normal] box-border [flex:1_1_0] text-[#EA6C0C] font-ds-ui font-normal text-left"
-                      >
-                        You're offline. We'll send it when you reconnect.
-                      </div>
-                    </div>
-                    <div
-                      data-pencil-name="Queue"
-                      className="box-border w-full h-[30px] shrink-0 [box-shadow:0px_4px_4px_#1717170A] flex flex-row gap-[8px] p-[0px_16px] justify-center items-center bg-[#171717] rounded-[6px]"
-                    >
-                      <div
-                        data-pencil-name="Label"
-                        className="text-[12px]/[normal] box-border text-[#FFFFFF] font-ds-sans font-medium tracking-[-0.2px] text-left [white-space:nowrap]"
-                      >
-                        Queue report
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-          <div
-            data-pencil-name="Row B"
-            className="box-border w-full h-fit shrink-0 flex flex-col xl:min-h-[400px] min-[1440px]:h-[400px] xl:flex-row gap-4 justify-start items-stretch"
-          >
-            <div
-              data-pencil-name="Context that reproduces"
-              className="box-border flex-none xl:[flex:1_1_0] h-auto min-[1440px]:h-full [box-shadow:0px_4px_4px_#1717170A] flex flex-col gap-0 justify-start items-start bg-[#FFFFFF] [outline:1px_solid_#17171714] [outline-offset:-0.5px] rounded-[16px] overflow-hidden"
-            >
-              <div
-                data-pencil-name="Text"
-                className="box-border w-full h-fit shrink-0 flex flex-col gap-[8px] p-[28px_28px_20px_28px] justify-start items-start"
-              >
-                <div
-                  data-pencil-name="Title Row"
-                  className="box-border w-full h-fit shrink-0 flex flex-row gap-[8px] justify-start items-center"
-                >
-                  <div
-                    data-pencil-name="Title"
-                    className="text-[18px]/[normal] box-border text-[#171717] font-ds-sans font-semibold tracking-[-0.36px] text-left [white-space:normal]"
-                  >
-                    Context that reproduces
-                  </div>
-                </div>
-                <div
-                  data-pencil-name="Desc"
-                  className="text-[14px]/[21px] box-border w-full text-[#737373] font-ds-sans font-normal tracking-[-0.2px] text-left"
-                >
-                  Device, OS, build, route and user id on every report — plus the linked Sentry
-                  error and PostHog session when you connect them.
-                </div>
-              </div>
-              <div
-                data-pencil-name="Visual"
-                className="box-border w-full flex-none xl:flex-auto min-[1440px]:[flex:1_1_0] flex flex-col gap-0 p-[0px_28px] justify-end items-start"
-              >
-                <div
-                  data-pencil-name="Context Table"
-                  className="box-border w-full h-fit shrink-0 flex flex-col gap-0 justify-start items-start bg-[#FFFFFF] [outline:1px_solid_#17171714] [outline-offset:-0.5px] rounded-[12px_12px_0px_0px] overflow-hidden"
-                >
-                  <div
-                    data-pencil-name="Device"
-                    className="box-border w-full h-fit shrink-0 flex flex-row gap-[10px] p-[10px_14px] justify-start items-center"
-                  >
-                    <svg
-                      data-pencil-name="I"
-                      data-icon-name="monitor-smartphone"
-                      data-icon-set="lucide"
-                      viewBox="0 0 13.99993896484375 14"
-                      preserveAspectRatio="xMidYMid meet"
-                      xmlns="http://www.w3.org/2000/svg"
-                      className="box-border w-[14px] shrink-0 h-[14px]"
-                    >
-                      <path
-                        d="M2.05762 1.77734q-0.46143 0.07178-0.83399 0.37256-0.36914 0.30078-0.53662 0.74854l-0.01367 0.02734q-0.04443 0.14014-0.05811 0.23926-0.01367 0.15381-0.02734 0.57422l0 1.69189q-0.01367 2.15674 0.01367 2.32422 0.02734 0.30762 0.16748 0.60156 0.15381 0.32471 0.44092 0.56397 0.28711 0.23584 0.65283 0.34863l0.15381 0.05469 3.2334 0 0 1.17578-0.60156 0q-0.60156 0-0.68701 0.01367-0.2666 0.05469-0.39307 0.30762-0.12305 0.25293-0.01367 0.50586 0.04443 0.08203 0.11279 0.16064 0.07178 0.0752 0.16064 0.11963 0.09229 0.04102 0.34864 0.05469 0.25977 0.01367 1.43554 0.01367l1.51416-0.01367 0.1128-0.04102q0.2085-0.11279 0.29053-0.32129 0.08545-0.21191 0.00683-0.4204-0.0752-0.21192-0.28369-0.32471-0.08545-0.02734-0.14356-0.03418-0.05469-0.00684-0.31787-0.02051l-0.36572 0 0-1.17578 0.36572 0q0.26318 0 0.33155-0.00684 0.07178-0.00684 0.1333-0.04101 0.06494-0.0376 0.14697-0.11963 0.08545-0.08545 0.12647-0.16065 0.04443-0.07861 0.04443-0.24609 0-0.16748-0.04102-0.25293-0.09912-0.16748-0.28027-0.2666l-0.08545-0.05469-2.47803 0q-2.47803-0.01367-2.53271-0.02734-0.23926-0.09912-0.35205-0.32129l-0.04102-0.09912 0-4.38184 0.04102-0.09912q0.04443-0.08203 0.1333-0.16406 0.09229-0.08545 0.17431-0.11963 0.08545-0.0376 0.56055-0.0376l6.00879 0q0.61523 0 0.78272 0.02735 0.12646 0.01367 0.18115 0.0581l0.02734 0.02734q0.08545 0.05469 0.12647 0.12647 0.08545 0.10938 0.09912 0.229 0.01367 0.11963 0.02734 0.70752 0 0.5332 0.00684 0.63916 0.00684 0.10254 0.04101 0.18116 0.0376 0.0752 0.11963 0.16064 0.08545 0.08203 0.17432 0.12646 0.09229 0.04102 0.23926 0.03418 0.14697-0.00684 0.24609-0.04785 0.2085-0.11279 0.29394-0.3247 0.02734-0.06836 0.02735-0.18116l0-0.64257q0-0.7417-0.02735-0.88184-0.09912-0.50586-0.44433-0.86816-0.3418-0.36572-0.85791-0.50586l-0.14014-0.02735-3.71191-0.01367q-3.69482 0-3.83496 0.02734z m8.18945 4.66211q-0.34863 0.04102-0.67334 0.2461-0.32129 0.20166-0.51611 0.4956-0.16748 0.25293-0.25293 0.54688l-0.04102 0.15381-0.01367 1.94482q0 1.94824 0.01367 2.08838 0.07178 0.4751 0.3794 0.85449 0.30762 0.37598 0.75537 0.54346 0.19482 0.07178 0.36914 0.08545 0.17773 0.01367 0.83398 0.01367l0.81348 0 0.16748-0.04102q0.25293-0.07178 0.44092-0.18115 0.18799-0.11279 0.36914-0.29394 0.18457-0.18457 0.29394-0.37256 0.11279-0.18799 0.18457-0.44092l0.04102-0.16748 0.01367-1.87647q0-1.46973-0.01367-1.81152-0.01367-0.34521-0.05469-0.52637-0.11279-0.39307-0.39307-0.70068-0.28027-0.30762-0.65966-0.46143-0.2085-0.08545-0.39307-0.09912-0.18115-0.01367-0.8374-0.01367-0.76904 0-0.82715 0.01367z m1.51416 1.16211q0.30762 0.04102 0.43408 0.32129l0.04102 0.09912 0 3.78028-0.02735 0.08545q-0.12646 0.27686-0.39306 0.34863-0.08545 0.01367-0.76905 0.01367l-0.70068-0.01367-0.09912-0.04102q-0.08203-0.04443-0.16748-0.1333-0.08203-0.09228-0.11963-0.17431-0.03418-0.08545-0.03418-0.33838l0-3.54102 0.04102-0.08545q0.07178-0.12646 0.18115-0.21533 0.11279-0.09229 0.25293-0.10596 0.09912-0.02734 0.68017-0.02734 0.58105 0 0.68018 0.02734z"
-                        fill="#A3A3A3"
-                       />
-                    </svg>
-                    <div
-                      data-pencil-name="K"
-                      className="text-[12px]/[normal] box-border w-[64px] shrink-0 text-[#737373] font-ds-ui font-normal text-left"
-                    >
-                      Device
-                    </div>
-                    <div
-                      data-pencil-name="V"
-                      className="text-[11.5px]/[normal] box-border text-[#171717] font-ds-mono font-normal text-left min-w-0 [overflow-wrap:anywhere]"
-                    >
-                      Pixel 7 · Android 14
-                    </div>
-                  </div>
-                  <div
-                    data-pencil-name="Build"
-                    className="box-border w-full h-auto min-h-[34.5px] min-[1440px]:h-[34.5px] shrink-0 flex flex-row gap-[10px] p-[10px_14px] justify-start items-center [border-width:1px_0px_0px_0px] [border-style:solid] [border-color:#17171714] [margin:-0.5px_0px_0px_0px]"
-                  >
-                    <svg
-                      data-pencil-name="I"
-                      data-icon-name="package"
-                      data-icon-set="lucide"
-                      viewBox="0 0 13.99993896484375 14"
-                      preserveAspectRatio="xMidYMid meet"
-                      xmlns="http://www.w3.org/2000/svg"
-                      className="box-border w-[14px] shrink-0 h-[14px]"
-                    >
-                      <path
-                        d="M6.65137 0.61523q-0.22559 0.05811-0.43408 0.15381-0.14014 0.07178-2.16358 1.23389-2.02344 1.16211-2.10889 1.2168-0.58789 0.39307-0.74169 1.07666-0.02734 0.11279-0.02735 0.49218l0 2.21143 0 2.14307q0 0.43408 0.02734 0.52978 0.07178 0.35205 0.26661 0.63916 0.19482 0.28711 0.48877 0.48194 0.18457 0.11279 2.19775 1.26806 2.0166 1.15527 2.12939 1.19629 0.19482 0.08203 0.34864 0.11963 0.15723 0.03418 0.37256 0.03418 0.21875 0 0.39306-0.04102 0.17432-0.04443 0.38281-0.1538 0.15381-0.07178 2.12598-1.19629 1.97559-1.12793 2.11572-1.22705 0.31104-0.19482 0.50586-0.48194 0.19482-0.28711 0.2666-0.63916 0.02734-0.0957 0.02735-0.52978l0-2.14307 0-2.14307q0-0.43408-0.02735-0.52978-0.07178-0.32471-0.25976-0.61865-0.18799-0.29395-0.45459-0.4751-0.12647-0.08203-2.15674-1.24414-2.03027-1.16211-2.18408-1.23389-0.18115-0.08203-0.32129-0.11621-0.14014-0.0376-0.37939-0.0376-0.28027 0-0.38965 0.01367z m0.57422 1.18946q0.0957 0.04443 1.96533 1.10742 1.86963 1.06299 1.86963 1.07666 0 0.01367-0.70752 0.41357-0.70752 0.3999-0.73487 0.39991-0.02734 0-2.03711-1.14844-2.00977-1.14844-2.00976-1.16211 0-0.01367 0.48193-0.28711 0.48535-0.27344 0.63916-0.35547 0.12646-0.07178 0.18116-0.08545 0.05811-0.01367 0.17431 0 0.11963 0.01367 0.17774 0.04102z m-0.81348 2.52246q2.03027 1.16211 2.02344 1.16894-0.00684 0.00684-0.70752 0.41358-0.44775 0.26318-0.58789 0.33496-0.14014 0.06836-0.17432 0.05469-0.03418-0.01367-2.03027-1.15528-1.99609-1.1416-1.9961-1.14843 0-0.00684 0.71436-0.417 0.71436-0.41357 0.71435-0.41357l2.04395 1.16211z m-2.03027 1.8457l2.04394 1.16211 0 2.33789q0 2.33789-0.01367 2.32422l-1.91748-1.09033q-1.91748-1.09375-1.98242-1.15528-0.06152-0.06494-0.11963-0.17431l-0.05469-0.11279 0-2.2251q-0.01367-2.24219 0-2.24219 0.01367 0 2.04395 1.17578z m7.28027 1.06641l0 2.2251-0.05469 0.11279q-0.05811 0.10938-0.12305 0.17431-0.06152 0.06152-1.979 1.15528l-1.91748 1.09033q-0.01367 0.01367-0.01367-2.32422l0-2.33789 3.15137-1.80469q0.92285-0.51953 0.93652-0.52636 0.01367-0.00684 0 2.23535z"
-                        fill="#A3A3A3"
-                       />
-                    </svg>
-                    <div
-                      data-pencil-name="K"
-                      className="text-[12px]/[normal] box-border w-[64px] shrink-0 text-[#737373] font-ds-ui font-normal text-left"
-                    >
-                      Build
-                    </div>
-                    <div
-                      data-pencil-name="V"
-                      className="text-[11.5px]/[normal] box-border text-[#171717] font-ds-mono font-normal text-left min-w-0 [overflow-wrap:anywhere]"
-                    >
-                      2.4.1 (241)
-                    </div>
-                  </div>
-                  <div
-                    data-pencil-name="Route"
-                    className="box-border w-full h-auto min-h-[34.5px] min-[1440px]:h-[34.5px] shrink-0 flex flex-row gap-[10px] p-[10px_14px] justify-start items-center [border-width:1px_0px_0px_0px] [border-style:solid] [border-color:#17171714] [margin:-0.5px_0px_0px_0px]"
-                  >
-                    <svg
-                      data-pencil-name="I"
-                      data-icon-name="route"
-                      data-icon-set="lucide"
-                      viewBox="0 0 13.99993896484375 14"
-                      preserveAspectRatio="xMidYMid meet"
-                      xmlns="http://www.w3.org/2000/svg"
-                      className="box-border w-[14px] shrink-0 h-[14px]"
-                    >
-                      <path
-                        d="M10.40088 0.58789q-0.64258 0.02734-1.18262 0.38623-0.53662 0.35547-0.80322 0.92969-0.09912 0.18115-0.14014 0.30762l-0.04443 0.11279-4.3374 0.01367q-0.42041 0.01367-0.51953 0.02734-0.70068 0.12646-1.23389 0.55372-0.52979 0.42725-0.78272 1.05615-0.18115 0.47852-0.18115 0.98095 0 0.90918 0.54688 1.60987 0.58789 0.75537 1.60986 0.98096 0.08203 0.01367 3.58203 0.02734l2.97022 0.01367q0.57422 0.01367 0.65625 0.02734 0.40674 0.09912 0.70751 0.40674 0.30078 0.30762 0.38624 0.70069 0.01367 0.11279 0.0205 0.30078 0.00684 0.18799-0.0205 0.30078-0.07178 0.39307-0.35206 0.70068-0.28027 0.30762-0.68359 0.43408l-0.12646 0.02735-4.70313 0.01367-0.0581-0.14014q-0.09912-0.30762-0.25293-0.54687-0.26318-0.38965-0.64258-0.64942-0.37939-0.25977-0.85449-0.35888-0.18115-0.04102-0.46143-0.04102-0.28027 0-0.46143 0.04102-0.61523 0.12646-1.08007 0.5332-0.46143 0.40674-0.66993 1.0083-0.09912 0.29395-0.11279 0.65625-0.01367 0.43408 0.11279 0.79981 0.18115 0.57422 0.6084 0.97412 0.42725 0.39649 0.99463 0.56054 0.56738 0.16065 1.14844 0.02051 0.58105-0.14014 1.02197-0.54687 0.44092-0.40674 0.64942-0.98096l0.0581-0.15381 2.23877 0q2.23877 0 2.40625-0.01367 0.78613-0.07178 1.3877-0.5332 0.60156-0.46143 0.86816-1.20313 0.14014-0.34863 0.15381-0.76221 0.01367-0.41357-0.07178-0.77587-0.18115-0.67334-0.67334-1.17579-0.48877-0.50586-1.15869-0.68701l-0.02734-0.01367q-0.15381-0.04443-0.30762-0.05811-0.21191-0.01367-0.88184-0.01367l-6.14892-0.02734-0.12305-0.04102q-0.14014-0.04443-0.23926-0.08545-0.30762-0.12646-0.5332-0.40673-0.22217-0.28027-0.29395-0.60157-0.01367-0.11279-0.0205-0.30078-0.00684-0.18799 0.0205-0.30078 0.07178-0.39307 0.35889-0.70752 0.28711-0.31445 0.69043-0.42724l0.12647-0.02735 4.68945-0.01367 0.0581 0.14014q0.15381 0.46143 0.44776 0.79638 0.4751 0.56055 1.18945 0.74512 0.71436 0.18115 1.39112-0.07861 0.68018-0.25977 1.09375-0.85449 0.41357-0.59473 0.41357-1.32276 0-0.39307-0.11279-0.72803-0.23584-0.70068-0.80323-1.13476-0.56738-0.43408-1.30908-0.4751l-0.19824 0z m0.33838 1.18945q0.22217 0.04102 0.41015 0.17432 0.19141 0.1333 0.31787 0.33154 0.22217 0.33496 0.18116 0.76905-0.01367 0.2085-0.09912 0.37255-0.08203 0.16064-0.25293 0.32813-0.16748 0.16748-0.35547 0.24609-0.18799 0.0752-0.44092 0.0752-0.25293 0-0.44092-0.0752-0.18799-0.07861-0.37939-0.25976-0.18799-0.18457-0.2666-0.37256-0.0752-0.18799-0.0752-0.44092 0-0.2085 0.04785-0.3623 0.05127-0.15381 0.16065-0.31104 0.21191-0.29395 0.52636-0.41699 0.31445-0.12646 0.66651-0.05811z m-6.97266 8.17578q0.29395 0.0581 0.54688 0.30762 0.19482 0.18457 0.27002 0.37256 0.07861 0.18799 0.07861 0.44092 0 0.5332-0.39307 0.88183-0.32129 0.29395-0.76904 0.29395-0.44775 0-0.76904-0.29395-0.44775-0.40674-0.3794-1.0083 0.01367-0.2085 0.09571-0.36914 0.08545-0.16406 0.25293-0.33154 0.1709-0.16748 0.35205-0.24267 0.18115-0.07861 0.43408-0.07862 0.16748 0 0.28027 0.02734z"
-                        fill="#A3A3A3"
-                       />
-                    </svg>
-                    <div
-                      data-pencil-name="K"
-                      className="text-[12px]/[normal] box-border w-[64px] shrink-0 text-[#737373] font-ds-ui font-normal text-left"
-                    >
-                      Route
-                    </div>
-                    <div
-                      data-pencil-name="V"
-                      className="text-[11.5px]/[normal] box-border text-[#171717] font-ds-mono font-normal text-left min-w-0 [overflow-wrap:anywhere]"
-                    >
-                      /transactions?range=7d
-                    </div>
-                  </div>
-                  <div
-                    data-pencil-name="Sentry"
-                    className="box-border w-full h-auto min-h-[34.5px] min-[1440px]:h-[34.5px] shrink-0 flex flex-row gap-[10px] p-[10px_14px] justify-start items-center [border-width:1px_0px_0px_0px] [border-style:solid] [border-color:#17171714] [margin:-0.5px_0px_0px_0px]"
-                  >
-                    <svg
-                      data-pencil-name="I"
-                      data-icon-name="bug"
-                      data-icon-set="lucide"
-                      viewBox="0 0 13.99993896484375 14"
-                      preserveAspectRatio="xMidYMid meet"
-                      xmlns="http://www.w3.org/2000/svg"
-                      className="box-border w-[14px] shrink-0 h-[14px]"
-                    >
-                      <path
-                        d="M4.57666 0.58789q-0.29395 0.04102-0.42725 0.31445-0.12988 0.27344 0.01026 0.54004 0.02734 0.06836 0.43066 0.4751l0.39307 0.40674-0.05469 0.11279q-0.12646 0.23584-0.19824 0.52979-0.04102 0.1709-0.05469 0.47851l-0.01367 0.30762-0.09912 0.04102q-0.40332 0.18115-0.81006 0.58789l-0.19824 0.20849-0.14014-0.05469q-0.26318-0.11279-0.50928-0.34179-0.24609-0.23242-0.38623-0.5127-0.14014-0.28027-0.18115-0.65625-0.01367-0.23926-0.05127-0.32129-0.03418-0.08545-0.11279-0.17431-0.0752-0.09229-0.15723-0.13672-0.11279-0.05469-0.2666-0.05469-0.15381 0-0.2666 0.05469-0.08203 0.04443-0.16065 0.13672-0.0752 0.08887-0.11963 0.17431-0.05469 0.18115-0.01367 0.56055 0.04102 0.37598 0.16748 0.68359 0.42041 1.06299 1.42871 1.58252l0.23926 0.1128-0.01367 0.05468q-0.08545 0.28027-0.08545 0.88184l0 0.42041-1.90381 0.01367-0.09912 0.04102q-0.08203 0.04443-0.16064 0.11621-0.0752 0.06836-0.11963 0.13672-0.12305 0.2666 0 0.5332 0.12646 0.2666 0.42041 0.30762 0.09912 0.02734 0.98096 0.02734l0.86816 0 0.01367 0.22559q0.01367 0.41699 0.14014 0.8374l0.05469 0.21191q0.01709 0.04102-0.05469 0.06836-0.14014 0.04443-0.35889 0.16407-0.21533 0.11621-0.32812 0.20166-0.15381 0.11279-0.35889 0.30761-0.20166 0.19482-0.31104 0.36231-0.25293 0.36572-0.3999 0.82031-0.14697 0.45459-0.1333 0.86133 0 0.15381 0.03418 0.24609 0.0376 0.08887 0.1333 0.18115 0.09912 0.08887 0.18115 0.12647 0.08545 0.03418 0.22559 0.03418 0.14014 0 0.22217-0.03418 0.08545-0.0376 0.18115-0.12647 0.09912-0.09229 0.1333-0.18798 0.0376-0.09912 0.05811-0.33496 0.02051-0.23926 0.04785-0.36573 0.08545-0.28027 0.25976-0.5332 0.17432-0.25293 0.41358-0.42041 0.09912-0.06836 0.2666-0.14356 0.16748-0.07861 0.2666-0.10937 0.05469-0.01367 0.0752-0.01367 0.02051 0 0.05127 0.04443 0.10938 0.16748 0.3247 0.39307 0.21875 0.22217 0.40332 0.37597 0.44775 0.34863 1.01172 0.58106 0.56738 0.23242 1.1416 0.28711 1.02197 0.09912 2.00293-0.32129 0.98096-0.42041 1.60987-1.23389 0.09912-0.12646 0.12646-0.12646 0.02734 0 0.14697 0.04443 0.11963 0.04102 0.21534 0.0957 0.31104 0.15381 0.5332 0.41358 0.22559 0.25977 0.33496 0.58105 0.04443 0.15381 0.09912 0.57422 0.01367 0.14014 0.04785 0.22559 0.0376 0.08203 0.12647 0.17431 0.09229 0.08887 0.17431 0.12647 0.08545 0.03418 0.22559 0.03418 0.14014 0 0.22217-0.03418 0.08545-0.0376 0.18115-0.12647 0.09912-0.09229 0.1333-0.18115 0.0376-0.09229 0.0376-0.24609 0.01367-0.40674-0.1333-0.86133-0.14697-0.45459-0.3999-0.82031-0.10938-0.16748-0.31446-0.36231-0.20166-0.19482-0.35547-0.30761-0.11279-0.08545-0.33154-0.20166-0.21533-0.11963-0.35547-0.16407-0.07178-0.02734-0.05468-0.06836l0.05468-0.21191q0.12646-0.42041 0.14014-0.8374l0.01367-0.22559 0.86816 0q0.88184 0 0.98096-0.02734 0.23584-0.04102 0.36914-0.23584 0.1333-0.19824 0.09229-0.4375-0.01367-0.0957-0.05127-0.16406-0.03418-0.07178-0.1128-0.14014-0.0752-0.07178-0.15722-0.11621l-0.09912-0.04102-1.90381-0.01367 0-0.42041q0-0.60156-0.08545-0.88184l-0.01367-0.05468 0.23925-0.1128q0.42041-0.22559 0.75538-0.56054 0.43408-0.43408 0.65967-0.98096 0.14014-0.34863 0.18798-0.72461 0.04785-0.37939-0.02051-0.56055-0.04443-0.08545-0.12304-0.17431-0.0752-0.09229-0.15723-0.13672-0.11279-0.05469-0.2666-0.05469-0.15381 0-0.2666 0.05469-0.08203 0.04443-0.16065 0.13672-0.07519 0.08887-0.11279 0.17431-0.03418 0.08203-0.04785 0.32129-0.04101 0.37598-0.18115 0.65625-0.14014 0.28027-0.38623 0.5127-0.24609 0.229-0.50928 0.34179l-0.14014 0.05469-0.19824-0.20849q-0.40674-0.40674-0.81006-0.58789l-0.09912-0.04102-0.01367-0.30762q-0.01367-0.30762-0.05469-0.47851-0.07178-0.29395-0.19824-0.52979l-0.05469-0.11279 0.39307-0.40674q0.40332-0.40674 0.43066-0.4751 0.11279-0.21191 0.04102-0.44775-0.06836-0.23926-0.27686-0.33496-0.12646-0.07178-0.28711-0.07178-0.16064 0-0.27343 0.07178-0.06836 0.04102-0.4751 0.43066l-0.39307 0.39307-0.12646-0.06836q-0.25293-0.12646-0.58789-0.19824-0.15381-0.04102-0.46143-0.04102-0.30762 0-0.44775 0.04102-0.34863 0.07178-0.60157 0.19824l-0.12646 0.06836-0.39307-0.39307q-0.40674-0.38965-0.48535-0.43066-0.0752-0.04443-0.24268-0.07178-0.04102 0-0.12646 0z m2.71729 1.77734q0.22559 0.05811 0.42724 0.21875 0.20166 0.16064 0.31445 0.38282 0.09912 0.18457 0.1128 0.40674l0.01367 0.12646-2.32422 0 0.01367-0.12646q0.01367-0.22217 0.1128-0.39307 0.18115-0.34863 0.52978-0.52979 0.35205-0.18115 0.79981-0.08545z m1.32959 2.36524q0.76904 0.22559 1.12109 0.92627 0.12646 0.2666 0.15381 0.56738 0.02734 0.30078 0.01367 1.26465 0 0.75879-0.01367 0.96045-0.01367 0.20166-0.08545 0.45459-0.18115 0.75537-0.75537 1.32275-0.57422 0.56738-1.30225 0.74854l-0.15381 0.04443q-0.01367 0-0.01367-0.33838l-0.01367-4.08789q0-0.32129-0.0376-0.39648-0.03418-0.07861-0.11279-0.16748-0.0752-0.09229-0.15723-0.13672-0.11279-0.05469-0.2666-0.05469-0.15381 0-0.2666 0.05469-0.08203 0.04443-0.16065 0.13672-0.0752 0.08887-0.11279 0.16748-0.03418 0.0752-0.03418 0.39648l-0.01367 4.08789q0 0.33838-0.01367 0.33838l-0.15381-0.04443q-0.72803-0.18115-1.30225-0.74854-0.57422-0.56738-0.75537-1.32275-0.07178-0.25293-0.08545-0.45459-0.01367-0.20166-0.01367-0.96045-0.01367-0.97754 0.01367-1.27148 0.02734-0.29395 0.15381-0.56055 0.15381-0.30762 0.41358-0.53662 0.25977-0.23242 0.56738-0.34522l0.02734 0q0.19482-0.07178 0.40332-0.08545 0.21191-0.01367 1.27832-0.01367l1.51074 0 0.16749 0.05469z"
-                        fill="#A3A3A3"
-                       />
-                    </svg>
-                    <div
-                      data-pencil-name="K"
-                      className="text-[12px]/[normal] box-border w-[64px] shrink-0 text-[#737373] font-ds-ui font-normal text-left"
-                    >
-                      Sentry
-                    </div>
-                    <div
-                      data-pencil-name="V"
-                      className="text-[11.5px]/[normal] box-border text-[#171717] font-ds-mono font-normal text-left min-w-0 [overflow-wrap:anywhere]"
-                    >
-                      TypeError · 14 events
-                    </div>
-                  </div>
-                  <div
-                    data-pencil-name="PostHog"
-                    className="box-border w-full h-auto min-h-[34.5px] min-[1440px]:h-[34.5px] shrink-0 flex flex-row gap-[10px] p-[10px_14px] justify-start items-center [border-width:1px_0px_0px_0px] [border-style:solid] [border-color:#17171714] [margin:-0.5px_0px_0px_0px]"
-                  >
-                    <svg
-                      data-pencil-name="I"
-                      data-icon-name="play"
-                      data-icon-set="lucide"
-                      viewBox="0 0 13.99993896484375 14"
-                      preserveAspectRatio="xMidYMid meet"
-                      xmlns="http://www.w3.org/2000/svg"
-                      className="box-border w-[14px] shrink-0 h-[14px]"
-                    >
-                      <path
-                        d="M3.75293 1.20313q-0.5332 0.09912-0.91943 0.49218-0.38281 0.38965-0.46827 0.90918-0.02734 0.15381-0.02734 4.39551 0 4.2417 0.02734 4.39551 0.08545 0.51953 0.4751 0.90918 0.5332 0.54687 1.31934 0.51953 0.19482-0.01367 0.34179-0.04785 0.14697-0.0376 0.31446-0.10596 0.12646-0.05811 3.58887-2.07812 3.46582-2.02344 3.63671-2.13624 0.23584-0.15381 0.417-0.38281 0.18457-0.23242 0.27343-0.50586 0.09228-0.27344 0.09229-0.56738 0-0.29395-0.08545-0.57422-0.19482-0.5332-0.65625-0.85449-0.11279-0.08203-3.59912-2.11231-3.48633-2.03027-3.61279-2.10205-0.24951-0.12646-0.5503-0.16748-0.30078-0.04102-0.56738 0.01368z m0.56055 1.18945q0.12305 0.04443 3.62988 2.09521 3.51025 2.05078 3.5581 2.10205 0.04785 0.04785 0.10596 0.15723 0.02734 0.07178 0.04102 0.11963 0.01367 0.04785 0.01367 0.1333 0 0.08545-0.01367 0.1333-0.01367 0.04785-0.04102 0.11963-0.05811 0.10938-0.11621 0.16748-0.05469 0.05469-3.61621 2.12939-3.56152 2.07129-3.66748 2.09864-0.10596 0.02734-0.20508 0.01367-0.32129-0.07178-0.44775-0.33496l-0.04102-0.09912 0-8.45606 0.04102-0.09912q0.09912-0.2085 0.32129-0.29053 0.22559-0.08545 0.4375 0.01026z"
-                        fill="#A3A3A3"
-                       />
-                    </svg>
-                    <div
-                      data-pencil-name="K"
-                      className="text-[12px]/[normal] box-border w-[64px] shrink-0 text-[#737373] font-ds-ui font-normal text-left"
-                    >
-                      PostHog
-                    </div>
-                    <div
-                      data-pencil-name="V"
-                      className="text-[11.5px]/[normal] box-border text-[#171717] font-ds-mono font-normal text-left min-w-0 [overflow-wrap:anywhere]"
-                    >
-                      Session · 2m before report
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-            <div
-              data-pencil-name="Public board and voting"
-              className="box-border flex-none xl:[flex:1_1_0] h-auto min-[1440px]:h-full [box-shadow:0px_4px_4px_#1717170A] flex flex-col gap-0 justify-start items-start bg-[#FFFFFF] [outline:1px_solid_#17171714] [outline-offset:-0.5px] rounded-[16px] overflow-hidden"
-            >
-              <div
-                data-pencil-name="Text"
-                className="box-border w-full h-fit shrink-0 flex flex-col gap-[8px] p-[28px_28px_20px_28px] justify-start items-start"
-              >
-                <div
-                  data-pencil-name="Title Row"
-                  className="box-border w-full h-fit shrink-0 flex flex-row gap-[8px] justify-start items-center"
-                >
-                  <div
-                    data-pencil-name="Title"
-                    className="text-[18px]/[normal] box-border text-[#171717] font-ds-sans font-semibold tracking-[-0.36px] text-left [white-space:normal]"
-                  >
-                    Public board and voting
-                  </div>
-                  <div
-                    data-pencil-name="Tag"
-                    className="box-border w-fit shrink-0 h-fit flex flex-row gap-0 p-[2px_6px] justify-start items-start bg-[#F5F5F5] [outline:1px_solid_#17171714] [outline-offset:-0.5px] rounded-[4px]"
-                  >
-                    <div
-                      data-pencil-name="Label"
-                      className="text-[11px]/[normal] box-border text-[#737373] font-ds-ui font-medium text-left [white-space:nowrap]"
-                    >
-                      Indie+
-                    </div>
-                  </div>
-                </div>
-                <div
-                  data-pencil-name="Desc"
-                  className="text-[14px]/[21px] box-border w-full text-[#737373] font-ds-sans font-normal tracking-[-0.2px] text-left"
-                >
-                  Choose which ideas go public. Visitors vote with a verified email and get notified
-                  when their idea ships.
-                </div>
-              </div>
-              <div
-                data-pencil-name="Visual"
-                className="box-border w-full flex-none xl:flex-auto min-[1440px]:[flex:1_1_0] flex flex-col gap-0 p-[0px_28px] justify-end items-start"
-              >
-                <div
-                  data-pencil-name="Board"
-                  className="box-border w-full h-fit shrink-0 flex flex-col gap-[8px] p-[0px_0px_24px_0px] justify-start items-start"
-                >
-                  <div
-                    data-pencil-name="Export to Google Sheets"
-                    className="box-border w-full h-fit shrink-0 flex flex-row flex-wrap min-[1440px]:flex-nowrap gap-[12px] p-[10px] justify-start items-center bg-[#FFFFFF] [outline:1px_solid_#17171714] [outline-offset:-0.5px] rounded-[10px]"
-                  >
-                    <div
-                      data-pencil-name="Vote"
-                      className="box-border w-[40px] shrink-0 h-[40px] flex flex-col gap-0 justify-center items-center [outline:1px_solid_#1717171F] [outline-offset:-0.5px] rounded-[6px]"
-                    >
-                      <svg
-                        data-pencil-name="Up"
-                        data-icon-name="chevron-up"
-                        data-icon-set="lucide"
-                        viewBox="0 0 13.99993896484375 14"
-                        preserveAspectRatio="xMidYMid meet"
-                        xmlns="http://www.w3.org/2000/svg"
-                        className="box-border w-[12px] h-[12px] shrink-0"
-                      >
-                        <path
-                          d="M6.84619 4.68945q-0.08545 0.02734-0.19482 0.1128-0.14014 0.12646-0.53321 0.51611l-1.28857 1.2749q-1.81836 1.82178-1.86279 1.90723-0.04102 0.08203-0.04102 0.23584 0 0.15381 0.03418 0.23926 0.0376 0.08203 0.1333 0.18115 0.09912 0.0957 0.18115 0.1333 0.08545 0.03418 0.23926 0.03418 0.15381 0 0.23584-0.04102 0.08545-0.04443 1.66797-1.62353l1.58252-1.58252 1.58252 1.58252q1.58252 1.5791 1.66455 1.62353 0.08545 0.04102 0.23926 0.04102 0.15381 0 0.23584-0.03418 0.08545-0.0376 0.18115-0.1333 0.09912-0.09912 0.1333-0.18115 0.0376-0.08545 0.0376-0.23926 0-0.15381-0.04443-0.23584-0.04101-0.08545-1.85938-1.90723l-1.44238-1.42871q-0.33496-0.33496-0.46143-0.41699-0.09912-0.07178-0.19824-0.07178l-0.04102 0q-0.14014 0-0.18115 0.01367z"
-                          fill="#737373"
-                         />
-                      </svg>
-                      <div
-                        data-pencil-name="N"
-                        className="text-[11px]/[normal] box-border text-[#171717] font-ds-mono font-medium text-left [white-space:nowrap]"
-                      >
-                        128
-                      </div>
-                    </div>
-                    <div
-                      data-pencil-name="T"
-                      className="text-[12.5px]/[normal] box-border [flex:1_1_0] text-[#171717] font-ds-ui font-medium text-left"
-                    >
-                      Export to Google Sheets
-                    </div>
-                    <div
-                      data-pencil-name="Status"
-                      className="box-border w-fit shrink-0 h-[22px] flex flex-row gap-[6px] p-[0px_8px] justify-start items-center bg-[#FFFFFF] [outline:1px_solid_#1717171F] [outline-offset:-0.5px] rounded-[999px]"
-                    >
-                      <div
-                        data-pencil-name="Dot"
-                        className="box-border w-[6px] shrink-0 h-[6px] bg-[#266DF0] rounded-[50%]"
-                      ></div>
-                      <div
-                        data-pencil-name="Label"
-                        className="text-[11px]/[normal] box-border text-[#171717] font-ds-ui font-medium text-left [white-space:nowrap]"
-                      >
-                        Planned
-                      </div>
-                    </div>
-                  </div>
-                  <div
-                    data-pencil-name="Recurring transactions"
-                    className="box-border w-full h-fit shrink-0 flex flex-row flex-wrap min-[1440px]:flex-nowrap gap-[12px] p-[10px] justify-start items-center bg-[#FFFFFF] [outline:1px_solid_#17171714] [outline-offset:-0.5px] rounded-[10px]"
-                  >
-                    <div
-                      data-pencil-name="Vote"
-                      className="box-border w-[40px] shrink-0 h-[40px] flex flex-col gap-0 justify-center items-center [outline:1px_solid_#1717171F] [outline-offset:-0.5px] rounded-[6px]"
-                    >
-                      <svg
-                        data-pencil-name="Up"
-                        data-icon-name="chevron-up"
-                        data-icon-set="lucide"
-                        viewBox="0 0 13.99993896484375 14"
-                        preserveAspectRatio="xMidYMid meet"
-                        xmlns="http://www.w3.org/2000/svg"
-                        className="box-border w-[12px] h-[12px] shrink-0"
-                      >
-                        <path
-                          d="M6.84619 4.68945q-0.08545 0.02734-0.19482 0.1128-0.14014 0.12646-0.53321 0.51611l-1.28857 1.2749q-1.81836 1.82178-1.86279 1.90723-0.04102 0.08203-0.04102 0.23584 0 0.15381 0.03418 0.23926 0.0376 0.08203 0.1333 0.18115 0.09912 0.0957 0.18115 0.1333 0.08545 0.03418 0.23926 0.03418 0.15381 0 0.23584-0.04102 0.08545-0.04443 1.66797-1.62353l1.58252-1.58252 1.58252 1.58252q1.58252 1.5791 1.66455 1.62353 0.08545 0.04102 0.23926 0.04102 0.15381 0 0.23584-0.03418 0.08545-0.0376 0.18115-0.1333 0.09912-0.09912 0.1333-0.18115 0.0376-0.08545 0.0376-0.23926 0-0.15381-0.04443-0.23584-0.04101-0.08545-1.85938-1.90723l-1.44238-1.42871q-0.33496-0.33496-0.46143-0.41699-0.09912-0.07178-0.19824-0.07178l-0.04102 0q-0.14014 0-0.18115 0.01367z"
-                          fill="#737373"
-                         />
-                      </svg>
-                      <div
-                        data-pencil-name="N"
-                        className="text-[11px]/[normal] box-border text-[#171717] font-ds-mono font-medium text-left [white-space:nowrap]"
-                      >
-                        94
-                      </div>
-                    </div>
-                    <div
-                      data-pencil-name="T"
-                      className="text-[12.5px]/[normal] box-border [flex:1_1_0] text-[#171717] font-ds-ui font-medium text-left"
-                    >
-                      Recurring transactions
-                    </div>
-                    <div
-                      data-pencil-name="Status"
-                      className="box-border w-fit shrink-0 h-[22px] flex flex-row gap-[6px] p-[0px_8px] justify-start items-center bg-[#FFFFFF] [outline:1px_solid_#1717171F] [outline-offset:-0.5px] rounded-[999px]"
-                    >
-                      <div
-                        data-pencil-name="Dot"
-                        className="box-border w-[6px] shrink-0 h-[6px] bg-[#EA6C0C] rounded-[50%]"
-                      ></div>
-                      <div
-                        data-pencil-name="Label"
-                        className="text-[11px]/[normal] box-border text-[#171717] font-ds-ui font-medium text-left [white-space:nowrap]"
-                      >
-                        In progress
-                      </div>
-                    </div>
-                  </div>
-                  <div
-                    data-pencil-name="Dark mode"
-                    className="box-border w-full h-fit shrink-0 flex flex-row flex-wrap min-[1440px]:flex-nowrap gap-[12px] p-[10px] justify-start items-center bg-[#FFFFFF] [outline:1px_solid_#17171714] [outline-offset:-0.5px] rounded-[10px]"
-                  >
-                    <div
-                      data-pencil-name="Vote"
-                      className="box-border w-[40px] shrink-0 h-[40px] flex flex-col gap-0 justify-center items-center [outline:1px_solid_#1717171F] [outline-offset:-0.5px] rounded-[6px]"
-                    >
-                      <svg
-                        data-pencil-name="Up"
-                        data-icon-name="chevron-up"
-                        data-icon-set="lucide"
-                        viewBox="0 0 13.99993896484375 14"
-                        preserveAspectRatio="xMidYMid meet"
-                        xmlns="http://www.w3.org/2000/svg"
-                        className="box-border w-[12px] h-[12px] shrink-0"
-                      >
-                        <path
-                          d="M6.84619 4.68945q-0.08545 0.02734-0.19482 0.1128-0.14014 0.12646-0.53321 0.51611l-1.28857 1.2749q-1.81836 1.82178-1.86279 1.90723-0.04102 0.08203-0.04102 0.23584 0 0.15381 0.03418 0.23926 0.0376 0.08203 0.1333 0.18115 0.09912 0.0957 0.18115 0.1333 0.08545 0.03418 0.23926 0.03418 0.15381 0 0.23584-0.04102 0.08545-0.04443 1.66797-1.62353l1.58252-1.58252 1.58252 1.58252q1.58252 1.5791 1.66455 1.62353 0.08545 0.04102 0.23926 0.04102 0.15381 0 0.23584-0.03418 0.08545-0.0376 0.18115-0.1333 0.09912-0.09912 0.1333-0.18115 0.0376-0.08545 0.0376-0.23926 0-0.15381-0.04443-0.23584-0.04101-0.08545-1.85938-1.90723l-1.44238-1.42871q-0.33496-0.33496-0.46143-0.41699-0.09912-0.07178-0.19824-0.07178l-0.04102 0q-0.14014 0-0.18115 0.01367z"
-                          fill="#737373"
-                         />
-                      </svg>
-                      <div
-                        data-pencil-name="N"
-                        className="text-[11px]/[normal] box-border text-[#171717] font-ds-mono font-medium text-left [white-space:nowrap]"
-                      >
-                        61
-                      </div>
-                    </div>
-                    <div
-                      data-pencil-name="T"
-                      className="text-[12.5px]/[normal] box-border [flex:1_1_0] text-[#171717] font-ds-ui font-medium text-left"
-                    >
-                      Dark mode
-                    </div>
-                    <div
-                      data-pencil-name="Status"
-                      className="box-border w-fit shrink-0 h-[22px] flex flex-row gap-[6px] p-[0px_8px] justify-start items-center bg-[#FFFFFF] [outline:1px_solid_#1717171F] [outline-offset:-0.5px] rounded-[999px]"
-                    >
-                      <div
-                        data-pencil-name="Dot"
-                        className="box-border w-[6px] shrink-0 h-[6px] bg-[#16A34A] rounded-[50%]"
-                      ></div>
-                      <div
-                        data-pencil-name="Label"
-                        className="text-[11px]/[normal] box-border text-[#171717] font-ds-ui font-medium text-left [white-space:nowrap]"
-                      >
-                        Released
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-            <div
-              data-pencil-name="AI auto pull requests"
-              className="box-border flex-none xl:[flex:1_1_0] h-auto min-[1440px]:h-full [box-shadow:0px_4px_4px_#1717170A] flex flex-col gap-0 justify-start items-start bg-[#FFFFFF] [outline:1px_solid_#17171714] [outline-offset:-0.5px] rounded-[16px] overflow-hidden"
-            >
-              <div
-                data-pencil-name="Text"
-                className="box-border w-full h-fit shrink-0 flex flex-col gap-[8px] p-[28px_28px_20px_28px] justify-start items-start"
-              >
-                <div
-                  data-pencil-name="Title Row"
-                  className="box-border w-full h-fit shrink-0 flex flex-row gap-[8px] justify-start items-center"
-                >
-                  <div
-                    data-pencil-name="Title"
-                    className="text-[18px]/[normal] box-border text-[#171717] font-ds-sans font-semibold tracking-[-0.36px] text-left [white-space:normal]"
-                  >
-                    AI auto pull requests
-                  </div>
-                  <div
-                    data-pencil-name="Tag"
-                    className="box-border w-fit shrink-0 h-fit flex flex-row gap-0 p-[2px_6px] justify-start items-start bg-[#F5F5F5] [outline:1px_solid_#17171714] [outline-offset:-0.5px] rounded-[4px]"
-                  >
-                    <div
-                      data-pencil-name="Label"
-                      className="text-[11px]/[normal] box-border text-[#737373] font-ds-ui font-medium text-left [white-space:nowrap]"
-                    >
-                      {AUTO_PR_VISIBLE ? "Add-on" : "Coming soon"}
-                    </div>
-                  </div>
-                </div>
-                <div
-                  data-pencil-name="Desc"
-                  className="text-[14px]/[21px] box-border w-full text-[#737373] font-ds-sans font-normal tracking-[-0.2px] text-left"
-                >
-                  {AUTO_PR_VISIBLE
-                    ? "Connect a repo through the GitHub App. An agent runs in a sandbox and opens a PR with the fix and root cause. It never merges."
-                    : "We are building an agent that turns a bug ticket into a fix PR for you to review. It will never merge. Not available yet."}
-                </div>
-              </div>
-              <div
-                data-pencil-name="Visual"
-                className="box-border w-full flex-none xl:flex-auto min-[1440px]:[flex:1_1_0] flex flex-col gap-0 p-[0px_28px] justify-end items-start"
-              >
-                <div
-                  data-pencil-name="PR Card"
-                  className="box-border w-full h-fit shrink-0 flex flex-col gap-[12px] p-[16px] justify-start items-start bg-[#FFFFFF] [outline:1px_solid_#17171714] [outline-offset:-0.5px] rounded-[12px_12px_0px_0px]"
-                >
-                  <div
-                    data-pencil-name="Head"
-                    className="box-border w-full h-fit shrink-0 flex flex-row gap-[8px] justify-start items-center"
-                  >
-                    <svg
-                      data-pencil-name="I"
-                      data-icon-name="git-pull-request"
-                      data-icon-set="lucide"
-                      viewBox="0 0 13.99993896484375 14"
-                      preserveAspectRatio="xMidYMid meet"
-                      xmlns="http://www.w3.org/2000/svg"
-                      className="box-border w-[16px] shrink-0 h-[16px]"
-                    >
-                      <path
-                        d="M3.1377 1.20313q-0.89893 0.15381-1.44239 0.82714-0.18457 0.22217-0.29052 0.44776-0.10254 0.22559-0.18799 0.51953-0.02734 0.10938-0.03418 0.19482-0.00684 0.08203-0.00684 0.30762 0 0.28027 0.02734 0.43408 0.02734 0.15381 0.1128 0.3794 0.18115 0.48877 0.55713 0.86132 0.37939 0.36914 0.88525 0.53663l0.16748 0.0581 0 6.64795 0.04102 0.08545q0.04443 0.06836 0.12646 0.15381 0.08545 0.08203 0.16065 0.12646 0.07861 0.04102 0.24609 0.04102 0.16748 0 0.24268-0.04102 0.07861-0.04443 0.16064-0.12646 0.08545-0.08545 0.12988-0.15381l0.04102-0.08545 0-6.64795 0.16748-0.0581q0.50586-0.16748 0.88184-0.53663 0.37939-0.37256 0.56054-0.86132 0.08545-0.22559 0.11279-0.3794 0.02734-0.15381 0.02735-0.43408 0-0.28027-0.02735-0.43408-0.02734-0.15381-0.11279-0.3794-0.2085-0.55713-0.6665-0.95019-0.45459-0.39307-1.04248-0.51953-0.14014-0.02734-0.42725-0.03418-0.28711-0.00684-0.41015 0.02051z m0.65625 1.1621q0.28027 0.07178 0.52294 0.31788 0.24609 0.24268 0.31788 0.52294 0.02734 0.12646 0.02734 0.29395 0 0.16748-0.02734 0.28027-0.07178 0.29395-0.3042 0.53321-0.229 0.23584-0.53662 0.32129-0.11279 0.02734-0.29395 0.02734-0.18115 0-0.29395-0.02734-0.30762-0.08545-0.54003-0.32129-0.229-0.23926-0.30079-0.53321-0.02734-0.11279-0.02734-0.28027 0-0.16748 0.02734-0.29395 0.05811-0.22559 0.22559-0.43408 0.16748-0.2085 0.40674-0.32129 0.34863-0.18115 0.79639-0.08545z m3.58544 0.5879q-0.09912 0.04443-0.1914 0.12988-0.08887 0.08203-0.1333 0.17431-0.04102 0.08887-0.04785 0.23584-0.00684 0.14697 0.03418 0.23926 0.04443 0.08887 0.12646 0.17432 0.08545 0.08203 0.16748 0.12646l0.09912 0.04102 2.03028 0.01367 0.09912 0.04102q0.2085 0.09912 0.30761 0.30761l0.04102 0.09912 0.01367 3.69483-0.16748 0.0581q-0.50586 0.16748-0.88525 0.54004-0.37598 0.36914-0.55713 0.85791-0.08545 0.22559-0.1128 0.3794-0.02734 0.15381-0.02734 0.43408 0 0.28027 0.02734 0.43408 0.02734 0.15381 0.1128 0.3794 0.16748 0.4751 0.52978 0.84082 0.36572 0.36231 0.84082 0.52978 0.22559 0.08545 0.3794 0.11279 0.15381 0.02734 0.43408 0.02735 0.28027 0 0.43408-0.02735 0.15381-0.02734 0.3794-0.11279 0.4751-0.16748 0.8374-0.52978 0.36572-0.36572 0.5332-0.84082 0.08545-0.22559 0.11279-0.3794 0.02734-0.15381 0.02735-0.43408 0-0.28027-0.02735-0.43408-0.02734-0.15381-0.11279-0.3794-0.18115-0.48877-0.56054-0.85791-0.37598-0.37256-0.88184-0.54004l-0.16748-0.0581-0.01367-3.65381q0-0.26318-0.02735-0.34863-0.25293-0.81348-0.96728-1.14844-0.15381-0.06836-0.29395-0.11279-0.09912-0.02734-0.25976-0.03418-0.16064-0.00684-0.95703-0.00684l-0.95362 0q-0.16748 0-0.22217 0.02734z m3.41456 6.4121q0.28027 0.07178 0.52295 0.31788 0.24609 0.24268 0.31787 0.52294 0.02734 0.12647 0.02734 0.29395 0 0.16748-0.02734 0.28027-0.07178 0.29395-0.3042 0.53321-0.229 0.23584-0.53662 0.32129-0.11279 0.02734-0.29395 0.02734-0.18115 0-0.29395-0.02734-0.30762-0.08545-0.54003-0.32129-0.229-0.23926-0.30079-0.53321-0.02734-0.11279-0.02734-0.28027 0-0.16748 0.02734-0.29395 0.05811-0.22559 0.22559-0.43408 0.16748-0.2085 0.40674-0.32129 0.34863-0.18115 0.79639-0.08545z"
-                        fill="#16A34A"
-                       />
-                    </svg>
-                    <div
-                      data-pencil-name="T"
-                      className="text-[13px]/[normal] box-border [flex:1_1_0] text-[#171717] font-ds-ui font-semibold text-left"
-                    >
-                      Fix filter refresh on date change
-                    </div>
-                    <div
-                      data-pencil-name="N"
-                      className="text-[11px]/[normal] box-border text-[#A3A3A3] font-ds-mono font-normal text-left [white-space:nowrap]"
-                    >
-                      #318
-                    </div>
-                  </div>
-                  <div
-                    data-pencil-name="Root"
-                    className="text-[12px]/[18px] box-border w-full text-[#737373] font-ds-ui font-normal text-left"
-                  >
-                    {AUTO_PR_VISIBLE
-                      ? "Root cause: useFilteredTransactions memoized on account only, so dateRange changes were ignored."
-                      : "Preview of the planned PR card. Not a real run."}
-                  </div>
-                  <div
-                    data-pencil-name="Meta"
-                    className="box-border w-full h-fit shrink-0 flex flex-row flex-wrap min-[1440px]:flex-nowrap gap-[12px] justify-start items-center"
-                  >
-                    <div
-                      data-pencil-name="Diff"
-                      className="text-[11px]/[normal] box-border text-[#16A34A] font-ds-mono font-normal text-left [white-space:nowrap]"
-                    >
-                      +4 −1
-                    </div>
-                    <div
-                      data-pencil-name="Cost"
-                      className="text-[11px]/[normal] box-border [flex:1_1_0] text-[#A3A3A3] font-ds-ui font-normal text-left"
-                    >
-                      {AUTO_PR_VISIBLE ? "1 credit · 3m 12s" : "Preview"}
-                    </div>
-                    <div
-                      data-pencil-name="Status"
-                      className="box-border w-fit shrink-0 h-[22px] flex flex-row gap-[6px] p-[0px_8px] justify-start items-center bg-[#FFFFFF] [outline:1px_solid_#1717171F] [outline-offset:-0.5px] rounded-[999px]"
-                    >
-                      <div
-                        data-pencil-name="Dot"
-                        className="box-border w-[6px] shrink-0 h-[6px] bg-[#16A34A] rounded-[50%]"
-                      ></div>
-                      <div
-                        data-pencil-name="Label"
-                        className="text-[11px]/[normal] box-border text-[#171717] font-ds-ui font-medium text-left [white-space:nowrap]"
-                      >
-                        {AUTO_PR_VISIBLE ? "Ready for review" : "Coming soon"}
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
+        <FeaturesBentoSlideshow />
       </section>
       <section
         id="mcp" data-pencil-name="MCP Section"
@@ -2812,259 +1088,9 @@ export function LandingPageDesign({ onJoinWaitlist }: Props) {
             A remote MCP endpoint with a token per project. Add it to Cursor or Claude Code in one
             step. Tokens are hashed, shown once, and revocable any time.
           </div>
-          <div
-            data-pencil-name="Install Snippet"
-            className="box-border w-full h-fit shrink-0 flex flex-col gap-0 justify-start items-start bg-[#171717] [outline:1px_solid_#FFFFFF1A] [outline-offset:-0.5px] rounded-[12px] overflow-hidden"
-          >
-            <div
-              data-pencil-name="Tabs"
-              className="box-border w-full h-[38.5px] shrink-0 flex flex-row gap-[4px] px-3 justify-start items-center overflow-x-auto [border-width:0px_0px_1px_0px] [border-style:solid] [border-color:#FFFFFF1A] [margin:0px_0px_-0.5px_0px]"
-            >
-              <div
-                data-pencil-name="Claude Code"
-                className="box-border w-[91px] shrink-0 h-[38.25px] flex flex-row gap-0 p-[12px_8px] justify-start items-start [border-width:0px_0px_1.5px_0px] [border-style:solid] [border-color:#FFFFFF] [margin:0px_0px_-0.75px_0px]"
-              >
-                <div
-                  data-pencil-name="L"
-                  className="text-[12px]/[normal] box-border text-[#FFFFFF] font-ds-ui font-medium text-left [white-space:nowrap]"
-                >
-                  Claude Code
-                </div>
-              </div>
-              <div
-                data-pencil-name="Cursor"
-                className="box-border w-fit shrink-0 h-fit flex flex-row gap-0 p-[12px_8px] justify-start items-start"
-              >
-                <div
-                  data-pencil-name="L"
-                  className="text-[12px]/[normal] box-border text-[#FFFFFFB3] font-ds-ui font-medium text-left [white-space:nowrap]"
-                >
-                  Cursor
-                </div>
-              </div>
-              <div
-                data-pencil-name="Spacer"
-                className="box-border [flex:1_1_0] h-[1px] flex flex-row gap-0 justify-start items-start"
-              ></div>
-              <svg
-                data-pencil-name="Copy"
-                data-icon-name="copy"
-                data-icon-set="lucide"
-                viewBox="0 0 13.99993896484375 14"
-                preserveAspectRatio="xMidYMid meet"
-                xmlns="http://www.w3.org/2000/svg"
-                className="box-border w-[14px] shrink-0 h-[14px]"
-              >
-                <path
-                  d="M2.15674 0.60156q-0.29395 0.02734-0.58789 0.16748-0.29395 0.14014-0.50586 0.36573-0.30762 0.32129-0.43408 0.78271l-0.04102 0.16748 0 6.33008 0.04102 0.16748q0.22559 0.78271 0.91259 1.13477 0.2085 0.10938 0.46827 0.16748 0.25977 0.05469 0.41357 0.02734 0.24951-0.05469 0.38965-0.24268 0.14014-0.19141 0.08545-0.44433-0.02734-0.16748-0.16065-0.30762-0.1333-0.14014-0.3999-0.16748-0.39307-0.04102-0.5332-0.34863l-0.04102-0.09912 0-6.1045 0.04102-0.09912q0.09912-0.19482 0.29394-0.29394l0.09912-0.04102 6.1045 0 0.09912 0.04102q0.30762 0.14014 0.34863 0.51953 0.02734 0.2666 0.18115 0.42041 0.12646 0.12646 0.30762 0.15381 0.29395 0.05469 0.50586-0.15381 0.11279-0.11279 0.14697-0.24609 0.03418-0.1333 0.02051-0.32813-0.08545-0.646-0.52637-1.07666-0.44092-0.43408-1.08349-0.49219-0.16748-0.02734-3.06592-0.02734-2.89844 0-3.07959 0.02734z m3.5 3.5q-0.29395 0.02734-0.58789 0.16748-0.29395 0.14014-0.50586 0.3794-0.30762 0.32129-0.43408 0.79638l-0.04102 0.1709 0 6.29932 0.04102 0.16748q0.07178 0.25293 0.18115 0.44092 0.11279 0.18799 0.29394 0.37256 0.18457 0.18115 0.37256 0.29394 0.18799 0.10938 0.44092 0.18115l0.16748 0.04102 6.33008 0 0.16748-0.04102q0.25293-0.07178 0.44092-0.18115 0.18799-0.11279 0.36914-0.29394 0.18457-0.18457 0.29394-0.37256 0.11279-0.18799 0.18457-0.44092l0.04102-0.16748 0-6.33008-0.04102-0.16748q-0.12646-0.46143-0.43408-0.78271-0.44775-0.4751-1.13476-0.54688-0.16748-0.01367-3.06592-0.01367-2.89844 0-3.07959 0.02734z m6.24463 1.20313q0.19482 0.09912 0.29394 0.29394l0.04102 0.09912 0 6.1045-0.02735 0.08545q-0.12646 0.26318-0.37939 0.33496-0.08203 0.02734-3.07959 0.02734-2.99756 0-3.07959-0.02734-0.25293-0.07178-0.37939-0.33496l-0.02735-0.08545 0-6.1045 0.04102-0.09912q0.11279-0.24951 0.37939-0.32129 0.08545-0.02734 3.10694-0.02734l3.01123 0.01367 0.09912 0.04102z"
-                  fill="#FFFFFFB3"
-                 />
-              </svg>
-            </div>
-            <div
-              data-pencil-name="Code"
-              className="box-border w-full h-fit shrink-0 flex flex-row gap-0 p-[20px] justify-start items-start"
-            >
-              <div
-                data-pencil-name="Line"
-                className="text-[13px]/[22px] box-border [flex:1_1_0] text-[#E5E5E5] font-ds-mono font-normal text-left"
-              >
-                claude mcp add saidloop \
-                <br />
-                &nbsp;&nbsp;--transport http https://api.saidloop.com/mcp \
-                <br />
-                &nbsp;&nbsp;--header "Authorization: Bearer cl_live_••••••••3f9a"
-              </div>
-            </div>
-          </div>
+          <McpSnippetBox />
         </div>
-        <div
-          data-pencil-name="Tools"
-          className="box-border w-full shrink-0 xl:max-w-[560px] xl:shrink h-fit flex flex-col gap-0 justify-start items-start bg-[#171717] [outline:1px_solid_#FFFFFF1A] [outline-offset:-0.5px] rounded-[16px] overflow-hidden"
-        >
-          <div
-            data-pencil-name="Head"
-            className="box-border w-full h-auto min-h-[47.5px] shrink-0 flex flex-row gap-0 px-5 py-4 justify-between items-start [border-width:0px_0px_1px_0px] [border-style:solid] [border-color:#FFFFFF1A] [margin:0px_0px_-0.5px_0px]"
-          >
-            <div
-              data-pencil-name="T"
-              className="text-[13px]/[normal] box-border text-[#FFFFFF] font-ds-ui font-medium text-left [white-space:nowrap]"
-            >
-              Tools
-            </div>
-            <div
-              data-pencil-name="N"
-              className="text-[12px]/[normal] box-border text-[#FFFFFFB3] font-ds-ui font-normal text-left [white-space:nowrap]"
-            >
-              JSON-RPC 2.0
-            </div>
-          </div>
-          <div
-            data-pencil-name="list_open_feedback"
-            className="box-border w-full h-fit shrink-0 flex flex-row gap-[16px] p-[18px_20px] justify-start items-start bg-[#FFFFFF00]"
-          >
-            <div
-              data-pencil-name="Text"
-              className="box-border [flex:1_1_0] h-fit flex flex-col gap-[4px] justify-start items-start"
-            >
-              <div
-                data-pencil-name="Name"
-                className="text-[13px]/[normal] box-border text-[#FFFFFF] font-ds-mono font-medium text-left [white-space:nowrap]"
-              >
-                list_open_feedback
-              </div>
-              <div
-                data-pencil-name="Desc"
-                className="text-[13px]/[19px] box-border w-full text-[#FFFFFFB3] font-ds-ui font-normal text-left"
-              >
-                Open reports, filterable by type, platform and age.
-              </div>
-            </div>
-            <div
-              data-pencil-name="Plan"
-              className="box-border w-fit shrink-0 h-fit flex flex-row gap-0 p-[2px_6px] justify-start items-start [outline:1px_solid_#FFFFFF1A] [outline-offset:-0.5px] rounded-[4px]"
-            >
-              <div
-                data-pencil-name="L"
-                className="text-[11px]/[normal] box-border text-[#FFFFFFB3] font-ds-ui font-medium text-left [white-space:nowrap]"
-              >
-                Free
-              </div>
-            </div>
-          </div>
-          <div
-            data-pencil-name="get_feedback_context"
-            className="box-border w-full h-auto min-h-[75.5px] shrink-0 flex flex-row gap-[16px] p-[18px_20px] justify-start items-start bg-[#FFFFFF00] [border-width:1px_0px_0px_0px] [border-style:solid] [border-color:#FFFFFF1A] [margin:-0.5px_0px_0px_0px]"
-          >
-            <div
-              data-pencil-name="Text"
-              className="box-border [flex:1_1_0] h-fit flex flex-col gap-[4px] justify-start items-start"
-            >
-              <div
-                data-pencil-name="Name"
-                className="text-[13px]/[normal] box-border text-[#FFFFFF] font-ds-mono font-medium text-left [white-space:nowrap]"
-              >
-                get_feedback_context
-              </div>
-              <div
-                data-pencil-name="Desc"
-                className="text-[13px]/[19px] box-border w-full text-[#FFFFFFB3] font-ds-ui font-normal text-left"
-              >
-                Message, screenshot URL, device, build, route, Sentry and PostHog data.
-              </div>
-            </div>
-            <div
-              data-pencil-name="Plan"
-              className="box-border w-fit shrink-0 h-fit flex flex-row gap-0 p-[2px_6px] justify-start items-start [outline:1px_solid_#FFFFFF1A] [outline-offset:-0.5px] rounded-[4px]"
-            >
-              <div
-                data-pencil-name="L"
-                className="text-[11px]/[normal] box-border text-[#FFFFFFB3] font-ds-ui font-medium text-left [white-space:nowrap]"
-              >
-                Free
-              </div>
-            </div>
-          </div>
-          <div
-            data-pencil-name="update_status"
-            className="box-border w-full h-auto min-h-[75.5px] shrink-0 flex flex-row gap-[16px] p-[18px_20px] justify-start items-start bg-[#FFFFFF00] [border-width:1px_0px_0px_0px] [border-style:solid] [border-color:#FFFFFF1A] [margin:-0.5px_0px_0px_0px]"
-          >
-            <div
-              data-pencil-name="Text"
-              className="box-border [flex:1_1_0] h-fit flex flex-col gap-[4px] justify-start items-start"
-            >
-              <div
-                data-pencil-name="Name"
-                className="text-[13px]/[normal] box-border text-[#FFFFFF] font-ds-mono font-medium text-left [white-space:nowrap]"
-              >
-                update_status
-              </div>
-              <div
-                data-pencil-name="Desc"
-                className="text-[13px]/[19px] box-border w-full text-[#FFFFFFB3] font-ds-ui font-normal text-left"
-              >
-                Move a ticket to in progress, won't fix or duplicate.
-              </div>
-            </div>
-            <div
-              data-pencil-name="Plan"
-              className="box-border w-fit shrink-0 h-fit flex flex-row gap-0 p-[2px_6px] justify-start items-start [outline:1px_solid_#FFFFFF1A] [outline-offset:-0.5px] rounded-[4px]"
-            >
-              <div
-                data-pencil-name="L"
-                className="text-[11px]/[normal] box-border text-[#FFFFFFB3] font-ds-ui font-medium text-left [white-space:nowrap]"
-              >
-                Indie+
-              </div>
-            </div>
-          </div>
-          <div
-            data-pencil-name="add_note"
-            className="box-border w-full h-auto min-h-[75.5px] shrink-0 flex flex-row gap-[16px] p-[18px_20px] justify-start items-start bg-[#FFFFFF00] [border-width:1px_0px_0px_0px] [border-style:solid] [border-color:#FFFFFF1A] [margin:-0.5px_0px_0px_0px]"
-          >
-            <div
-              data-pencil-name="Text"
-              className="box-border [flex:1_1_0] h-fit flex flex-col gap-[4px] justify-start items-start"
-            >
-              <div
-                data-pencil-name="Name"
-                className="text-[13px]/[normal] box-border text-[#FFFFFF] font-ds-mono font-medium text-left [white-space:nowrap]"
-              >
-                add_note
-              </div>
-              <div
-                data-pencil-name="Desc"
-                className="text-[13px]/[19px] box-border w-full text-[#FFFFFFB3] font-ds-ui font-normal text-left"
-              >
-                Leave an internal note with what the agent found.
-              </div>
-            </div>
-            <div
-              data-pencil-name="Plan"
-              className="box-border w-fit shrink-0 h-fit flex flex-row gap-0 p-[2px_6px] justify-start items-start [outline:1px_solid_#FFFFFF1A] [outline-offset:-0.5px] rounded-[4px]"
-            >
-              <div
-                data-pencil-name="L"
-                className="text-[11px]/[normal] box-border text-[#FFFFFFB3] font-ds-ui font-medium text-left [white-space:nowrap]"
-              >
-                Indie+
-              </div>
-            </div>
-          </div>
-          <div
-            data-pencil-name="mark_fixed"
-            className="box-border w-full h-auto min-h-[75.5px] shrink-0 flex flex-row gap-[16px] p-[18px_20px] justify-start items-start bg-[#22C55E14] [border-width:1px_0px_0px_0px] [border-style:solid] [border-color:#FFFFFF1A] [margin:-0.5px_0px_0px_0px]"
-          >
-            <div
-              data-pencil-name="Text"
-              className="box-border [flex:1_1_0] h-fit flex flex-col gap-[4px] justify-start items-start"
-            >
-              <div
-                data-pencil-name="Name"
-                className="text-[13px]/[normal] box-border text-[#22C55E] font-ds-mono font-medium text-left [white-space:nowrap]"
-              >
-                mark_fixed
-              </div>
-              <div
-                data-pencil-name="Desc"
-                className="text-[13px]/[19px] box-border w-full text-[#FFFFFFB3] font-ds-ui font-normal text-left"
-              >
-                Close the ticket and notify every reporter with your release note.
-              </div>
-            </div>
-            <div
-              data-pencil-name="Plan"
-              className="box-border w-fit shrink-0 h-fit flex flex-row gap-0 p-[2px_6px] justify-start items-start [outline:1px_solid_#FFFFFF1A] [outline-offset:-0.5px] rounded-[4px]"
-            >
-              <div
-                data-pencil-name="L"
-                className="text-[11px]/[normal] box-border text-[#FFFFFFB3] font-ds-ui font-medium text-left [white-space:nowrap]"
-              >
-                Indie+
-              </div>
-            </div>
-          </div>
-        </div>
+        <McpToolsShowcase />
       </section>
       <section
         id="before-after" data-pencil-name="Before After"
@@ -3119,295 +1145,7 @@ export function LandingPageDesign({ onJoinWaitlist }: Props) {
             </span>
           </h2>
         </div>
-        <div
-          data-pencil-name="Columns"
-          className="box-border w-full h-fit shrink-0 flex flex-col md:flex-row gap-4 md:gap-[16px] justify-start items-stretch"
-        >
-          <div
-            data-pencil-name="Before"
-            className="box-border [flex:1_1_0] h-fit flex flex-col gap-[4px] p-[28px] justify-start items-start bg-[#FFFFFF00] [outline:1px_solid_#1717171F] [outline-offset:-0.5px] rounded-[16px]"
-          >
-            <div
-              data-pencil-name="Head"
-              className="box-border w-full h-fit shrink-0 flex flex-row flex-wrap gap-2 pb-4 justify-between items-center"
-            >
-              <div
-                data-pencil-name="T"
-                className="text-[18px]/[normal] box-border text-[#737373] font-ds-sans font-semibold tracking-[-0.36px] text-left [white-space:nowrap]"
-              >
-                Before
-              </div>
-              <div
-                data-pencil-name="S"
-                className="text-[12px]/[normal] box-border text-[#A3A3A3] font-ds-ui font-normal text-left [white-space:nowrap]"
-              >
-                SSH + psql + markdown
-              </div>
-            </div>
-            <div
-              data-pencil-name="Item 1"
-              className="box-border w-full h-auto min-h-[49.5px] shrink-0 flex flex-row gap-[12px] py-3.5 justify-start items-start [border-width:1px_0px_0px_0px] [border-style:solid] [border-color:#17171714] [margin:-0.5px_0px_0px_0px]"
-            >
-              <div
-                data-pencil-name="Icon"
-                className="box-border w-[22px] shrink-0 h-[22px] flex flex-row gap-0 justify-center items-center bg-[#F5F5F5] rounded-[999px]"
-              >
-                <svg
-                  data-pencil-name="I"
-                  data-icon-name="x"
-                  data-icon-set="lucide"
-                  viewBox="0 0 13.99993896484375 14"
-                  preserveAspectRatio="xMidYMid meet"
-                  xmlns="http://www.w3.org/2000/svg"
-                  className="box-border w-[12px] shrink-0 h-[12px]"
-                >
-                  <path
-                    d="M3.34619 2.93945q-0.25293 0.08545-0.37939 0.30762-0.04102 0.08545-0.04102 0.25293 0 0.16748 0.04102 0.25293 0.04443 0.08203 1.62353 1.66455l1.58252 1.58252-1.58252 1.58252q-1.5791 1.58252-1.62353 1.66797-0.04102 0.08203-0.04102 0.23584 0 0.15381 0.03418 0.23926 0.0376 0.08203 0.1333 0.18115 0.09912 0.0957 0.18115 0.1333 0.08545 0.03418 0.23926 0.03418 0.15381 0 0.23584-0.04102 0.08545-0.04443 1.66797-1.62353l1.58252-1.58252 1.58252 1.58252q1.58252 1.5791 1.66455 1.62353 0.08545 0.04102 0.23926 0.04102 0.15381 0 0.23584-0.03418 0.08545-0.0376 0.18115-0.1333 0.09912-0.09912 0.1333-0.18115 0.0376-0.08545 0.0376-0.23926 0-0.15381-0.04443-0.23584-0.04101-0.08545-1.62012-1.66797l-1.58252-1.58252 1.58252-1.58252q1.5791-1.58252 1.62012-1.66455 0.04443-0.08545 0.04443-0.25293 0-0.16748-0.04102-0.25293-0.09912-0.16748-0.28027-0.2666-0.05811-0.02734-0.09912-0.04102-0.04102-0.01367-0.15381-0.01367-0.11279 0-0.15381 0.01367-0.04101 0.01367-0.11279 0.04102-0.09912 0.05811-1.66455 1.62695l-1.56885 1.56543-2.82666-2.81299q-0.31104-0.29395-0.42041-0.37939-0.08545-0.05469-0.19824-0.05469l-0.02735 0q-0.14014 0-0.18115 0.01367z"
-                    fill="#A3A3A3"
-                   />
-                </svg>
-              </div>
-              <div
-                data-pencil-name="Text"
-                className="text-[15px]/[22px] box-border [flex:1_1_0] text-[#737373] font-ds-sans font-normal tracking-[-0.2px] text-left"
-              >
-                Users send text-only feedback. No screenshot, no device, no version.
-              </div>
-            </div>
-            <div
-              data-pencil-name="Item 2"
-              className="box-border w-full h-auto min-h-[49.5px] shrink-0 flex flex-row gap-[12px] py-3.5 justify-start items-start [border-width:1px_0px_0px_0px] [border-style:solid] [border-color:#17171714] [margin:-0.5px_0px_0px_0px]"
-            >
-              <div
-                data-pencil-name="Icon"
-                className="box-border w-[22px] shrink-0 h-[22px] flex flex-row gap-0 justify-center items-center bg-[#F5F5F5] rounded-[999px]"
-              >
-                <svg
-                  data-pencil-name="I"
-                  data-icon-name="x"
-                  data-icon-set="lucide"
-                  viewBox="0 0 13.99993896484375 14"
-                  preserveAspectRatio="xMidYMid meet"
-                  xmlns="http://www.w3.org/2000/svg"
-                  className="box-border w-[12px] shrink-0 h-[12px]"
-                >
-                  <path
-                    d="M3.34619 2.93945q-0.25293 0.08545-0.37939 0.30762-0.04102 0.08545-0.04102 0.25293 0 0.16748 0.04102 0.25293 0.04443 0.08203 1.62353 1.66455l1.58252 1.58252-1.58252 1.58252q-1.5791 1.58252-1.62353 1.66797-0.04102 0.08203-0.04102 0.23584 0 0.15381 0.03418 0.23926 0.0376 0.08203 0.1333 0.18115 0.09912 0.0957 0.18115 0.1333 0.08545 0.03418 0.23926 0.03418 0.15381 0 0.23584-0.04102 0.08545-0.04443 1.66797-1.62353l1.58252-1.58252 1.58252 1.58252q1.58252 1.5791 1.66455 1.62353 0.08545 0.04102 0.23926 0.04102 0.15381 0 0.23584-0.03418 0.08545-0.0376 0.18115-0.1333 0.09912-0.09912 0.1333-0.18115 0.0376-0.08545 0.0376-0.23926 0-0.15381-0.04443-0.23584-0.04101-0.08545-1.62012-1.66797l-1.58252-1.58252 1.58252-1.58252q1.5791-1.58252 1.62012-1.66455 0.04443-0.08545 0.04443-0.25293 0-0.16748-0.04102-0.25293-0.09912-0.16748-0.28027-0.2666-0.05811-0.02734-0.09912-0.04102-0.04102-0.01367-0.15381-0.01367-0.11279 0-0.15381 0.01367-0.04101 0.01367-0.11279 0.04102-0.09912 0.05811-1.66455 1.62695l-1.56885 1.56543-2.82666-2.81299q-0.31104-0.29395-0.42041-0.37939-0.08545-0.05469-0.19824-0.05469l-0.02735 0q-0.14014 0-0.18115 0.01367z"
-                    fill="#A3A3A3"
-                   />
-                </svg>
-              </div>
-              <div
-                data-pencil-name="Text"
-                className="text-[15px]/[22px] box-border [flex:1_1_0] text-[#737373] font-ds-sans font-normal tracking-[-0.2px] text-left"
-              >
-                SSH into prod and query user_feedbacks with psql.
-              </div>
-            </div>
-            <div
-              data-pencil-name="Item 3"
-              className="box-border w-full h-auto min-h-[49.5px] shrink-0 flex flex-row gap-[12px] py-3.5 justify-start items-start [border-width:1px_0px_0px_0px] [border-style:solid] [border-color:#17171714] [margin:-0.5px_0px_0px_0px]"
-            >
-              <div
-                data-pencil-name="Icon"
-                className="box-border w-[22px] shrink-0 h-[22px] flex flex-row gap-0 justify-center items-center bg-[#F5F5F5] rounded-[999px]"
-              >
-                <svg
-                  data-pencil-name="I"
-                  data-icon-name="x"
-                  data-icon-set="lucide"
-                  viewBox="0 0 13.99993896484375 14"
-                  preserveAspectRatio="xMidYMid meet"
-                  xmlns="http://www.w3.org/2000/svg"
-                  className="box-border w-[12px] shrink-0 h-[12px]"
-                >
-                  <path
-                    d="M3.34619 2.93945q-0.25293 0.08545-0.37939 0.30762-0.04102 0.08545-0.04102 0.25293 0 0.16748 0.04102 0.25293 0.04443 0.08203 1.62353 1.66455l1.58252 1.58252-1.58252 1.58252q-1.5791 1.58252-1.62353 1.66797-0.04102 0.08203-0.04102 0.23584 0 0.15381 0.03418 0.23926 0.0376 0.08203 0.1333 0.18115 0.09912 0.0957 0.18115 0.1333 0.08545 0.03418 0.23926 0.03418 0.15381 0 0.23584-0.04102 0.08545-0.04443 1.66797-1.62353l1.58252-1.58252 1.58252 1.58252q1.58252 1.5791 1.66455 1.62353 0.08545 0.04102 0.23926 0.04102 0.15381 0 0.23584-0.03418 0.08545-0.0376 0.18115-0.1333 0.09912-0.09912 0.1333-0.18115 0.0376-0.08545 0.0376-0.23926 0-0.15381-0.04443-0.23584-0.04101-0.08545-1.62012-1.66797l-1.58252-1.58252 1.58252-1.58252q1.5791-1.58252 1.62012-1.66455 0.04443-0.08545 0.04443-0.25293 0-0.16748-0.04102-0.25293-0.09912-0.16748-0.28027-0.2666-0.05811-0.02734-0.09912-0.04102-0.04102-0.01367-0.15381-0.01367-0.11279 0-0.15381 0.01367-0.04101 0.01367-0.11279 0.04102-0.09912 0.05811-1.66455 1.62695l-1.56885 1.56543-2.82666-2.81299q-0.31104-0.29395-0.42041-0.37939-0.08545-0.05469-0.19824-0.05469l-0.02735 0q-0.14014 0-0.18115 0.01367z"
-                    fill="#A3A3A3"
-                   />
-                </svg>
-              </div>
-              <div
-                data-pencil-name="Text"
-                className="text-[15px]/[22px] box-border [flex:1_1_0] text-[#737373] font-ds-sans font-normal tracking-[-0.2px] text-left"
-              >
-                Copy rows into doc/feedback.md and paste them into the agent.
-              </div>
-            </div>
-            <div
-              data-pencil-name="Item 4"
-              className="box-border w-full h-auto min-h-[49.5px] shrink-0 flex flex-row gap-[12px] py-3.5 justify-start items-start [border-width:1px_0px_0px_0px] [border-style:solid] [border-color:#17171714] [margin:-0.5px_0px_0px_0px]"
-            >
-              <div
-                data-pencil-name="Icon"
-                className="box-border w-[22px] shrink-0 h-[22px] flex flex-row gap-0 justify-center items-center bg-[#F5F5F5] rounded-[999px]"
-              >
-                <svg
-                  data-pencil-name="I"
-                  data-icon-name="x"
-                  data-icon-set="lucide"
-                  viewBox="0 0 13.99993896484375 14"
-                  preserveAspectRatio="xMidYMid meet"
-                  xmlns="http://www.w3.org/2000/svg"
-                  className="box-border w-[12px] shrink-0 h-[12px]"
-                >
-                  <path
-                    d="M3.34619 2.93945q-0.25293 0.08545-0.37939 0.30762-0.04102 0.08545-0.04102 0.25293 0 0.16748 0.04102 0.25293 0.04443 0.08203 1.62353 1.66455l1.58252 1.58252-1.58252 1.58252q-1.5791 1.58252-1.62353 1.66797-0.04102 0.08203-0.04102 0.23584 0 0.15381 0.03418 0.23926 0.0376 0.08203 0.1333 0.18115 0.09912 0.0957 0.18115 0.1333 0.08545 0.03418 0.23926 0.03418 0.15381 0 0.23584-0.04102 0.08545-0.04443 1.66797-1.62353l1.58252-1.58252 1.58252 1.58252q1.58252 1.5791 1.66455 1.62353 0.08545 0.04102 0.23926 0.04102 0.15381 0 0.23584-0.03418 0.08545-0.0376 0.18115-0.1333 0.09912-0.09912 0.1333-0.18115 0.0376-0.08545 0.0376-0.23926 0-0.15381-0.04443-0.23584-0.04101-0.08545-1.62012-1.66797l-1.58252-1.58252 1.58252-1.58252q1.5791-1.58252 1.62012-1.66455 0.04443-0.08545 0.04443-0.25293 0-0.16748-0.04102-0.25293-0.09912-0.16748-0.28027-0.2666-0.05811-0.02734-0.09912-0.04102-0.04102-0.01367-0.15381-0.01367-0.11279 0-0.15381 0.01367-0.04101 0.01367-0.11279 0.04102-0.09912 0.05811-1.66455 1.62695l-1.56885 1.56543-2.82666-2.81299q-0.31104-0.29395-0.42041-0.37939-0.08545-0.05469-0.19824-0.05469l-0.02735 0q-0.14014 0-0.18115 0.01367z"
-                    fill="#A3A3A3"
-                   />
-                </svg>
-              </div>
-              <div
-                data-pencil-name="Text"
-                className="text-[15px]/[22px] box-border [flex:1_1_0] text-[#737373] font-ds-sans font-normal tracking-[-0.2px] text-left"
-              >
-                Update backlog.md by hand. The reporter never hears back.
-              </div>
-            </div>
-          </div>
-          <div
-            data-pencil-name="With Saidloop"
-            className="box-border [flex:1_1_0] h-fit [box-shadow:0px_4px_4px_#1717170A] flex flex-col gap-[4px] p-[28px] justify-start items-start bg-[#FFFFFF] [outline:1px_solid_#17171714] [outline-offset:-0.5px] rounded-[16px]"
-          >
-            <div
-              data-pencil-name="Head"
-              className="box-border w-full h-fit shrink-0 flex flex-row flex-wrap gap-2 pb-4 justify-between items-center"
-            >
-              <div
-                data-pencil-name="T"
-                className="text-[18px]/[normal] box-border text-[#171717] font-ds-sans font-semibold tracking-[-0.36px] text-left [white-space:nowrap]"
-              >
-                With Saidloop
-              </div>
-              <div
-                data-pencil-name="S"
-                className="text-[12px]/[normal] box-border text-[#A3A3A3] font-ds-ui font-normal text-left [white-space:nowrap]"
-              >
-                one loop, no copy-paste
-              </div>
-            </div>
-            <div
-              data-pencil-name="Item 1"
-              className="box-border w-full h-auto min-h-[49.5px] shrink-0 flex flex-row gap-[12px] py-3.5 justify-start items-start [border-width:1px_0px_0px_0px] [border-style:solid] [border-color:#17171714] [margin:-0.5px_0px_0px_0px]"
-            >
-              <div
-                data-pencil-name="Icon"
-                className="box-border w-[22px] shrink-0 h-[22px] flex flex-row gap-0 justify-center items-center bg-[#F0FDF4] rounded-[999px]"
-              >
-                <svg
-                  data-pencil-name="I"
-                  data-icon-name="check"
-                  data-icon-set="lucide"
-                  viewBox="0 0 13.99993896484375 14"
-                  preserveAspectRatio="xMidYMid meet"
-                  xmlns="http://www.w3.org/2000/svg"
-                  className="box-border w-[12px] shrink-0 h-[12px]"
-                >
-                  <path
-                    d="M11.48096 2.95313q-0.07178 0.01367-0.12989 0.0581-0.05469 0.04102-3.07617 3.06592l-3.0249 3.00781-1.28857-1.28857q-1.28857-1.28516-1.38086-1.32618-0.08887-0.04443-0.22217-0.04443-0.1333 0-0.23242 0.0376-0.0957 0.03418-0.18799 0.11279-0.08887 0.0752-0.1333 0.1709-0.02734 0.07178-0.03418 0.11279-0.00684 0.04102-0.00684 0.14014l0 0.04102q-0.01367 0.11279 0.04102 0.19824 0.07178 0.10938 0.36572 0.40332 0.19482 0.21191 0.96729 0.98096l1.49707 1.48339q0.28027 0.2666 0.38964 0.33838 0.07178 0.05469 0.18457 0.04102l0.09571 0.01367q0.07178 0 0.14013-0.02734 0.08545-0.07178 0.32129-0.28711 0.23926-0.21875 0.79981-0.76221l2.2832-2.2832q2.08496-2.09863 2.7002-2.71387 0.61524-0.61865 0.64599-0.68701 0.04102-0.08545 0.04102-0.23926 0-0.09912-0.00684-0.14014-0.00684-0.04102-0.03418-0.11279-0.04443-0.08203-0.13672-0.16406-0.08887-0.08545-0.18115-0.11963-0.08887-0.0376-0.20849-0.0376-0.11963 0-0.18799 0.02734z"
-                    fill="#16A34A"
-                   />
-                </svg>
-              </div>
-              <div
-                data-pencil-name="Text"
-                className="text-[15px]/[22px] box-border [flex:1_1_0] text-[#171717] font-ds-sans font-normal tracking-[-0.2px] text-left"
-              >
-                Reports arrive with an annotated screenshot and full context.
-              </div>
-            </div>
-            <div
-              data-pencil-name="Item 2"
-              className="box-border w-full h-auto min-h-[49.5px] shrink-0 flex flex-row gap-[12px] py-3.5 justify-start items-start [border-width:1px_0px_0px_0px] [border-style:solid] [border-color:#17171714] [margin:-0.5px_0px_0px_0px]"
-            >
-              <div
-                data-pencil-name="Icon"
-                className="box-border w-[22px] shrink-0 h-[22px] flex flex-row gap-0 justify-center items-center bg-[#F0FDF4] rounded-[999px]"
-              >
-                <svg
-                  data-pencil-name="I"
-                  data-icon-name="check"
-                  data-icon-set="lucide"
-                  viewBox="0 0 13.99993896484375 14"
-                  preserveAspectRatio="xMidYMid meet"
-                  xmlns="http://www.w3.org/2000/svg"
-                  className="box-border w-[12px] shrink-0 h-[12px]"
-                >
-                  <path
-                    d="M11.48096 2.95313q-0.07178 0.01367-0.12989 0.0581-0.05469 0.04102-3.07617 3.06592l-3.0249 3.00781-1.28857-1.28857q-1.28857-1.28516-1.38086-1.32618-0.08887-0.04443-0.22217-0.04443-0.1333 0-0.23242 0.0376-0.0957 0.03418-0.18799 0.11279-0.08887 0.0752-0.1333 0.1709-0.02734 0.07178-0.03418 0.11279-0.00684 0.04102-0.00684 0.14014l0 0.04102q-0.01367 0.11279 0.04102 0.19824 0.07178 0.10938 0.36572 0.40332 0.19482 0.21191 0.96729 0.98096l1.49707 1.48339q0.28027 0.2666 0.38964 0.33838 0.07178 0.05469 0.18457 0.04102l0.09571 0.01367q0.07178 0 0.14013-0.02734 0.08545-0.07178 0.32129-0.28711 0.23926-0.21875 0.79981-0.76221l2.2832-2.2832q2.08496-2.09863 2.7002-2.71387 0.61524-0.61865 0.64599-0.68701 0.04102-0.08545 0.04102-0.23926 0-0.09912-0.00684-0.14014-0.00684-0.04102-0.03418-0.11279-0.04443-0.08203-0.13672-0.16406-0.08887-0.08545-0.18115-0.11963-0.08887-0.0376-0.20849-0.0376-0.11963 0-0.18799 0.02734z"
-                    fill="#16A34A"
-                   />
-                </svg>
-              </div>
-              <div
-                data-pencil-name="Text"
-                className="text-[15px]/[22px] box-border [flex:1_1_0] text-[#171717] font-ds-sans font-normal tracking-[-0.2px] text-left"
-              >
-                Everything lands in one inbox, filtered and de-duplicated.
-              </div>
-            </div>
-            <div
-              data-pencil-name="Item 3"
-              className="box-border w-full h-auto min-h-[49.5px] shrink-0 flex flex-row gap-[12px] py-3.5 justify-start items-start [border-width:1px_0px_0px_0px] [border-style:solid] [border-color:#17171714] [margin:-0.5px_0px_0px_0px]"
-            >
-              <div
-                data-pencil-name="Icon"
-                className="box-border w-[22px] shrink-0 h-[22px] flex flex-row gap-0 justify-center items-center bg-[#F0FDF4] rounded-[999px]"
-              >
-                <svg
-                  data-pencil-name="I"
-                  data-icon-name="check"
-                  data-icon-set="lucide"
-                  viewBox="0 0 13.99993896484375 14"
-                  preserveAspectRatio="xMidYMid meet"
-                  xmlns="http://www.w3.org/2000/svg"
-                  className="box-border w-[12px] shrink-0 h-[12px]"
-                >
-                  <path
-                    d="M11.48096 2.95313q-0.07178 0.01367-0.12989 0.0581-0.05469 0.04102-3.07617 3.06592l-3.0249 3.00781-1.28857-1.28857q-1.28857-1.28516-1.38086-1.32618-0.08887-0.04443-0.22217-0.04443-0.1333 0-0.23242 0.0376-0.0957 0.03418-0.18799 0.11279-0.08887 0.0752-0.1333 0.1709-0.02734 0.07178-0.03418 0.11279-0.00684 0.04102-0.00684 0.14014l0 0.04102q-0.01367 0.11279 0.04102 0.19824 0.07178 0.10938 0.36572 0.40332 0.19482 0.21191 0.96729 0.98096l1.49707 1.48339q0.28027 0.2666 0.38964 0.33838 0.07178 0.05469 0.18457 0.04102l0.09571 0.01367q0.07178 0 0.14013-0.02734 0.08545-0.07178 0.32129-0.28711 0.23926-0.21875 0.79981-0.76221l2.2832-2.2832q2.08496-2.09863 2.7002-2.71387 0.61524-0.61865 0.64599-0.68701 0.04102-0.08545 0.04102-0.23926 0-0.09912-0.00684-0.14014-0.00684-0.04102-0.03418-0.11279-0.04443-0.08203-0.13672-0.16406-0.08887-0.08545-0.18115-0.11963-0.08887-0.0376-0.20849-0.0376-0.11963 0-0.18799 0.02734z"
-                    fill="#16A34A"
-                   />
-                </svg>
-              </div>
-              <div
-                data-pencil-name="Text"
-                className="text-[15px]/[22px] box-border [flex:1_1_0] text-[#171717] font-ds-sans font-normal tracking-[-0.2px] text-left"
-              >
-                The agent calls get_feedback_context directly over MCP.
-              </div>
-            </div>
-            <div
-              data-pencil-name="Item 4"
-              className="box-border w-full h-auto min-h-[49.5px] shrink-0 flex flex-row gap-[12px] py-3.5 justify-start items-start [border-width:1px_0px_0px_0px] [border-style:solid] [border-color:#17171714] [margin:-0.5px_0px_0px_0px]"
-            >
-              <div
-                data-pencil-name="Icon"
-                className="box-border w-[22px] shrink-0 h-[22px] flex flex-row gap-0 justify-center items-center bg-[#F0FDF4] rounded-[999px]"
-              >
-                <svg
-                  data-pencil-name="I"
-                  data-icon-name="check"
-                  data-icon-set="lucide"
-                  viewBox="0 0 13.99993896484375 14"
-                  preserveAspectRatio="xMidYMid meet"
-                  xmlns="http://www.w3.org/2000/svg"
-                  className="box-border w-[12px] shrink-0 h-[12px]"
-                >
-                  <path
-                    d="M11.48096 2.95313q-0.07178 0.01367-0.12989 0.0581-0.05469 0.04102-3.07617 3.06592l-3.0249 3.00781-1.28857-1.28857q-1.28857-1.28516-1.38086-1.32618-0.08887-0.04443-0.22217-0.04443-0.1333 0-0.23242 0.0376-0.0957 0.03418-0.18799 0.11279-0.08887 0.0752-0.1333 0.1709-0.02734 0.07178-0.03418 0.11279-0.00684 0.04102-0.00684 0.14014l0 0.04102q-0.01367 0.11279 0.04102 0.19824 0.07178 0.10938 0.36572 0.40332 0.19482 0.21191 0.96729 0.98096l1.49707 1.48339q0.28027 0.2666 0.38964 0.33838 0.07178 0.05469 0.18457 0.04102l0.09571 0.01367q0.07178 0 0.14013-0.02734 0.08545-0.07178 0.32129-0.28711 0.23926-0.21875 0.79981-0.76221l2.2832-2.2832q2.08496-2.09863 2.7002-2.71387 0.61524-0.61865 0.64599-0.68701 0.04102-0.08545 0.04102-0.23926 0-0.09912-0.00684-0.14014-0.00684-0.04102-0.03418-0.11279-0.04443-0.08203-0.13672-0.16406-0.08887-0.08545-0.18115-0.11963-0.08887-0.0376-0.20849-0.0376-0.11963 0-0.18799 0.02734z"
-                    fill="#16A34A"
-                   />
-                </svg>
-              </div>
-              <div
-                data-pencil-name="Text"
-                className="text-[15px]/[22px] box-border [flex:1_1_0] text-[#171717] font-ds-sans font-normal tracking-[-0.2px] text-left"
-              >
-                mark_fixed closes the ticket and tells every reporter.
-              </div>
-            </div>
-          </div>
-        </div>
+        <BeforeAfterWorkflow />
       </section>
       <section
         id="pricing" data-pencil-name="Pricing"
@@ -3520,60 +1258,71 @@ export function LandingPageDesign({ onJoinWaitlist }: Props) {
               key={plan.id}
               plan={plan}
               billingPeriod={billingPeriod}
+              promo={promo}
               onCta={openWaitlist}
             />
           ))}
         </div>
         <div
           data-pencil-name="Add-on"
-          className="box-border w-full h-fit shrink-0 flex flex-col sm:flex-row gap-3 sm:gap-[16px] p-4 sm:p-[20px_24px] justify-start items-start sm:items-center bg-[#FAFAFA] [outline:1px_solid_#17171714] [outline-offset:-0.5px] rounded-[12px]"
+          className="box-border w-full lg:mx-auto lg:max-w-[1040px] h-fit shrink-0 flex flex-col md:flex-row gap-4 md:gap-6 p-5 sm:p-6 justify-between items-start md:items-center bg-[#FAFAFA] [outline:1px_dashed_#17171726] [outline-offset:-0.5px] rounded-[16px]"
         >
-          <div
-            data-pencil-name="Icon"
-            className="box-border w-[36px] shrink-0 h-[36px] flex flex-row gap-0 justify-center items-center bg-[#FFFFFF] [outline:1px_solid_#17171714] [outline-offset:-0.5px] rounded-[10px]"
-          >
-            <svg
-              data-pencil-name="I"
-              data-icon-name="git-pull-request"
-              data-icon-set="lucide"
-              viewBox="0 0 13.99993896484375 14"
-              preserveAspectRatio="xMidYMid meet"
-              xmlns="http://www.w3.org/2000/svg"
-              className="box-border w-[18px] shrink-0 h-[18px]"
+          <div className="box-border min-w-0 w-full [flex:1_1_0] flex flex-row gap-3.5 items-start">
+            <div
+              data-pencil-name="Icon"
+              className="box-border w-[40px] shrink-0 h-[40px] flex flex-row gap-0 justify-center items-center bg-[#FFFFFF] [box-shadow:0px_1px_2px_#0000000A] [outline:1px_solid_#17171714] [outline-offset:-0.5px] rounded-[10px]"
             >
-              <path
-                d="M3.1377 1.20313q-0.89893 0.15381-1.44239 0.82714-0.18457 0.22217-0.29052 0.44776-0.10254 0.22559-0.18799 0.51953-0.02734 0.10938-0.03418 0.19482-0.00684 0.08203-0.00684 0.30762 0 0.28027 0.02734 0.43408 0.02734 0.15381 0.1128 0.3794 0.18115 0.48877 0.55713 0.86132 0.37939 0.36914 0.88525 0.53663l0.16748 0.0581 0 6.64795 0.04102 0.08545q0.04443 0.06836 0.12646 0.15381 0.08545 0.08203 0.16065 0.12646 0.07861 0.04102 0.24609 0.04102 0.16748 0 0.24268-0.04102 0.07861-0.04443 0.16064-0.12646 0.08545-0.08545 0.12988-0.15381l0.04102-0.08545 0-6.64795 0.16748-0.0581q0.50586-0.16748 0.88184-0.53663 0.37939-0.37256 0.56054-0.86132 0.08545-0.22559 0.11279-0.3794 0.02734-0.15381 0.02735-0.43408 0-0.28027-0.02735-0.43408-0.02734-0.15381-0.11279-0.3794-0.2085-0.55713-0.6665-0.95019-0.45459-0.39307-1.04248-0.51953-0.14014-0.02734-0.42725-0.03418-0.28711-0.00684-0.41015 0.02051z m0.65625 1.1621q0.28027 0.07178 0.52294 0.31788 0.24609 0.24268 0.31788 0.52294 0.02734 0.12646 0.02734 0.29395 0 0.16748-0.02734 0.28027-0.07178 0.29395-0.3042 0.53321-0.229 0.23584-0.53662 0.32129-0.11279 0.02734-0.29395 0.02734-0.18115 0-0.29395-0.02734-0.30762-0.08545-0.54003-0.32129-0.229-0.23926-0.30079-0.53321-0.02734-0.11279-0.02734-0.28027 0-0.16748 0.02734-0.29395 0.05811-0.22559 0.22559-0.43408 0.16748-0.2085 0.40674-0.32129 0.34863-0.18115 0.79639-0.08545z m3.58544 0.5879q-0.09912 0.04443-0.1914 0.12988-0.08887 0.08203-0.1333 0.17431-0.04102 0.08887-0.04785 0.23584-0.00684 0.14697 0.03418 0.23926 0.04443 0.08887 0.12646 0.17432 0.08545 0.08203 0.16748 0.12646l0.09912 0.04102 2.03028 0.01367 0.09912 0.04102q0.2085 0.09912 0.30761 0.30761l0.04102 0.09912 0.01367 3.69483-0.16748 0.0581q-0.50586 0.16748-0.88525 0.54004-0.37598 0.36914-0.55713 0.85791-0.08545 0.22559-0.1128 0.3794-0.02734 0.15381-0.02734 0.43408 0 0.28027 0.02734 0.43408 0.02734 0.15381 0.1128 0.3794 0.16748 0.4751 0.52978 0.84082 0.36572 0.36231 0.84082 0.52978 0.22559 0.08545 0.3794 0.11279 0.15381 0.02734 0.43408 0.02735 0.28027 0 0.43408-0.02735 0.15381-0.02734 0.3794-0.11279 0.4751-0.16748 0.8374-0.52978 0.36572-0.36572 0.5332-0.84082 0.08545-0.22559 0.11279-0.3794 0.02734-0.15381 0.02735-0.43408 0-0.28027-0.02735-0.43408-0.02734-0.15381-0.11279-0.3794-0.18115-0.48877-0.56054-0.85791-0.37598-0.37256-0.88184-0.54004l-0.16748-0.0581-0.01367-3.65381q0-0.26318-0.02735-0.34863-0.25293-0.81348-0.96728-1.14844-0.15381-0.06836-0.29395-0.11279-0.09912-0.02734-0.25976-0.03418-0.16064-0.00684-0.95703-0.00684l-0.95362 0q-0.16748 0-0.22217 0.02734z m3.41456 6.4121q0.28027 0.07178 0.52295 0.31788 0.24609 0.24268 0.31787 0.52294 0.02734 0.12647 0.02734 0.29395 0 0.16748-0.02734 0.28027-0.07178 0.29395-0.3042 0.53321-0.229 0.23584-0.53662 0.32129-0.11279 0.02734-0.29395 0.02734-0.18115 0-0.29395-0.02734-0.30762-0.08545-0.54003-0.32129-0.229-0.23926-0.30079-0.53321-0.02734-0.11279-0.02734-0.28027 0-0.16748 0.02734-0.29395 0.05811-0.22559 0.22559-0.43408 0.16748-0.2085 0.40674-0.32129 0.34863-0.18115 0.79639-0.08545z"
-                fill="#171717"
-               />
-            </svg>
+              <svg
+                data-pencil-name="I"
+                data-icon-name="git-pull-request"
+                data-icon-set="lucide"
+                viewBox="0 0 13.99993896484375 14"
+                preserveAspectRatio="xMidYMid meet"
+                xmlns="http://www.w3.org/2000/svg"
+                className="box-border w-[18px] shrink-0 h-[18px]"
+              >
+                <path
+                  d="M3.1377 1.20313q-0.89893 0.15381-1.44239 0.82714-0.18457 0.22217-0.29052 0.44776-0.10254 0.22559-0.18799 0.51953-0.02734 0.10938-0.03418 0.19482-0.00684 0.08203-0.00684 0.30762 0 0.28027 0.02734 0.43408 0.02734 0.15381 0.1128 0.3794 0.18115 0.48877 0.55713 0.86132 0.37939 0.36914 0.88525 0.53663l0.16748 0.0581 0 6.64795 0.04102 0.08545q0.04443 0.06836 0.12646 0.15381 0.08545 0.08203 0.16065 0.12646 0.07861 0.04102 0.24609 0.04102 0.16748 0 0.24268-0.04102 0.07861-0.04443 0.16064-0.12646 0.08545-0.08545 0.12988-0.15381l0.04102-0.08545 0-6.64795 0.16748-0.0581q0.50586-0.16748 0.88184-0.53663 0.37939-0.37256 0.56054-0.86132 0.08545-0.22559 0.11279-0.3794 0.02734-0.15381 0.02735-0.43408 0-0.28027-0.02735-0.43408-0.02734-0.15381-0.11279-0.3794-0.2085-0.55713-0.6665-0.95019-0.45459-0.39307-1.04248-0.51953-0.14014-0.02734-0.42725-0.03418-0.28711-0.00684-0.41015 0.02051z m0.65625 1.1621q0.28027 0.07178 0.52294 0.31788 0.24609 0.24268 0.31788 0.52294 0.02734 0.12646 0.02734 0.29395 0 0.16748-0.02734 0.28027-0.07178 0.29395-0.3042 0.53321-0.229 0.23584-0.53662 0.32129-0.11279 0.02734-0.29395 0.02734-0.18115 0-0.29395-0.02734-0.30762-0.08545-0.54003-0.32129-0.229-0.23926-0.30079-0.53321-0.02734-0.11279-0.02734-0.28027 0-0.16748 0.02734-0.29395 0.05811-0.22559 0.22559-0.43408 0.16748-0.2085 0.40674-0.32129 0.34863-0.18115 0.79639-0.08545z m3.58544 0.5879q-0.09912 0.04443-0.1914 0.12988-0.08887 0.08203-0.1333 0.17431-0.04102 0.08887-0.04785 0.23584-0.00684 0.14697 0.03418 0.23926 0.04443 0.08887 0.12646 0.17432 0.08545 0.08203 0.16748 0.12646l0.09912 0.04102 2.03028 0.01367 0.09912 0.04102q0.2085 0.09912 0.30761 0.30761l0.04102 0.09912 0.01367 3.69483-0.16748 0.0581q-0.50586 0.16748-0.88525 0.54004-0.37598 0.36914-0.55713 0.85791-0.08545 0.22559-0.1128 0.3794-0.02734 0.15381-0.02734 0.43408 0 0.28027 0.02734 0.43408 0.02734 0.15381 0.1128 0.3794 0.16748 0.4751 0.52978 0.84082 0.36572 0.36231 0.84082 0.52978 0.22559 0.08545 0.3794 0.11279 0.15381 0.02734 0.43408 0.02735 0.28027 0 0.43408-0.02735 0.15381-0.02734 0.3794-0.11279 0.4751-0.16748 0.8374-0.52978 0.36572-0.36572 0.5332-0.84082 0.08545-0.22559 0.11279-0.3794 0.02734-0.15381 0.02735-0.43408 0-0.28027-0.02735-0.43408-0.02734-0.15381-0.11279-0.3794-0.18115-0.48877-0.56054-0.85791-0.37598-0.37256-0.88184-0.54004l-0.16748-0.0581-0.01367-3.65381q0-0.26318-0.02735-0.34863-0.25293-0.81348-0.96728-1.14844-0.15381-0.06836-0.29395-0.11279-0.09912-0.02734-0.25976-0.03418-0.16064-0.00684-0.95703-0.00684l-0.95362 0q-0.16748 0-0.22217 0.02734z m3.41456 6.4121q0.28027 0.07178 0.52295 0.31788 0.24609 0.24268 0.31787 0.52294 0.02734 0.12647 0.02734 0.29395 0 0.16748-0.02734 0.28027-0.07178 0.29395-0.3042 0.53321-0.229 0.23584-0.53662 0.32129-0.11279 0.02734-0.29395 0.02734-0.18115 0-0.29395-0.02734-0.30762-0.08545-0.54003-0.32129-0.229-0.23926-0.30079-0.53321-0.02734-0.11279-0.02734-0.28027 0-0.16748 0.02734-0.29395 0.05811-0.22559 0.22559-0.43408 0.16748-0.2085 0.40674-0.32129 0.34863-0.18115 0.79639-0.08545z"
+                  fill="#171717"
+                 />
+              </svg>
+            </div>
+            <div
+              data-pencil-name="Text"
+              className="box-border min-w-0 w-full [flex:1_1_0] h-fit flex flex-col gap-1.5 justify-start items-start"
+            >
+              <div className="flex flex-wrap items-center gap-2">
+                <div
+                  data-pencil-name="T"
+                  className="text-[15px]/[normal] box-border text-[#171717] font-ds-sans font-semibold tracking-[-0.2px] text-left"
+                >
+                  {AUTO_PR_VISIBLE ? "AI auto PR credits" : "AI auto PR"}
+                </div>
+                <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-[999px] bg-[#FFFFFF] [outline:1px_solid_#17171714] text-[11px] font-ds-mono text-[#737373]">
+                  <span className="w-[5px] h-[5px] rounded-full bg-[#EA6C0C]" aria-hidden="true" />
+                  {AUTO_PR_VISIBLE ? "Paid add-on" : "Coming soon"}
+                </span>
+              </div>
+              <div
+                data-pencil-name="D"
+                className="text-[13px]/[1.45] box-border w-full text-[#737373] font-ds-ui font-normal text-left [white-space:normal]"
+              >
+                {AUTO_PR_VISIBLE
+                  ? "Add-on for any paid plan. One credit runs one sandboxed agent that opens a pull request. Pricing set once per-run model cost is measured."
+                  : "Not part of any plan yet. When the agent ships it will be a paid add-on, with pricing set once per-run cost is measured."}
+              </div>
+            </div>
           </div>
-          <div
-            data-pencil-name="Text"
-            className="box-border min-w-0 w-full [flex:1_1_0] h-fit flex flex-col gap-[2px] justify-start items-start"
-          >
-            <div
-              data-pencil-name="T"
-              className="text-[15px]/[normal] box-border text-[#171717] font-ds-sans font-semibold tracking-[-0.2px] text-left"
-            >
-              {AUTO_PR_VISIBLE ? "AI auto PR credits" : "AI auto PR · coming soon"}
-            </div>
-            <div
-              data-pencil-name="D"
-              className="text-[13px]/[1.4] box-border w-full text-[#737373] font-ds-ui font-normal text-left [white-space:normal]"
-            >
-              {AUTO_PR_VISIBLE
-                ? "Add-on for any paid plan. One credit runs one sandboxed agent that opens a pull request. Pricing set once per-run model cost is measured."
-                : "Not part of any plan yet. When the agent ships it will be a paid add-on, with pricing set once per-run cost is measured."}
-            </div>
+          <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+            {["Sandboxed runner", "Opens PR for review", "Never auto-merges"].map((chip) => (
+              <span
+                key={chip}
+                className="px-2.5 py-1 rounded-[6px] bg-[#FFFFFF] [outline:1px_solid_#17171714] text-[11px] font-ds-mono text-[#737373] whitespace-nowrap"
+              >
+                {chip}
+              </span>
+            ))}
           </div>
-          <a href="/signup" data-pencil-name="CTA" className="cursor-pointer no-underline transition-transform duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97] box-border w-fit shrink-0 h-[40px] [box-shadow:0px_4px_4px_#1717170A] flex flex-row gap-[8px] p-[0px_16px] justify-center items-center bg-[#FFFFFF] [outline:1px_solid_#1717171F] [outline-offset:-0.5px] rounded-[6px]">
-            <div
-              data-pencil-name="Label"
-              className="text-[14px]/[normal] box-border text-[#171717] font-ds-sans font-medium tracking-[-0.2px] text-left [white-space:nowrap]"
-            >
-              {AUTO_PR_VISIBLE ? "How credits work" : "Start free"}
-            </div>
-          </a>
         </div>
       </section>
       <section
@@ -3632,9 +1381,9 @@ export function LandingPageDesign({ onJoinWaitlist }: Props) {
             data-pencil-name="Desc"
             className="text-[15px] sm:text-[16px] box-border text-[#FFFFFFB3] font-ds-ui font-normal text-center [white-space:normal] max-w-[28rem]"
           >
-            First 50 waitlist builders get Indie free for 3 months. Check your invite email for your code.
+            First 50 builders who sign up get Indie free for 3 months. Your coupon arrives by email.
           </div>
-          <WaitlistForm variant="footer" />
+          <WaitlistForm variant="footer" ctaLabel="Claim free 3 months" />
         </div>
       </section>
       <MarketingFooter />

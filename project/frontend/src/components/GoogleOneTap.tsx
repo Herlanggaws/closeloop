@@ -92,6 +92,10 @@ export function GoogleOneTap() {
     } catch (err) {
       console.error("Failed to initialize Google One Tap:", err);
     }
+
+    return () => {
+      window.google?.accounts?.id?.cancel();
+    };
   }, [clientId, scriptLoaded]);
 
   return (

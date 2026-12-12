@@ -176,28 +176,39 @@ func (c Client) CreateCheckout(ctx context.Context, in Checkout) (string, error)
 
 // findDiscountID returns the discount UUID for a code, or "" when none matches / is usable.
 func (c Client) findDiscountID(ctx context.Context, code string) (string, error) {
+	id, _, _, err := c.LookupDiscount(ctx, code)
+	return id, err
+}
+
+// LookupDiscount returns the Polar discount ID (empty if exhausted/missing), current redemption
+// count, and max redemptions (0 if unlimited/unset) for a coupon code.
+func (c Client) LookupDiscount(ctx context.Context, code string) (id string, redemptions int, maxRedemptions int, err error) {
 	var out struct {
 		Items []struct {
-			ID                 string `json:"id"`
-			Code               string `json:"code"`
-			MaxRedemptions     *int   `json:"max_redemptions"`
-			RedemptionsCount   int    `json:"redemptions_count"`
+			ID               string `json:"id"`
+			Code             string `json:"code"`
+			MaxRedemptions   *int   `json:"max_redemptions"`
+			RedemptionsCount int    `json:"redemptions_count"`
 		} `json:"items"`
 	}
 	if err := c.get(ctx, "/v1/discounts/?limit=100", &out); err != nil {
-		return "", err
+		return "", 0, 0, err
 	}
 	want := strings.ToLower(code)
 	for _, item := range out.Items {
 		if strings.ToLower(item.Code) != want {
 			continue
 		}
-		if item.MaxRedemptions != nil && item.RedemptionsCount >= *item.MaxRedemptions {
-			return "", nil
+		max := 0
+		if item.MaxRedemptions != nil {
+			max = *item.MaxRedemptions
 		}
-		return item.ID, nil
+		if item.MaxRedemptions != nil && item.RedemptionsCount >= *item.MaxRedemptions {
+			return "", item.RedemptionsCount, max, nil
+		}
+		return item.ID, item.RedemptionsCount, max, nil
 	}
-	return "", nil
+	return "", 0, 0, nil
 }
 
 // CreatePortalSession returns a customer portal URL. It looks the customer up by org

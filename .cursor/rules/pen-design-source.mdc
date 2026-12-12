@@ -11,8 +11,9 @@ alwaysApply: true
 
 App screens, public board, settings, widget chrome, marketing pages with a matching `S-*` frame. Skip for pure backend/API/worker/docs/rules with no UI surface.
 
-## Mandatory workflow (before writing UI code)
+## Mandatory workflow (before writing UI code or editing `closeloop.pen`)
 
+0. Read `docs/UI-KNOWLEDGE.md` for the `S-*` frame ID ↔ Next.js route ↔ component map, design tokens, and `docs/` specs, and run `codegraph_explore` on the target route/components/API modules so both pen designs and code edits stay grounded in live code.
 1. Confirm `closeloop.pen` is open in the editor. If not → ask the user to open it; do not invent layout.
 2. Via Pencil MCP (`user-highagency.pencildev-extension-pencil`):
    - `get_app_state` — active file / selection
