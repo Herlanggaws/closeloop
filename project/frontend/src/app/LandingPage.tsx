@@ -89,11 +89,11 @@ function McpSnippetBox() {
       </div>
       <div
         data-pencil-name="Code"
-        className="box-border w-full h-fit shrink-0 flex flex-row gap-0 p-[20px] justify-start items-start overflow-x-auto"
+        className="box-border w-full h-fit shrink-0 flex flex-row gap-0 p-4 sm:p-[20px] justify-start items-start overflow-x-auto"
       >
         <pre
           data-pencil-name="Line"
-          className="m-0 text-[13px]/[22px] box-border [flex:1_1_0] text-[#E5E5E5] font-ds-mono font-normal text-left whitespace-pre"
+          className="m-0 text-[11.5px]/[20px] sm:text-[13px]/[22px] box-border [flex:1_1_0] text-[#E5E5E5] font-ds-mono font-normal text-left whitespace-pre"
         >
           {MCP_SNIPPETS[tab]}
         </pre>
@@ -269,7 +269,7 @@ function PricingCard({
     >
       <div
         data-pencil-name="Head"
-        className="box-border w-full h-fit shrink-0 flex flex-row gap-2 justify-between items-center"
+        className="box-border w-full h-fit shrink-0 flex flex-row flex-wrap gap-2 justify-between items-center"
       >
         <div
           data-pencil-name="Name"
@@ -620,12 +620,9 @@ export function LandingPageDesign({ onJoinWaitlist }: Props) {
         </div>
         <div
           data-pencil-name="Product Visual"
-          className="@container box-border relative w-full max-w-[1280px] aspect-[780/1128] sm:aspect-[1280/600] shrink-0 overflow-hidden"
+          className="box-border relative w-full max-w-[1280px] shrink-0"
         >
-          {/* Fixed-size canvas scaled to its container (tan(atan2()) turns the length ratio into a number); panels stack on phones. */}
-          <div className="absolute left-0 top-0 origin-top-left [--fit-width:100cqw] w-[780px] h-[1128px] [scale:tan(atan2(var(--fit-width),780px))] sm:w-[1280px] sm:h-[600px] sm:[scale:min(1,tan(atan2(var(--fit-width),1280px)))]">
-            <HeroInteractiveDemo />
-          </div>
+          <HeroInteractiveDemo />
         </div>
       </section>
       <section

@@ -316,12 +316,196 @@ export function HeroInteractiveDemo() {
 
   return (
     <div
-      className="relative h-full w-full"
+      className="w-full"
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
       onFocus={() => setHovered(true)}
       onBlur={() => setHovered(false)}
     >
+      {/* Native mobile layout (< 640px): full-size readable text & thumb-friendly tap targets */}
+      <div className="flex flex-col gap-3 w-full sm:hidden pb-4">
+        {/* Mobile Inbox card */}
+        <div className="w-full rounded-[14px] bg-[#FFFFFF] [outline:1px_solid_#17171714] [box-shadow:0px_12px_32px_#1717170F] overflow-hidden">
+          <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 bg-[#FAFAFA] border-b border-[#17171714]">
+            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+              <button
+                type="button"
+                onClick={() => setTypeFilter((v) => nextOption(TYPE_OPTIONS, v))}
+                className={`h-[30px] px-2.5 rounded-[7px] text-[12px] font-ds-ui font-medium whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
+                  typeFilter !== "All"
+                    ? "bg-[#171717] text-[#FFFFFF]"
+                    : "bg-[#FFFFFF] text-[#171717] [outline:1px_solid_#1717171F]"
+                }`}
+              >
+                {typeFilter === "All" ? "All types" : typeFilter}
+              </button>
+              <button
+                type="button"
+                onClick={() => setStatusFilter((v) => nextOption(STATUS_OPTIONS, v))}
+                className={`h-[30px] px-2.5 rounded-[7px] text-[12px] font-ds-ui font-medium whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
+                  statusFilter !== "All"
+                    ? "bg-[#171717] text-[#FFFFFF]"
+                    : "bg-[#FFFFFF] text-[#171717] [outline:1px_solid_#1717171F]"
+                }`}
+              >
+                {statusFilter === "All" ? "All statuses" : statusFilter}
+              </button>
+              <button
+                type="button"
+                onClick={() => setPlatformFilter((v) => nextOption(PLATFORM_OPTIONS, v))}
+                className={`h-[30px] px-2.5 rounded-[7px] text-[12px] font-ds-ui font-medium whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
+                  platformFilter !== "All"
+                    ? "bg-[#171717] text-[#FFFFFF]"
+                    : "bg-[#FFFFFF] text-[#171717] [outline:1px_solid_#1717171F]"
+                }`}
+              >
+                {platformFilter === "All" ? "All platforms" : platformFilter}
+              </button>
+              {hasActiveFilter && (
+                <button
+                  type="button"
+                  onClick={resetFilters}
+                  className="text-[11px] font-ds-ui text-[#737373] px-1.5 shrink-0 cursor-pointer"
+                >
+                  Reset
+                </button>
+              )}
+            </div>
+          </div>
+
+          <div className="divide-y divide-[#17171714]">
+            {filteredReports.length === 0 ? (
+              <div className="py-8 px-4 text-center flex flex-col items-center gap-2">
+                <p className="text-[13px] font-ds-ui text-[#171717]">No reports match these filters</p>
+                <button
+                  type="button"
+                  onClick={resetFilters}
+                  className="text-[12px] font-ds-ui font-medium text-[#266DF0] cursor-pointer"
+                >
+                  Reset filters
+                </button>
+              </div>
+            ) : (
+              filteredReports.slice(0, 4).map((report) => {
+                const isSelected = report.id === selected.id;
+                const liveStatus: DemoStatus = fixedIds.has(report.id)
+                  ? "Fixed"
+                  : report.initialStatus;
+                const badge = TYPE_BADGE_STYLES[report.type];
+                return (
+                  <button
+                    key={`m-${report.id}`}
+                    type="button"
+                    onClick={() => selectReport(report.id)}
+                    className={`relative w-full px-3.5 py-3 flex flex-col gap-1.5 text-left cursor-pointer transition-colors ${
+                      isSelected ? "bg-[#F5F5F5]" : "bg-[#FFFFFF] active:bg-[#FAFAFA]"
+                    }`}
+                  >
+                    <span
+                      aria-hidden="true"
+                      className={`absolute left-0 top-0 bottom-0 w-[3px] transition-opacity ${
+                        isSelected ? "bg-[#171717] opacity-100" : "opacity-0"
+                      }`}
+                    />
+                    <div className="w-full flex items-center justify-between gap-2">
+                      <span
+                        className={`px-1.5 py-0.5 rounded-[4px] text-[10.5px] font-ds-ui font-medium ${badge.bg} ${badge.text}`}
+                      >
+                        {report.type}
+                      </span>
+                      <div className="flex items-center gap-2">
+                        <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-[#FFFFFF] [outline:1px_solid_#1717171A] text-[10.5px] font-ds-ui font-medium text-[#171717]">
+                          <span className={`w-[5px] h-[5px] rounded-full ${STATUS_DOT_COLOR[liveStatus]}`} />
+                          {liveStatus}
+                        </span>
+                        <span className="text-[10.5px] font-ds-mono text-[#A3A3A3]">{report.time}</span>
+                      </div>
+                    </div>
+                    <div className="text-[13.5px]/[18px] font-ds-ui font-medium text-[#171717] tracking-[-0.15px]">
+                      {report.title}
+                    </div>
+                    <div className="text-[11.5px] font-ds-ui text-[#737373]">{report.meta}</div>
+                  </button>
+                );
+              })
+            )}
+          </div>
+        </div>
+
+        {/* Mobile Claude Code Terminal */}
+        <div className="w-full rounded-[14px] bg-[#0A0A0A] [outline:1px_solid_#FFFFFF1A] [box-shadow:0px_16px_36px_#1717172E] overflow-hidden">
+          <div className="flex items-center justify-between px-3.5 py-2.5 border-b border-[#FFFFFF1A]">
+            <span className="text-[11.5px] font-ds-mono text-[#FFFFFFB3]">
+              Claude Code · your-saas
+            </span>
+            <span className="inline-flex items-center gap-1.5 text-[10.5px] font-ds-mono text-[#22C55E]">
+              <span className="w-[5px] h-[5px] rounded-full bg-[#22C55E] animate-status-pulse" />
+              MCP live
+            </span>
+          </div>
+          <div className="p-3.5 flex flex-col gap-3 font-ds-mono text-[12px]/[18px] min-h-[210px]">
+            <div className="text-[#FFFFFF] font-medium break-words">
+              &gt; {selected.prompt.slice(0, typedChars)}
+              {(isTyping || isRunning) && (
+                <span
+                  aria-hidden="true"
+                  className="inline-block w-[6px] h-[12px] ml-[2px] align-[-2px] bg-[#FFFFFF] animate-cursor-blink"
+                />
+              )}
+            </div>
+            {visibleSteps >= 1 && (
+              <div key={`m-${selected.id}-${runKey}-1`} className="flex flex-col gap-0.5 animate-terminal-step">
+                <div className="text-[#FFFFFF] font-medium">● saidloop.list_open_feedback()</div>
+                <div className="text-[#FFFFFF8C] pl-3 break-words">{selected.listSummary}</div>
+              </div>
+            )}
+            {visibleSteps >= 2 && (
+              <div key={`m-${selected.id}-${runKey}-2`} className="flex flex-col gap-0.5 animate-terminal-step">
+                <div className="text-[#FFFFFF] font-medium">● saidloop.get_feedback_context({selected.id})</div>
+                <div className="text-[#FFFFFF8C] pl-3 break-words">{selected.contextLines[1]}</div>
+              </div>
+            )}
+            {visibleSteps >= 3 && (
+              <div key={`m-${selected.id}-${runKey}-3`} className="flex flex-col gap-0.5 animate-terminal-step">
+                <div className="text-[#FFFFFF] font-medium">● {selected.editFile}</div>
+                <div className="text-[#FFFFFF8C] pl-3 break-words">{selected.editSummary}</div>
+              </div>
+            )}
+            {visibleSteps >= 4 && (
+              <div key={`m-${selected.id}-${runKey}-4`} className="flex flex-col gap-0.5 animate-terminal-step">
+                <div className="text-[#22C55E] font-medium">● saidloop.mark_fixed({selected.id})</div>
+                <div className="text-[#FFFFFF8C] pl-3 break-words">{selected.notifySummary}</div>
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Mobile Reporter Notified Toast */}
+        {isComplete && (
+          <div
+            key={`m-toast-${selected.id}-${runKey}`}
+            className="w-full rounded-[12px] bg-[#FFFFFF] [outline:1px_solid_#17171714] [box-shadow:0px_10px_28px_#17171714] p-3.5 flex flex-col gap-2 animate-toast-pop"
+          >
+            <div className="flex items-center gap-2.5">
+              <div className="w-[26px] h-[26px] shrink-0 rounded-full bg-[#F0FDF4] flex items-center justify-center text-[#16A34A] text-[12px] font-bold">
+                ✓
+              </div>
+              <div className="min-w-0 flex-1">
+                <div className="text-[13px] font-ds-ui font-semibold text-[#171717]">
+                  Your report was fixed
+                </div>
+                <div className="text-[11px] font-ds-ui text-[#A3A3A3]">Your SaaS · just now</div>
+              </div>
+            </div>
+            <div className="text-[12.5px]/[18px] font-ds-ui text-[#737373]">{selected.toastBody}</div>
+          </div>
+        )}
+      </div>
+
+      {/* Desktop / tablet scaled S-01 canvas (>= 640px) */}
+      <div className="hidden sm:block @container relative w-full max-w-[1280px] aspect-[1280/600] overflow-hidden">
+        <div className="absolute left-0 top-0 origin-top-left [--fit-width:100cqw] w-[1280px] h-[600px] [scale:min(1,tan(atan2(var(--fit-width),1280px)))]">
+          <div className="relative h-full w-full">
       {/* App Window (Interactive Inbox) */}
       <div
         data-pencil-name="App Window"
@@ -749,6 +933,9 @@ export function HeroInteractiveDemo() {
           </div>
         </div>
       )}
+          </div>
+        </div>
+      </div>
     </div>
   );
 }

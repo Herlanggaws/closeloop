@@ -190,7 +190,7 @@ export function HowItWorksLoop() {
                 setRunningDemo(false);
                 setActiveStep(idx);
               }}
-              className={`relative box-border [flex:1_1_0] flex flex-col gap-[18px] p-[28px] justify-between items-start cursor-pointer transition-colors duration-200 ${
+              className={`relative box-border [flex:1_1_0] flex flex-col gap-4 sm:gap-[18px] p-5 sm:p-[28px] justify-between items-start cursor-pointer transition-colors duration-200 ${
                 idx > 0
                   ? "[border-width:1px_0px_0px_0px] sm:[border-width:0px_0px_0px_1px] xl:[border-width:0px_0px_0px_1px] [border-style:solid] [border-color:#17171714] xl:[margin:0px_0px_0px_-0.5px]"
                   : ""
@@ -283,7 +283,7 @@ export function HowItWorksLoop() {
                   {(isActive || isCompleted) && (
                     <span
                       key={`${bug.id}-${idx}`}
-                      className={`inline-flex items-center gap-1.5 px-2 py-1 rounded-[6px] text-[11px] font-ds-mono animate-terminal-step ${
+                      className={`inline-flex items-center gap-1.5 px-2 py-1 rounded-[6px] text-[11px] font-ds-mono max-w-full whitespace-normal animate-terminal-step ${
                         isFinalActive || isCompleted
                           ? "bg-[#F0FDF4] text-[#16A34A] [outline:1px_solid_#16A34A26]"
                           : "bg-[#171717] text-[#FFFFFF]"

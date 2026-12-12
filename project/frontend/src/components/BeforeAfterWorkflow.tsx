@@ -139,7 +139,7 @@ export function BeforeAfterWorkflow() {
         {/* BEFORE */}
         <div
           data-pencil-name="Before"
-          className="box-border [flex:1_1_0] flex flex-col gap-[4px] p-[28px] justify-start items-start bg-[#FAFAFA] [outline:1px_solid_#1717171F] [outline-offset:-0.5px] rounded-[16px]"
+          className="box-border [flex:1_1_0] flex flex-col gap-[4px] p-5 sm:p-[28px] justify-start items-start bg-[#FAFAFA] [outline:1px_solid_#1717171F] [outline-offset:-0.5px] rounded-[16px]"
         >
           <div
             data-pencil-name="Head"
@@ -222,7 +222,7 @@ export function BeforeAfterWorkflow() {
         {/* WITH SAIDLOOP */}
         <div
           data-pencil-name="With Saidloop"
-          className="box-border [flex:1_1_0] [box-shadow:0px_4px_4px_#1717170A] flex flex-col gap-[4px] p-[28px] justify-start items-start bg-[#FFFFFF] [outline:1px_solid_#17171714] [outline-offset:-0.5px] rounded-[16px]"
+          className="box-border [flex:1_1_0] [box-shadow:0px_4px_4px_#1717170A] flex flex-col gap-[4px] p-5 sm:p-[28px] justify-start items-start bg-[#FFFFFF] [outline:1px_solid_#17171714] [outline-offset:-0.5px] rounded-[16px]"
         >
           <div
             data-pencil-name="Head"
