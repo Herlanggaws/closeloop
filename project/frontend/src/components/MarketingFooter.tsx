@@ -26,9 +26,9 @@ export function MarketingFooter() {
           <SaidloopLogo height={22} onDark href="/" />
           <div
             data-pencil-name="Tag"
-            className="text-[14px]/[normal] box-border text-left font-ds-ui font-normal text-[#FFFFFFB3] [white-space:nowrap]"
+            className="text-[14px]/[21px] box-border max-w-[300px] text-left font-ds-ui font-normal text-[#FFFFFFB3]"
           >
-            Feedback your AI agent can close.
+            Feedback your AI agent can reproduce, fix, and close—then tell every reporter it&apos;s done.
           </div>
         </div>
         <div
@@ -77,22 +77,15 @@ export function MarketingFooter() {
           data-pencil-name="C"
           className="text-[12px]/[normal] box-border text-left font-ds-ui font-normal text-[#FFFFFF80]"
         >
-          Made by a{" "}
+          Made by{" "}
           <a
-            href="https://xerv-project.id/"
+            href="https://xerv-project.id"
             target="_blank"
             rel="noopener noreferrer"
-            className="text-[#FFFFFF80] no-underline transition-opacity duration-150 hover:opacity-80"
+            className="font-medium text-[#FFFFFF] no-underline transition-opacity duration-150 hover:opacity-80"
           >
             Xerv
           </a>
-          .
-        </div>
-        <div
-          data-pencil-name="S"
-          className="text-[12px]/[normal] box-border text-left font-ds-ui font-normal text-[#FFFFFF80] [white-space:nowrap]"
-        >
-          Status · X · GitHub
         </div>
       </div>
     </footer>

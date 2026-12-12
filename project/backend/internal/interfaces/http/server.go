@@ -70,6 +70,7 @@ func (s *Server) Router() *gin.Engine {
 	{
 		api.POST("/waitlist", s.joinWaitlist)
 		api.POST("/waitlist/resend", s.resendWaitlist)
+		api.GET("/promo/early50", s.getEarly50Promo)
 		api.POST("/auth/register", s.register)
 		api.POST("/auth/login", s.login)
 		api.GET("/auth/google", s.googleLogin)
@@ -381,6 +382,7 @@ func (s *Server) register(c *gin.Context) {
 		return
 	}
 	s.track(user.ID, "user_signed_up", map[string]any{"method": "password"})
+	s.maybeSendEarly50Coupon(c.Request.Context(), user)
 	s.issueSession(c, user)
 }
 
@@ -586,6 +588,7 @@ func (s *Server) googleCallback(c *gin.Context) {
 	}
 	if isNew {
 		s.track(user.ID, "user_signed_up", map[string]any{"method": "google"})
+		s.maybeSendEarly50Coupon(c.Request.Context(), user)
 	}
 
 	access, err := auth.IssueAccess(s.Cfg.JWTSecret, user.ID, user.Email, 15*time.Minute)
@@ -691,6 +694,7 @@ func (s *Server) googleOneTap(c *gin.Context) {
 	}
 	if isNew {
 		s.track(user.ID, "user_signed_up", map[string]any{"method": "google_one_tap"})
+		s.maybeSendEarly50Coupon(c.Request.Context(), user)
 	}
 
 	access, err := auth.IssueAccess(s.Cfg.JWTSecret, user.ID, user.Email, 15*time.Minute)

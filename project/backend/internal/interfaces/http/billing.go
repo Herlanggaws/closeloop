@@ -1,11 +1,13 @@
 package httpapi
 
 import (
+	"context"
 	"errors"
 	"log/slog"
 	"strings"
 
 	"github.com/closeloop/api/internal/application"
+	"github.com/closeloop/api/internal/infrastructure/email"
 	"github.com/closeloop/api/internal/infrastructure/polar"
 	"github.com/gin-gonic/gin"
 )
@@ -116,5 +118,65 @@ func (s *Server) createBillingPortal(c *gin.Context) {
 		writeErr(c, 502, "BILLING_ERROR", billingUnavailable)
 	default:
 		c.JSON(200, gin.H{"url": portalURL})
+	}
+}
+
+// getEarly50Promo reports how many of the first 50 Indie 3-months-free coupon slots remain.
+// Never returns the literal promo code; users receive it by email upon registering.
+func (s *Server) getEarly50Promo(c *gin.Context) {
+	ctx := c.Request.Context()
+	claimed, err := s.Store.CountEarly50Grants(ctx)
+	if err != nil {
+		mapErr(c, err)
+		return
+	}
+	limit := application.Early50GrantLimit
+	if client := s.billingClient(); client.Enabled() {
+		if _, redemptions, maxRedemptions, err := client.LookupDiscount(ctx, email.EarlyAccessCode); err == nil {
+			if maxRedemptions > 0 && maxRedemptions < limit {
+				limit = maxRedemptions
+			}
+			if redemptions > claimed {
+				claimed = redemptions
+			}
+		} else {
+			slog.Warn("early50 polar discount lookup failed; falling back to db count", "err", err)
+		}
+	}
+	if claimed > limit {
+		claimed = limit
+	}
+	remaining := limit - claimed
+	c.JSON(200, gin.H{
+		"limit":     limit,
+		"claimed":   claimed,
+		"remaining": remaining,
+		"available": remaining > 0,
+	})
+}
+
+// maybeSendEarly50Coupon claims one of the first 50 registration slots and emails the EARLY50
+// coupon to the newly registered user. Errors are logged and never fail registration.
+func (s *Server) maybeSendEarly50Coupon(ctx context.Context, user application.User) {
+	granted, _, err := s.Store.ClaimEarly50Grant(ctx, user.ID, user.Email, application.Early50GrantLimit)
+	if err != nil {
+		slog.Error("claim early50 grant failed", "user_id", user.ID, "err", err)
+		return
+	}
+	if !granted || s.Mailer == nil {
+		return
+	}
+	greeting := strings.TrimSpace(user.Name)
+	if greeting == "" {
+		greeting = email.GreetingFromEmail(user.Email)
+	}
+	pricingURL := strings.TrimRight(s.Cfg.WebURL, "/") + "/pricing?code=" + email.EarlyAccessCode
+	mail := email.EarlyAccessInviteMail{
+		To:           user.Email,
+		GreetingName: greeting,
+		PricingURL:   pricingURL,
+	}
+	if sendErr := s.Mailer.Send(user.Email, email.EarlyAccessInviteSubject(), email.RenderEarlyAccessInviteHTML(mail)); sendErr != nil {
+		slog.Error("early50 coupon email failed", "user_id", user.ID, "to", user.Email, "err", sendErr)
 	}
 }

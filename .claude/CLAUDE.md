@@ -8,3 +8,9 @@ In repositories indexed by CodeGraph (a `.codegraph/` directory exists at the re
 
 If there is no `.codegraph/` directory, skip CodeGraph entirely — indexing is the user's decision.
 <!-- CODEGRAPH_END -->
+
+## UI Design (`closeloop.pen`) & Project Knowledge
+
+- `closeloop.pen` (Pencil / pen.dev) is the **only** source of truth for user-facing UI; `docs/UI-KNOWLEDGE.md` maps its `S-*` frame IDs, reusable components, and 67 design tokens to `project/frontend/` routes, components, and `docs/` product specs.
+- When adding or changing UI (in `closeloop.pen` or `project/frontend/`), read `docs/UI-KNOWLEDGE.md`, query `codegraph_explore` for the target route/components/domain rules, and inspect the matching `S-*` frame in `closeloop.pen` before editing.
+- See root `AGENTS.md` for branching policy (never commit/push directly to `dev` or `main`) and Free-only widget branding rules.
