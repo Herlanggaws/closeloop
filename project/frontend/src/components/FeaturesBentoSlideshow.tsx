@@ -160,7 +160,7 @@ export function FeaturesBentoSlideshow() {
 
           <div
             data-pencil-name="Visual"
-            className="box-border @container w-full flex-none xl:flex-auto min-[1440px]:[flex:1_1_0] flex flex-col gap-0 p-[0px_28px] justify-end items-start"
+            className="box-border @container w-full flex-none xl:flex-auto min-[1440px]:[flex:1_1_0] flex flex-col gap-0 px-4 sm:px-[28px] justify-end items-start"
           >
             <div
               data-pencil-name="Browser"
@@ -208,7 +208,7 @@ export function FeaturesBentoSlideshow() {
               {/* Snip crosshair overlay badge on step 1 (Snip area) */}
               <div
                 data-pencil-name="Annotation"
-                className={`pointer-events-none absolute left-[14px] top-[46px] w-[min(220px,calc(100%-32px))] h-[44px] rounded-[8px] [z-index:1] transition-all duration-300 ${
+                className={`pointer-events-none absolute left-[20px] top-[56px] @min-[560px]:left-[14px] @min-[560px]:top-[46px] w-[min(220px,calc(100%-40px))] h-[44px] rounded-[8px] [z-index:1] transition-all duration-300 ${
                   widget.step === 1
                     ? "opacity-100 scale-100 [outline:2px_dashed_#2563EB] bg-[#2563EB0D]"
                     : widget.step === 2
@@ -530,7 +530,7 @@ export function FeaturesBentoSlideshow() {
                       </div>
                     </div>
                     {highlighted && row.extra && (
-                      <div className="pl-[76px] text-[10.5px] font-ds-mono text-[#737373] animate-terminal-step">
+                      <div className="pl-4 sm:pl-[76px] text-[10.5px] font-ds-mono text-[#737373] break-words animate-terminal-step">
                         {row.extra}
                       </div>
                     )}

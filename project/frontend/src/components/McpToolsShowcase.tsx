@@ -100,7 +100,7 @@ export function McpToolsShowcase() {
       {/* Header (JSON-RPC 2.0 removed; replaced with IDE/CLI switcher + Pause control) */}
       <div
         data-pencil-name="Head"
-        className="box-border w-full h-auto min-h-[47.5px] shrink-0 flex flex-row gap-2 px-5 py-3 justify-between items-center [border-width:0px_0px_1px_0px] [border-style:solid] [border-color:#FFFFFF1A] [margin:0px_0px_-0.5px_0px]"
+        className="box-border w-full h-auto min-h-[47.5px] shrink-0 flex flex-row flex-wrap gap-2 px-4 sm:px-5 py-3 justify-between items-center [border-width:0px_0px_1px_0px] [border-style:solid] [border-color:#FFFFFF1A] [margin:0px_0px_-0.5px_0px]"
       >
         <div
           data-pencil-name="T"
@@ -157,7 +157,7 @@ export function McpToolsShowcase() {
               aria-selected={isActive}
               data-pencil-name={tool.name}
               onClick={() => setActiveIndex(idx)}
-              className={`relative box-border w-full h-auto min-h-[70px] shrink-0 flex flex-row gap-[14px] p-[15px_20px] justify-start items-start text-left cursor-pointer transition-colors duration-200 ${
+              className={`relative box-border w-full h-auto min-h-[68px] shrink-0 flex flex-row gap-3 sm:gap-[14px] p-4 sm:p-[15px_20px] justify-start items-start text-left cursor-pointer transition-colors duration-200 ${
                 idx > 0
                   ? "[border-width:1px_0px_0px_0px] [border-style:solid] [border-color:#FFFFFF1A] [margin:-0.5px_0px_0px_0px]"
                   : ""
@@ -221,7 +221,7 @@ export function McpToolsShowcase() {
       {/* Mini IDE / CLI live call preview */}
       <div
         aria-live="polite"
-        className="box-border w-full bg-[#0A0A0A] [border-width:1px_0px_0px_0px] [border-style:solid] [border-color:#FFFFFF1A] p-[14px_20px] flex flex-col gap-[8px]"
+        className="box-border w-full bg-[#0A0A0A] [border-width:1px_0px_0px_0px] [border-style:solid] [border-color:#FFFFFF1A] p-4 sm:p-[14px_20px] flex flex-col gap-[8px]"
       >
         <div className="w-full flex items-center justify-between gap-2">
           <span className="text-[11px] font-ds-mono text-[#FFFFFF8C]">

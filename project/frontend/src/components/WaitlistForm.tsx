@@ -109,8 +109,8 @@ export function WaitlistForm({ variant = "hero", source }: Props) {
         data-pencil-name="Waitlist Form"
         className={
           isFooter
-            ? "box-border flex h-fit w-full shrink-0 flex-col gap-2 rounded-[12px] bg-[#262626] p-1.5 outline outline-1 outline-offset-[-0.5px] outline-[#FFFFFF1A] sm:w-fit sm:flex-row sm:items-center"
-            : "box-border flex h-fit w-full shrink-0 flex-col gap-2 rounded-[12px] bg-white p-1.5 shadow-[0px_2px_6px_#0C0A0914] outline outline-1 outline-offset-[-0.5px] outline-[#1717171F] sm:w-fit sm:flex-row sm:items-center"
+            ? "box-border flex h-fit w-full shrink-0 flex-col gap-3 rounded-[12px] bg-[#262626] p-2.5 outline outline-1 outline-offset-[-0.5px] outline-[#FFFFFF1A] sm:w-fit sm:flex-row sm:items-center sm:gap-3 sm:p-1.5"
+            : "box-border flex h-fit w-full shrink-0 flex-col gap-3 rounded-[12px] bg-white p-2.5 shadow-[0px_2px_6px_#0C0A0914] outline outline-1 outline-offset-[-0.5px] outline-[#1717171F] sm:w-fit sm:flex-row sm:items-center sm:gap-3 sm:p-1.5"
         }
       >
         <label className="box-border flex h-11 w-full min-w-0 shrink-0 flex-row items-center gap-2 px-2.5 sm:h-10 sm:w-[300px]">
