@@ -372,7 +372,7 @@ function PricingCard({
         </button>
       ) : plan.id === "free" || plan.id === "indie" ? (
         <a
-          href="/signup"
+          href={indiePromoOpen ? "#cta" : "/signup"}
           data-pencil-name="CTA"
           className={`cursor-pointer border-0 no-underline transition-all duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97] box-border w-full h-[40px] shrink-0 [box-shadow:0px_4px_4px_#1717170A] flex flex-row gap-[8px] p-[0px_16px] justify-center items-center rounded-[6px] ${
             dark
@@ -1383,7 +1383,7 @@ export function LandingPageDesign({ onJoinWaitlist }: Props) {
           >
             First 50 builders who sign up get Indie free for 3 months. Your coupon arrives by email.
           </div>
-          <WaitlistForm variant="footer" />
+          <WaitlistForm variant="footer" ctaLabel="Claim free 3 months" />
         </div>
       </section>
       <MarketingFooter />
