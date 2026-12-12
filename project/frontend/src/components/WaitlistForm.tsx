@@ -8,6 +8,7 @@ type Variant = "hero" | "footer";
 type Props = {
   variant?: Variant;
   source?: string;
+  ctaLabel?: string;
 };
 
 const MailIcon = ({ fill }: { fill: string }) => (
@@ -46,7 +47,7 @@ const ArrowIcon = ({ fill }: { fill: string }) => (
   </svg>
 );
 
-export function WaitlistForm({ variant = "hero", source }: Props) {
+export function WaitlistForm({ variant = "hero", source, ctaLabel = "Join the waitlist" }: Props) {
   const [email, setEmail] = useState("");
   const [status, setStatus] = useState<"idle" | "loading" | "success" | "error">("idle");
   const [error, setError] = useState("");
@@ -146,7 +147,7 @@ export function WaitlistForm({ variant = "hero", source }: Props) {
                 : "whitespace-nowrap font-ds-sans text-[14px] font-medium tracking-[-0.2px] text-white"
             }
           >
-            {status === "loading" ? "Joining…" : "Join the waitlist"}
+            {status === "loading" ? "Submitting…" : ctaLabel}
           </span>
           <ArrowIcon fill={isFooter ? "#171717" : "#FFFFFF"} />
         </button>
