@@ -244,7 +244,7 @@ export function HeroInteractiveDemo() {
 
     const timer = window.setTimeout(() => {
       setTypedChars((c) => Math.min(selected.prompt.length, c + 1));
-    }, 34);
+    }, 52);
     return () => window.clearTimeout(timer);
   }, [typedChars, selected.prompt.length, reducedMotion]);
 
@@ -254,14 +254,14 @@ export function HeroInteractiveDemo() {
     if (typedChars < selected.prompt.length) return;
     if (visibleSteps >= 4) return;
 
-    const delays = [320, 680, 760, 720];
+    const delays = [550, 1050, 1150, 1100];
     const timer = window.setTimeout(() => {
       const next = visibleSteps + 1;
       setVisibleSteps(next);
       if (next === 4) {
         setFixedIds((prev) => new Set(prev).add(selected.id));
       }
-    }, delays[visibleSteps] ?? 650);
+    }, delays[visibleSteps] ?? 1000);
     return () => window.clearTimeout(timer);
   }, [typedChars, selected.prompt.length, visibleSteps, reducedMotion, selected.id]);
 
@@ -280,7 +280,7 @@ export function HeroInteractiveDemo() {
       });
       setSelectedId(nextReport.id);
       setRunKey((k) => k + 1);
-    }, 3400);
+    }, 5200);
     return () => window.clearTimeout(timer);
   }, [visibleSteps, hovered, reducedMotion, selected.id]);
 

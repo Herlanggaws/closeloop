@@ -102,11 +102,11 @@ export function FeaturesBentoSlideshow() {
     return () => mq.removeEventListener("change", sync);
   }, []);
 
-  const widget = useAutoSlide(WIDGET_STEPS.length, 2800, reducedMotion, 1);
-  const mobile = useAutoSlide(MOBILE_STEPS.length, 3000, reducedMotion, 1);
-  const context = useAutoSlide(CONTEXT_STEPS.length, 2700, reducedMotion, 0);
-  const board = useAutoSlide(BOARD_STEPS.length, 2900, reducedMotion, 0);
-  const autopr = useAutoSlide(PR_STEPS.length, 3100, reducedMotion, 2);
+  const widget = useAutoSlide(WIDGET_STEPS.length, 4200, reducedMotion, 1);
+  const mobile = useAutoSlide(MOBILE_STEPS.length, 4500, reducedMotion, 1);
+  const context = useAutoSlide(CONTEXT_STEPS.length, 4100, reducedMotion, 0);
+  const board = useAutoSlide(BOARD_STEPS.length, 4400, reducedMotion, 0);
+  const autopr = useAutoSlide(PR_STEPS.length, 4700, reducedMotion, 2);
 
   function toggleVote(id: string) {
     setVotedIds((prev) => {

@@ -82,7 +82,7 @@ export function McpToolsShowcase() {
     if (reducedMotion || hovered) return;
     const id = window.setInterval(() => {
       setActiveIndex((i) => (i + 1) % MCP_TOOLS.length);
-    }, 2800);
+    }, 3200);
     return () => window.clearInterval(id);
   }, [reducedMotion, hovered]);
 

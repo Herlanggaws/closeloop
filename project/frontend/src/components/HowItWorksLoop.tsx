@@ -138,12 +138,12 @@ export function HowItWorksLoop() {
       if (activeStep >= 3) {
         const finishTimer = window.setTimeout(() => {
           setRunningDemo(false);
-        }, 1600);
+        }, 1800);
         return () => window.clearTimeout(finishTimer);
       }
       const stepTimer = window.setTimeout(() => {
         setActiveStep((s) => s + 1);
-      }, 950);
+      }, 1050);
       return () => window.clearTimeout(stepTimer);
     }
 
@@ -154,7 +154,7 @@ export function HowItWorksLoop() {
         if (next === 0) setBugIndex((b) => (b + 1) % TEST_BUGS.length);
         return next;
       });
-    }, 2600);
+    }, 3000);
     return () => window.clearInterval(idleTimer);
   }, [runningDemo, activeStep, hovered, reducedMotion]);
 

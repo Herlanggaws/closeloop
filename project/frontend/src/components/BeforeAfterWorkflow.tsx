@@ -88,7 +88,7 @@ export function BeforeAfterWorkflow() {
     if (reducedMotion || hovered) return;
     const id = window.setInterval(() => {
       setStep((s) => (s + 1) % WORKFLOW_STEPS.length);
-    }, 3200);
+    }, 4800);
     return () => window.clearInterval(id);
   }, [reducedMotion, hovered]);
 

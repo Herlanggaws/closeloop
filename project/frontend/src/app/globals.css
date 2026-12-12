@@ -236,15 +236,15 @@
     animation: cursor-blink 1s steps(1, end) infinite;
   }
   .animate-terminal-step {
-    animation: terminal-step-in 240ms var(--ease-out) both;
+    animation: terminal-step-in 360ms var(--ease-out) both;
   }
   .animate-toast-pop {
-    animation: toast-pop-in 320ms var(--ease-out) both;
+    animation: toast-pop-in 420ms var(--ease-out) both;
   }
   .animate-status-pulse {
-    animation: status-pulse 1.2s ease-in-out infinite;
+    animation: status-pulse 1.6s ease-in-out infinite;
   }
   .animate-phone-shake {
-    animation: phone-shake 420ms ease-in-out 1;
+    animation: phone-shake 560ms ease-in-out 1;
   }
 }
